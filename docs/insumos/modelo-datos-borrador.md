@@ -69,9 +69,7 @@ erDiagram
 
     ROUTE {
         int RouteId PK
-        nvarchar RouteName
         nvarchar Description
-        bit IsActive
         uniqueidentifier CreatedByUserId FK
         datetime2 CreatedAt
     }
@@ -79,6 +77,7 @@ erDiagram
     ROUTE_VERSION {
         int RouteVersionId PK
         int RouteId FK
+        nvarchar RouteName
         int VersionNumber
         int BasedOnRouteVersionId FK
         uniqueidentifier CreatedByUserId FK
@@ -364,9 +363,9 @@ erDiagram
 
 ### Rutas y asignaciones por negocio
 
-- **ROUTE** es el catálogo de rutas y no tiene periodo académico. Una ruta activa puede recibir nuevas asignaciones.
-- **ROUTE_VERSION** conserva cada configuración. Una versión asignada queda inmutable; al modificarla se crea una copia/version nueva. Las versiones previas y sus asignaciones se conservan.
-- **ROUTE_VERSION_ACTIVITY** contiene actividades concretas. **ROUTE_VERSION_REQUIREMENT** representa una unidad requerida por tipo. Repetir un requisito crea otra unidad y aumenta el total de la ruta.
+- **ROUTE** es el catálogo de rutas y no tiene periodo académico.
+- **ROUTE_VERSION** conserva cada configuración, su propio nombre y su propio estado. Cambiar el nombre de una versión no modifica el de las demás. Pueden ofrecerse para nuevas asignaciones varias versiones activas de una ruta si cumplen las demás reglas de elegibilidad. El contenido de una versión con asignaciones propias queda inmutable; al modificarlo se crea una copia o versión nueva. Las versiones previas y sus asignaciones se conservan. La copia hereda el estado de la versión de origen sin modificarlo. [Fuente: decisiones de RUT-02, 2026-12-28].
+- **ROUTE_VERSION_ACTIVITY** contiene una identidad por aparición de actividad concreta. Se permiten repeticiones nuevas solo cuando el tipo tiene activo `IsPlaceholder`; desmarcarlo conserva las apariciones guardadas. **ROUTE_VERSION_REQUIREMENT** representa una unidad requerida por tipo; repetir un requisito crea otra unidad. [Fuente: decisiones de RUT-02].
 - **BUSINESS_ROUTE_ASSIGNMENT** vincularía el registro **STUDENT** de un negocio con una versión. La relación del diagrama es conceptual y aún no está implementada. Una asignación vigente puede existir por negocio; al reemplazar la ruta, la anterior pasa al historial y la nueva se registra sin sobrescribirla.
 - **BUSINESS_ACTIVITY_ASSIGNMENT** es la actividad asignada realmente al negocio. Puede apuntar a una actividad concreta, a una unidad requerida por tipo o ser complementaria. Las actividades complementarias no aumentan el avance de ruta.
 - Una asignación retirada conserva sus resultados e historial. Si correspondía a una unidad de la ruta, esa unidad permanece en el denominador y queda pendiente hasta que una asignación activa aprobada la satisfaga.
@@ -425,7 +424,7 @@ La condición para una ruta con cero actividades concretas y cero requisitos se 
 
 - En las tablas implementadas, las identidades internas de usuarios, sesiones, estudiantes y ejecuciones son `uniqueidentifier`. **STUDENT** usa IDs externos como `nvarchar(450)` con colación binaria, y un índice único para `HubspotDealId`; no existe índice único para `HubspotContactId`. Los tipos de las demás entidades del diagrama son candidatos y no establecen el esquema definitivo.
 - Las relaciones físicas ya implementadas incluyen sesión y ejecución hacia **APP_USER**. Las claves foráneas hacia rutas, actividades, asignaciones, resultados y reportes son propuestas sujetas a las decisiones de esas funcionalidades; actualmente no hay tabla local de contacto ni de negocio separada de **STUDENT**.
-- Propuesta conceptual de restricciones: como máximo un negocio Activo por contacto dentro del pipeline SoyCambio configurado, una sola asignación de ruta vigente por negocio y una sola asignación activa de la misma actividad por negocio. El diseño físico y la validación del estado de HubSpot se definen en la feature correspondiente; no se infiere que estos índices ya existan ni que deban validar otros pipelines.
+- Propuesta conceptual de restricciones: como máximo un negocio Activo por contacto dentro del pipeline SoyCambio configurado y una sola asignación de ruta vigente por negocio. La propuesta de una sola asignación activa de la misma actividad por negocio no puede impedir la decisión de RUT-02: las asignaciones de distintas apariciones de una misma actividad para un negocio pueden estar vigentes simultáneamente, con resultados propios (P-RUT02-06). El tratamiento de otros duplicados se definirá en la funcionalidad correspondiente; las repeticiones admitidas siguen P-RUT02-05, resuelto para RUT-02. El diseño físico y la validación del estado de HubSpot se definen en la feature correspondiente; no se infiere que estos índices ya existan ni que deban validar otros pipelines.
 - Evaluar índices para asignaciones y resultados cuando se definan esos esquemas. Estado y coordinación se consultan en HubSpot y no son columnas locales indexadas en **STUDENT**.
 - Una asignación de ruta debe apuntar a una actividad concreta o a un requisito, nunca a ambos. Ambos vínculos vacíos identifican una asignación complementaria.
 - Un campo especial pertenece al tipo o a la actividad, no a ambos. Solo los campos de tipo pueden tener mapeo a HubSpot.
@@ -454,3 +453,7 @@ La condición para una ruta con cero actividades concretas y cero requisitos se 
 - Se incorporaron permisos por cartera/delegación y notas de colegio con revisión e historial.
 - Aprobación, porcentajes, avance y conteos se documentan como cálculos derivados.
 - Las decisiones posteriores de HUB-01 sustituyen las tablas conceptuales separadas de contacto y negocio por la identidad implementada **STUDENT**; los perfiles se consultan en HubSpot y las entidades futuras conservan sus decisiones pendientes.
+
+## Implementación parcial RUT-02
+
+RUT-02 implementa ruta, versiones, apariciones concretas, requisitos por tipo y reserva transaccional de nombres. Las versiones nuevas heredan el estado de origen y cada aparición copiada recibe identidad propia. Las asignaciones y resultados por aparición, y la edición de contenido con historial, permanecen diferidos a RUT-03/RUT-06. La evidencia y límites constan en [la guía de RUT-02](../../specs/E04-rutas-y-asignaciones/RUT-02/quickstart.md).

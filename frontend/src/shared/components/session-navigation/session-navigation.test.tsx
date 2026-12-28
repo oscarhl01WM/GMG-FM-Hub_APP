@@ -36,7 +36,11 @@ it.each(["SuperAdmin", "Coordination"])("restringe el menú de tipos por perfil 
   if (role === "SuperAdmin") {
     fireEvent.click(screen.getByRole("button", { name: /Administración/ }));
     expect(screen.getByRole("link", { name: "Tipos de actividad" })).toHaveAttribute("href", "/admin/activity-types");
-  } else expect(screen.queryByRole("button", { name: /Administración/ })).not.toBeInTheDocument();
+  } else {
+    fireEvent.click(screen.getByRole("button", { name: /Administración/ }));
+    expect(screen.queryByRole("link", { name: "Tipos de actividad" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Rutas" })).toBeInTheDocument();
+  }
 });
 
 it("mantiene abierto Administración y destaca la página al navegar", async () => {
@@ -96,5 +100,33 @@ it("señala Actividades como página actual", async () => {
   jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role: "SuperAdmin", email: "cuenta@example.test", mustChangePassword: false }) } as Response);
   render(<SessionNavigation />);
   expect(await screen.findByRole("link", { name: "Actividades" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("button", { name: /Administración/ })).toHaveAttribute("aria-expanded", "true");
+});
+
+
+it.each(["SuperAdmin", "Coordination"])("muestra rutas al rol %s", async role => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role, email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  fireEvent.click(await screen.findByRole("button", { name: /Administración/ }));
+  expect(screen.getByRole("link", { name: "Rutas" })).toHaveAttribute("href", "/shared/routes");
+  if (role === "SuperAdmin") {
+    const links = screen.getByRole("link", { name: "Rutas" }).parentElement!.querySelectorAll("a");
+    expect(Array.from(links).map(link => link.textContent)).toEqual(["Tipos de actividad", "Actividades", "Rutas", "Sincronización de datos"]);
+  }
+});
+
+it("no muestra rutas si se requiere cambiar la contraseña", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role: "Coordination", email: "cuenta@example.test", mustChangePassword: true }) } as Response);
+  render(<SessionNavigation />);
+  await screen.findByRole("link", { name: "Cambiar contraseña", hidden: true });
+  expect(screen.queryByRole("link", { name: "Rutas" })).not.toBeInTheDocument();
+});
+
+
+it("mantiene abierto Administración y señala Rutas en las páginas del formulario", async () => {
+  mockPathname = "/shared/routes/new";
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role: "Coordination", email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  expect(await screen.findByRole("link", { name: "Rutas" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("button", { name: /Administración/ })).toHaveAttribute("aria-expanded", "true");
 });

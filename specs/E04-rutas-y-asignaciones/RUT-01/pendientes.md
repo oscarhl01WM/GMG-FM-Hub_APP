@@ -15,7 +15,7 @@
 ## Otros pendientes que no bloquean el trabajo independiente
 
 - **ACT-03**: decidir si corresponde incorporar la actividad de ejemplo a datos reales; usar solo datos sintéticos mientras tanto.
-- **RUTA-OCULTA**: decidir en RUT-02/RUT-03 si una ruta que ya contiene una actividad oculta permite nuevas asignaciones.
+- **RUTA-OCULTA — resuelto en RUT-02**: una ruta no puede recibir nuevas asignaciones mientras contenga una actividad concreta oculta. Al crear una nueva versión, las actividades ocultas se omiten automáticamente de la copia; se conservan las referencias y asignaciones de origen. RUT-03 debe implementar la comprobación de asignación. [Fuente: RUT-02, RF-006 y RF-014; decisión del responsable, 2026-12-28].
 - **Trazabilidad y seguridad**: la actividad conserva usuario y fecha de creación y de última edición; un cambio de sincronización cuenta como edición. No se requiere un historial detallado del catálogo. Mantener los eventos generales de seguridad aplicables y conciliar la delimitación con AUTH-02 sin eliminar sus controles.
 - **Accesibilidad y usabilidad**: validar centrado, teclado, contraste, estados que no dependan solo del color y dispositivos; medir SC-006 cuando la edición esté habilitada.
 - **Lista de calidad**: conserva cuatro elementos sin marcar. La decisión de continuar con una lista incompleta corresponde al flujo de `$speckit-implement`; no se considera aceptación de los puntos bloqueados.
