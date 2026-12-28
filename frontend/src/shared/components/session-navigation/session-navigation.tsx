@@ -52,10 +52,11 @@ export function SessionNavigation() {
 
   const usersActive = pathname === "/admin/users" || pathname.startsWith("/admin/users/");
   const studentsActive = pathname === "/shared/students" || pathname.startsWith("/shared/students/");
+  const routesActive = pathname === "/shared/routes" || pathname.startsWith("/shared/routes/");
   const activitiesActive = pathname === "/shared/activities" || pathname.startsWith("/shared/activities/");
   const activityTypesActive = pathname === "/admin/activity-types" || pathname.startsWith("/admin/activity-types/");
   const synchronizationActive = pathname === "/admin/synchronization" || pathname.startsWith("/admin/synchronization/");
-  const adminOpen = adminOverride?.pathname === pathname ? adminOverride.open : activityTypesActive || synchronizationActive || activitiesActive;
+  const adminOpen = adminOverride?.pathname === pathname ? adminOverride.open : activityTypesActive || synchronizationActive || activitiesActive || routesActive;
   const coverageActive = pathname === "/coverage" || pathname.startsWith("/coverage/");
   return <>
     <div className="nav-primary">
@@ -66,19 +67,21 @@ export function SessionNavigation() {
         <Link className="nav-link" href="/coverage" aria-current={coverageActive ? "page" : undefined}>Cobertura temporal</Link>}
       {session && !session.mustChangePassword && session.role === "SuperAdmin" &&
         <Link className="nav-link" href="/admin/users" aria-current={usersActive ? "page" : undefined}>Usuarios y coberturas</Link>}
-      {session && !session.mustChangePassword && session.role === "SuperAdmin" &&
+      {session && !session.mustChangePassword && (session.role === "SuperAdmin" || session.role === "Coordination") &&
         <div className="nav-section">
           <button className="nav-link nav-toggle" type="button" aria-expanded={adminOpen} aria-controls={adminMenuId}
             onClick={() => setAdminOverride({ pathname, open: !adminOpen })}>
             Administración <span aria-hidden="true">{adminOpen ? "−" : "+"}</span>
           </button>
           <div className="nav-submenu" id={adminMenuId} hidden={!adminOpen}>
-            <Link className="nav-link" href="/admin/activity-types"
-              aria-current={activityTypesActive ? "page" : undefined}>Tipos de actividad</Link>
-            <Link className="nav-link" href="/shared/activities"
-              aria-current={activitiesActive ? "page" : undefined}>Actividades</Link>
-            <Link className="nav-link" href="/admin/synchronization"
-              aria-current={synchronizationActive ? "page" : undefined}>Sincronización de datos</Link>
+            {session.role === "SuperAdmin" && <Link className="nav-link" href="/admin/activity-types"
+              aria-current={activityTypesActive ? "page" : undefined}>Tipos de actividad</Link>}
+            {session.role === "SuperAdmin" && <Link className="nav-link" href="/shared/activities"
+              aria-current={activitiesActive ? "page" : undefined}>Actividades</Link>}
+            <Link className="nav-link" href="/shared/routes"
+              aria-current={routesActive ? "page" : undefined}>Rutas</Link>
+            {session.role === "SuperAdmin" && <Link className="nav-link" href="/admin/synchronization"
+              aria-current={synchronizationActive ? "page" : undefined}>Sincronización de datos</Link>}
           </div>
         </div>}
       {!session && <Link className="nav-link" href="/shared/login" aria-current={pathname === "/shared/login" ? "page" : undefined}>Iniciar sesión</Link>}

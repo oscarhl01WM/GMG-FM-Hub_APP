@@ -54,7 +54,11 @@ describe("AppShell", () => {
     render(<AppShell><h1>Inicio</h1></AppShell>);
     await screen.findByRole("button", { name: /person@example\.test/i });
     expect(screen.queryByRole("link", { name: "Usuarios y coberturas" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Administración" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Administración" }));
+    expect(screen.getByRole("link", { name: "Rutas" })).toHaveAttribute("href", "/shared/routes");
+    expect(screen.queryByRole("link", { name: "Actividades" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Tipos de actividad" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sincronización de datos" })).not.toBeInTheDocument();
   });
 
   it("opens synchronization only for a signed-in Super admin", async () => {

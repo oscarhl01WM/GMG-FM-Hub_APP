@@ -1,0 +1,41 @@
+.catalog { max-width: 64rem; margin: 0 auto; display: grid; gap: 1.25rem; }
+.header, .cardHeading, .actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.header h2, .cardHeading h3 { margin: 0; }
+.header p { margin: .35rem 0 0; }
+.list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+.card, .formPanel { min-width: 0; padding: 1.25rem; border: 1px solid #d5e2d8; border-radius: 14px; background: #fff; overflow-wrap: anywhere; }
+.card p { margin: .7rem 0; }
+.card ul { padding-left: 1.25rem; }
+.status { border-radius: 2rem; background: #e9f6eb; color: #27733a; padding: .3rem .65rem; font-weight: 700; }
+.inactive { background: #eef1ee; color: #46534a; }
+.formPanel form { display: grid; gap: 1rem; }
+.field { display: grid; gap: .4rem; font-weight: 600; }
+.field input, .field select { min-height: 2.75rem; max-width: 100%; padding: .6rem; border: 1px solid #aab9ad; border-radius: 8px; background: white; color: #1d2820; }
+.group { min-width: 0; display: grid; gap: .75rem; padding: 1rem; border: 1px solid #d5e2d8; border-radius: 8px; }
+.group legend { font-weight: 700; }
+.group p { margin: 0; }
+.units { display: grid; gap: .5rem; list-style: none; padding: 0; margin: 0; }
+.units li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem; background: #f5f7f5; border-radius: 8px; }
+.primaryButton, .secondaryButton, .removeButton { min-height: 2.75rem; padding: .6rem 1rem; border-radius: 8px; font-weight: 700; cursor: pointer; }
+a.primaryButton { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.primaryButton { border: 1px solid #167b26; background: #167b26; color: white; }
+.secondaryButton { border: 1px solid #c9e4cd; background: #eaf7eb; color: #116720; }
+.removeButton { border: 1px solid #d5e2d8; background: white; color: #43574a; }
+.primaryButton:disabled, .secondaryButton:disabled { opacity: .55; cursor: not-allowed; }
+.primaryButton:focus-visible, .secondaryButton:focus-visible, .removeButton:focus-visible, .field input:focus-visible, .field select:focus-visible { outline: 3px solid #167b26; outline-offset: 2px; }
+.error { color: #9c3030; }
+.notice { padding: .75rem; border-radius: 8px; background: #eaf7eb; }
+@media (max-width: 40rem) { .header, .actions { align-items: stretch; flex-direction: column; } .actions button, .header button, .header a { width: 100%; } .card, .formPanel { padding: 1rem; } }
+
+.activityBrowser { display: grid; gap: .75rem; min-width: 0; }
+.activityBrowser h3 { margin: 0; font-size: 1rem; }
+.activityDropdown { min-width: 0; }
+.activityDropdown summary { cursor: pointer; min-height: 2.75rem; padding: .6rem; border: 1px solid #aab9ad; border-radius: 8px; background: white; color: #1d2820; overflow-wrap: anywhere; }
+.activityDropdown summary:focus-visible, .activityOption:focus-visible { outline: 3px solid #167b26; outline-offset: 2px; }
+.activityDropdownContent { display: grid; gap: .75rem; padding: .75rem; border: 1px solid #d5e2d8; border-radius: 8px; }
+.activityResults { display: grid; gap: .5rem; list-style: none; padding: .25rem; margin: 0; max-height: 20rem; overflow-y: auto; }
+.activityOption { display: block; width: 100%; text-align: left; padding: .65rem; border: 1px solid #d5e2d8; border-radius: 8px; background: white; cursor: pointer; }
+.activityOption:hover:not(:disabled) { background: #eaf7eb; }
+.activityOption:disabled { opacity: .6; cursor: not-allowed; }
+.activityDescription { min-width: 0; display: grid; gap: .2rem; overflow-wrap: anywhere; }
+.activityDescription span { color: #46534a; font-size: .9rem; }
