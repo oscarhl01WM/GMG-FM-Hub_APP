@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ActivityTypesPage } from "./activity-types-page";
-import { createActivityType, getActivityType, listActivityTypes, lookupActivityProperty } from "./activity-types-client";
+import { createActivityType, listActivityTypes, lookupActivityProperty } from "./activity-types-client";
 
 jest.mock("./activity-types-client", () => ({
   createActivityType: jest.fn(), lookupActivityProperty: jest.fn(), listActivityTypes: jest.fn(), getActivityType: jest.fn(),
@@ -32,18 +32,15 @@ it("muestra el estado vacío y abre y cierra el diálogo de creación", async ()
   expect(screen.getByLabelText("Nombre interno de HubSpot")).toHaveValue("");
 });
 
-it("abre el detalle y permite volver al catálogo", async () => {
+it("ofrece acciones separadas para ver y editar cada tipo", async () => {
   jest.mocked(listActivityTypes).mockResolvedValue([{ id: "1", name: "Curso", internalName: "curso", propertyType: "text" }]);
-  jest.mocked(getActivityType).mockResolvedValue({ id: "1", name: "Curso", internalName: "curso", propertyType: "text", specialProperties: [
-    { id: "p", name: "Nota", propertyType: "text", isLocal: true, isRequiredForCompletion: false },
-  ] });
   render(<ActivityTypesPage />);
-  expect(await screen.findByRole("table")).toBeInTheDocument();
-  expect(screen.getByRole("columnheader", { name: "Nombre interno" })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Ver detalle de Curso" }));
-  expect(await screen.findByText(/Nota · Local · text · Opcional/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Volver a tipos" }));
-  expect(screen.getByRole("button", { name: "Ver detalle de Curso" })).toBeInTheDocument();
+  const view = await screen.findByRole("link", { name: "Ver Curso" });
+  const edit = screen.getByRole("link", { name: "Editar Curso" });
+  expect(view).toHaveTextContent("Ver");
+  expect(view).toHaveAttribute("href", "/admin/activity-types/1");
+  expect(edit).toHaveTextContent("Editar");
+  expect(edit).toHaveAttribute("href", "/admin/activity-types/1/edit");
 });
 
 it("cierra el diálogo y actualiza el catálogo después de crear", async () => {
@@ -56,7 +53,7 @@ it("cierra el diálogo y actualiza el catálogo después de crear", async () => 
   fireEvent.click(screen.getByRole("button", { name: "Buscar propiedad" }));
   await screen.findByText("Curso");
   fireEvent.click(screen.getByRole("button", { name: "Crear tipo" }));
-  expect(await screen.findByRole("button", { name: "Ver detalle de Curso" })).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "Ver Curso" })).toBeInTheDocument();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("Tipo de actividad creado correctamente");
 });

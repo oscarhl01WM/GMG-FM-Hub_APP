@@ -1,5 +1,7 @@
 # Modelo de datos propuesto: TIP-01
 
+> **Decisión posterior TIP-02:** Las reglas de criterio exclusivo, plantillas, Compañía y captura requerida están actualizadas en [TIP-02](../TIP-02/spec.md). Este documento conserva la trazabilidad de su entrega original.
+
 ## ActivityType
 
 | Campo | Uso y reglas |

@@ -1,5 +1,5 @@
-.panel { padding: 1.25rem; border: 1px solid var(--hub-proto-line); border-radius: var(--hub-radius-panel); background: var(--hub-proto-surface); box-shadow: var(--hub-proto-shadow); }
-.button { min-height: 2.75rem; padding: .6rem 1rem; border: 1px solid var(--hub-proto-green-dark); border-radius: var(--hub-radius-control); background: var(--hub-proto-green-dark); color: white; font-weight: 700; cursor: pointer; }
+.panel { min-width: 0; overflow-wrap: anywhere; padding: 1.25rem; border: 1px solid var(--hub-proto-line); border-radius: var(--hub-radius-panel); background: var(--hub-proto-surface); box-shadow: var(--hub-proto-shadow); }
+.button { max-width: 100%; overflow-wrap: anywhere; min-height: 2.75rem; padding: .6rem 1rem; border: 1px solid var(--hub-proto-green-dark); border-radius: var(--hub-radius-control); background: var(--hub-proto-green-dark); color: white; font-weight: 700; cursor: pointer; }
 .button:hover:not(:disabled) { background: #116720; border-color: #116720; }
 .button:disabled { opacity: .6; cursor: not-allowed; }
 .error { color: #a83b3b; }

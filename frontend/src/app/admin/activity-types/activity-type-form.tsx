@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createActivityType, lookupActivityProperty, type ActivityPropertyMetadata, type NewSpecialProperty } from "./activity-types-client";
+import { CriteriaFields, type ActivityCriterion } from "@/shared/components/criteria-fields/criteria-fields";
 import { SpecialPropertiesForm } from "./special-properties-form";
 import styles from "./activity-type-form.module.css";
 
@@ -11,6 +12,8 @@ export function ActivityTypeForm({ onCreated, onCancel, embedded = false }: Prop
   const [internalName, setInternalName] = useState("");
   const [property, setProperty] = useState<ActivityPropertyMetadata | null>(null);
   const [specialProperties, setSpecialProperties] = useState<NewSpecialProperty[]>([]);
+  const [criteria, setCriteria] = useState<ActivityCriterion[]>([]);
+  const [isPlaceholder, setIsPlaceholder] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -35,10 +38,12 @@ export function ActivityTypeForm({ onCreated, onCancel, embedded = false }: Prop
     setError("");
     setMessage("");
     try {
-      await createActivityType({ internalName: property.internalName, specialProperties });
+      await createActivityType({ internalName: property.internalName, specialProperties, defaultCriterion: criteria[0] ?? null, isPlaceholder });
       setProperty(null);
       setInternalName("");
       setSpecialProperties([]);
+      setCriteria([]);
+      setIsPlaceholder(false);
       setMessage("Tipo creado correctamente.");
       onCreated?.();
     } catch (cause) {
@@ -62,6 +67,9 @@ export function ActivityTypeForm({ onCreated, onCancel, embedded = false }: Prop
         <div><dt>Nombre visible</dt><dd>{property.name}</dd></div>
         <div><dt>Tipo de dato</dt><dd>{property.propertyType}</dd></div>
       </dl>}
+      {property && <CriteriaFields value={criteria} onChange={setCriteria} disabled={busy} />}
+      {property && <label className={styles.checkLabel}><input type="checkbox" checked={isPlaceholder} disabled={busy}
+        onChange={event => setIsPlaceholder(event.target.checked)} /> Permitir espacios reservados en rutas</label>}
       {property && <SpecialPropertiesForm value={specialProperties} onChange={setSpecialProperties} disabled={busy} />}
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}

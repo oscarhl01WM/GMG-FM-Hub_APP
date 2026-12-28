@@ -24,11 +24,11 @@ export type ActivitySpecialProperty = {
   internalName?: string | null;
   options?: ActivityOption[] | null;
 };
-export type ActivityType = ActivityTypeSummary & { specialProperties: ActivitySpecialProperty[]; defaultCriteria?: ActivityCriterion[]; defaultCompanyInternalName?: string | null; version?: string };
+export type ActivityType = ActivityTypeSummary & { specialProperties: ActivitySpecialProperty[]; defaultCriteria?: ActivityCriterion[]; defaultCriterion?: ActivityCriterion | null; isPlaceholder?: boolean; version?: string };
 export type NewSpecialProperty =
-  | { isLocal: true; name: string; propertyType: "text" | "textarea"; isRequiredForCompletion: boolean }
-  | { isLocal: false; internalName: string; isRequiredForCompletion: boolean };
-export type NewActivityType = { internalName: string; specialProperties: NewSpecialProperty[] };
+  | { id?: string; isLocal: true; name: string; propertyType: "text" | "textarea"; isRequiredForCompletion: boolean }
+  | { id?: string; isLocal: false; internalName: string; isRequiredForCompletion: boolean };
+export type NewActivityType = { internalName: string; specialProperties: NewSpecialProperty[]; defaultCriterion?: ActivityCriterion | null; isPlaceholder?: boolean };
 
 type Operation = "lookup" | "create" | "read";
 const path = "/api/v1/activity-types";
@@ -52,7 +52,11 @@ export async function lookupActivityProperty(internalName: string): Promise<Acti
 }
 
 export async function createActivityType(request: NewActivityType): Promise<ActivityType> {
-  return readResponse(await apiRequest(path, { method: "POST", body: JSON.stringify(request) }), "create");
+  return readResponse(await apiRequest(path, { method: "POST", body: JSON.stringify({
+    internalName: request.internalName, defaultCriterion: request.defaultCriterion ?? null,
+    isPlaceholder: request.isPlaceholder ?? false,
+    typeTemplate: { schemaVersion: 1, specialProperties: request.specialProperties },
+  }) }), "create");
 }
 
 export async function listActivityTypes(): Promise<ActivityTypeSummary[]> {
@@ -64,11 +68,12 @@ export async function getActivityType(id: string): Promise<ActivityType> {
 }
 
 
-export async function saveActivityTypeDefaults(id: string, version: string, criteria: ActivityCriterion[],
-  companyInternalName: string | null): Promise<void> {
-  const response = await apiRequest(path + "/" + encodeURIComponent(id) + "/defaults", {
-    method: "PUT", body: JSON.stringify({ version, criteria, companyInternalName }),
+export async function saveActivityTypeConfiguration(id: string, version: string, criteria: ActivityCriterion[],
+  specialProperties: NewSpecialProperty[], isPlaceholder: boolean): Promise<void> {
+  const response = await apiRequest(path + "/" + encodeURIComponent(id) + "/configuration", {
+    method: "PUT", body: JSON.stringify({ version, defaultCriterion: criteria[0] ?? null, isPlaceholder,
+      typeTemplate: { schemaVersion: 1, specialProperties } }),
   });
-  if (response.status === 409) throw new Error("El tipo cambió. Recarga la información antes de guardar.");
-  if (!response.ok) throw new Error("No fue posible guardar los valores predeterminados.");
+  if (response.status === 409) throw new Error("El tipo o una propiedad cambió. Recarga la información antes de guardar.");
+  if (!response.ok) throw new Error("No fue posible guardar la configuración. Revisa los datos.");
 }

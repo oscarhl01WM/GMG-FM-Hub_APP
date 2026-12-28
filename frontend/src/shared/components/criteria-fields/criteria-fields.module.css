@@ -1,0 +1,40 @@
+.criteria {
+  display: grid;
+  min-width: 0;
+  gap: .5rem;
+  overflow-wrap: anywhere;
+}
+
+.criteria legend {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  min-width: 0;
+}
+
+.criteria input[type="radio"] {
+  flex: 0 0 auto;
+  width: 1.125rem;
+  height: 1.125rem;
+  min-height: 0;
+  margin: .2rem 0 0;
+  padding: 0;
+}
+
+.minimum {
+  display: grid;
+  min-width: 0;
+  max-width: 14rem;
+  gap: .35rem;
+  margin-top: .5rem;
+}
+
+.minimum input {
+  min-width: 0;
+  width: 100%;
+}

@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ActivityTypeForm } from "./activity-type-form";
-import { ActivityTypeDefaults } from "./activity-type-defaults";
-import { getActivityType, listActivityTypes, type ActivityPropertyType, type ActivityType, type ActivityTypeSummary } from "./activity-types-client";
+import { listActivityTypes, type ActivityPropertyType, type ActivityTypeSummary } from "./activity-types-client";
 import styles from "./activity-types-page.module.css";
 
 const propertyTypeLabels: Record<ActivityPropertyType, string> = {
@@ -16,7 +16,6 @@ const propertyTypeLabels: Record<ActivityPropertyType, string> = {
 
 export function ActivityTypesPage() {
   const [items, setItems] = useState<ActivityTypeSummary[] | null>(null);
-  const [detail, setDetail] = useState<ActivityType | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
@@ -40,29 +39,9 @@ export function ActivityTypesPage() {
     return () => { active = false; };
   }, []);
 
-  async function open(id: string) {
-    setMessage("");
-    setNotice("");
-    try { setDetail(await getActivityType(id)); }
-    catch (cause) { setMessage(cause instanceof Error ? cause.message : "No fue posible consultar el tipo."); }
-  }
-
   if (loading) return <p role="status">Cargando tipos de actividad…</p>;
   if (!items) return <p role="alert">{message}</p>;
   return <>
-    {detail ? <section className={`panel ${styles.detail}`} aria-labelledby="activity-type-detail">
-      <h2 id="activity-type-detail">{detail.name}</h2>
-      <p>Nombre interno: {detail.internalName} · Tipo: {detail.propertyType}</p>
-      {detail.version && <ActivityTypeDefaults key={detail.id} detail={detail} onSaved={async () => setDetail(await getActivityType(detail.id))} />}
-      <h3>Propiedades especiales</h3>
-      {detail.specialProperties.length === 0 ? <p>No hay propiedades especiales.</p> : <ul>
-        {detail.specialProperties.map(property => <li key={property.id}>
-          {property.name} · {property.isLocal ? "Local" : "Vinculada a HubSpot"} · {property.propertyType} · {property.isRequiredForCompletion ? "Requerida" : "Opcional"}
-          {property.options && <ul>{property.options.map(option => <li key={option.value}>{option.label}{option.hidden ? " (oculta)" : ""}</li>)}</ul>}
-        </li>)}
-      </ul>}
-      <button className={styles.secondaryButton} type="button" onClick={() => setDetail(null)}>Volver a tipos</button>
-    </section> : <>
       <section className={`panel ${styles.catalog}`} aria-labelledby="activity-types-list">
         <div className={styles.header}>
           <div>
@@ -85,7 +64,10 @@ export function ActivityTypesPage() {
                 <th scope="row">{item.name}</th>
                 <td><span className={styles.internalName}>{item.internalName}</span></td>
                 <td><span className={styles.typeBadge}>{propertyTypeLabels[item.propertyType]}</span></td>
-                <td><button className={styles.tableButton} type="button" aria-label={`Ver detalle de ${item.name}`} onClick={() => void open(item.id)}>Ver detalle <span aria-hidden="true">→</span></button></td>
+                <td><div className={styles.tableActions}>
+                  <Link className={styles.tableButton} aria-label={`Ver ${item.name}`} href={`/admin/activity-types/${encodeURIComponent(item.id)}`}>Ver</Link>
+                  <Link className={styles.tableButton} aria-label={`Editar ${item.name}`} href={`/admin/activity-types/${encodeURIComponent(item.id)}/edit`}>Editar</Link>
+                </div></td>
               </tr>)}</tbody>
             </table>
           </div>}
@@ -101,6 +83,5 @@ export function ActivityTypesPage() {
           void load();
         }} />
       </dialog>
-    </>}
   </>;
 }

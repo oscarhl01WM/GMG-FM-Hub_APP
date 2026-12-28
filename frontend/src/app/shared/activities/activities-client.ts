@@ -7,6 +7,8 @@ export type ActivitySyncSummary = {
   updatedTypes: number;
   failedTypes: number;
   errors: { typeName: string; code: string }[];
+  skippedTypes?: number;
+  skipped?: { typeName: string; code: string; message: string }[];
 };
 
 const statuses = new Set<ActivitySyncSummary["status"]>(["completed", "completed_with_errors", "failed", "empty"]);
@@ -35,6 +37,8 @@ export async function synchronizeActivities(): Promise<ActivitySyncSummary> {
       processedTypes: item.processedTypes as number,
       updatedTypes: item.updatedTypes as number,
       failedTypes: item.failedTypes as number,
+      skippedTypes: typeof item.skippedTypes === "number" ? item.skippedTypes : 0,
+      skipped: Array.isArray(item.skipped) ? item.skipped.filter((entry: unknown) => !!entry && typeof entry === "object" && typeof (entry as { typeName?: unknown }).typeName === "string" && typeof (entry as { code?: unknown }).code === "string" && typeof (entry as { message?: unknown }).message === "string") : [],
       errors: (item.errors as { typeName: string; code: string }[]).map(({ typeName, code }) => ({ typeName, code })),
     };
   } catch {
@@ -53,6 +57,10 @@ export type ActivityProperty = {
   options: { value: string; label: string; hidden: boolean }[] | null;
 };
 
+export type ActivityModule = { id: string; name: string; criterion: ActivityCriterion | null };
+export type ActivityLocalField = { id: string; name: string; propertyType: "text"; isRequiredForCompletion: boolean };
+export type ActivityTemplate = { schemaVersion: number; specialProperties: ActivityProperty[]; modules: ActivityModule[]; localFields: ActivityLocalField[] };
+
 export type ActivityDetail = {
   id: string;
   typeName: string;
@@ -60,7 +68,9 @@ export type ActivityDetail = {
   version: string;
   specialProperties: ActivityProperty[];
   criteria: ActivityCriterion[];
-  companyInternalName: string | null;
+  activityTemplate?: ActivityTemplate;
+  configurationStatus?: "ready" | "pending_configuration";
+  configurationIssues?: string[];
 };
 
 /** Consulta el detalle autorizado y conserva la versión para detectar cambios simultáneos. */
@@ -73,7 +83,6 @@ export async function getActivity(id: string): Promise<ActivityDetail> {
     const item = data as Record<string, unknown>;
     if (item.id !== id || typeof item.name !== "string" || typeof item.typeName !== "string" ||
         typeof item.version !== "string" || !item.version ||
-        (item.companyInternalName !== null && typeof item.companyInternalName !== "string") ||
         !Array.isArray(item.criteria) || !item.criteria.every((criterion: unknown) => {
           if (!criterion || typeof criterion !== "object") return false;
           const value = criterion as Record<string, unknown>;
@@ -106,11 +115,21 @@ export async function saveActivity(detail: ActivityDetail): Promise<void> {
     method: "PUT",
     body: JSON.stringify({
       version: detail.version,
-      specialProperties: detail.specialProperties,
-      criteria: detail.criteria,
-      companyInternalName: detail.companyInternalName,
+      criterion: detail.criteria[0] ?? null,
+      activityTemplate: { ...(detail.activityTemplate ?? { schemaVersion: 1, modules: [], localFields: [] }),
+        specialProperties: detail.specialProperties },
     }),
   }); } catch { throw new Error("No fue posible guardar la actividad."); }
   if (response.status === 409) throw new Error("La actividad cambió. Recarga la información antes de guardar.");
+  if (response.status === 400) {
+    const data = await response.json().catch(() => null) as { code?: string } | null;
+    const messages: Record<string, string> = {
+      modules_required: "Agrega al menos un módulo.",
+      invalid_module: "Cada módulo necesita nombre y criterio válido.",
+      invalid_local_field: "Cada campo local necesita nombre y debe ser de texto.",
+      invalid_input: "Selecciona un criterio de aprobación válido.",
+    };
+    throw new Error(messages[data?.code ?? ""] ?? "Revisa la configuración de la actividad.");
+  }
   if (!response.ok) throw new Error("No fue posible guardar la actividad.");
 }

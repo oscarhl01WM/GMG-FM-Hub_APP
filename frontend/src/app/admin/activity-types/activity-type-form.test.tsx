@@ -16,8 +16,9 @@ it("busca una propiedad, muestra sus metadatos y guarda la referencia verificada
   fireEvent.click(screen.getByRole("button", { name: "Buscar propiedad" }));
   expect(await screen.findByText("Programa")).toBeInTheDocument();
   expect(screen.getByText("text")).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: "Permitir espacios reservados en rutas" })).not.toBeChecked();
   fireEvent.click(screen.getByRole("button", { name: "Crear tipo" }));
-  await waitFor(() => expect(createActivityType).toHaveBeenCalledWith({ internalName: "programa", specialProperties: [] }));
+  await waitFor(() => expect(createActivityType).toHaveBeenCalledWith({ internalName: "programa", specialProperties: [], defaultCriterion: null, isPlaceholder: false }));
   expect(await screen.findByRole("status")).toHaveTextContent("Tipo creado");
   expect(onCreated).toHaveBeenCalled();
 });
@@ -62,10 +63,10 @@ it("incluye propiedades especiales opcionales al crear", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Buscar propiedad" }));
   await screen.findByText("Tipo");
   fireEvent.change(screen.getByLabelText("Nombre de la propiedad"), { target: { value: "Observación" } });
-  fireEvent.change(screen.getByLabelText("¿Es requerida para completar la actividad?"), { target: { value: "false" } });
+  fireEvent.change(screen.getByLabelText("¿Es requerida para la captura?"), { target: { value: "false" } });
   fireEvent.click(screen.getByRole("button", { name: "Agregar propiedad" }));
   fireEvent.click(screen.getByRole("button", { name: "Crear tipo" }));
   await waitFor(() => expect(createActivityType).toHaveBeenCalledWith({ internalName: "tipo", specialProperties: [
     { isLocal: true, name: "Observación", propertyType: "text", isRequiredForCompletion: false },
-  ] }));
+  ], defaultCriterion: null, isPlaceholder: false }));
 });

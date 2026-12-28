@@ -16,7 +16,7 @@ it("muestra el catálogo real y permite solicitar la actualización cuando el se
   } as Response);
   render(<ActivitiesCatalog />);
   expect(await screen.findByRole("rowheader", { name: "Curso de prueba" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Actualizar catálogo" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Actualizar catálogo" })).not.toBeInTheDocument();
   expect(mockApi).toHaveBeenNthCalledWith(2, "/api/v1/activities");
 });
 
@@ -26,7 +26,7 @@ it("distingue un servicio no disponible del catálogo vacío y permite reintenta
   render(<ActivitiesCatalog />);
   expect(await screen.findByRole("alert")).toHaveTextContent("aún no está disponible");
   expect(screen.queryByText("Aún no hay actividades.")).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Actualizar catálogo" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Actualizar catálogo" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
   expect(await screen.findByText("Aún no hay actividades.")).toBeInTheDocument();
 });
@@ -41,7 +41,7 @@ it.each([
   render(<ActivitiesCatalog />);
   await screen.findByRole("alert");
   expect(mockApi).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole("button", { name: "Actualizar catálogo" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Actualizar catálogo" })).not.toBeInTheDocument();
 });
 
 it("no presenta una respuesta inválida como un catálogo vacío", async () => {
@@ -56,46 +56,4 @@ it("maneja errores de red sin mostrar datos ficticios", async () => {
   render(<ActivitiesCatalog />);
   expect(await screen.findByRole("alert")).toHaveTextContent("aún no está disponible");
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
-});
-
-it("sincroniza y vuelve a cargar el catálogo después de una respuesta exitosa", async () => {
-  mockApi.mockResolvedValueOnce(session()).mockResolvedValueOnce({ ok: true, json: async () => [] } as Response)
-    .mockResolvedValueOnce({ ok: true, json: async () => ({
-      status: "completed", processedTypes: 1, updatedTypes: 1, failedTypes: 0, errors: [],
-    }) } as Response)
-    .mockResolvedValueOnce(session()).mockResolvedValueOnce({ ok: true, json: async () => [
-      { id: "1", name: "Nueva actividad", typeId: "course", typeName: "Curso", availableForSelection: true },
-    ] } as Response);
-  render(<ActivitiesCatalog />);
-  await screen.findByText("Aún no hay actividades.");
-  fireEvent.click(screen.getByRole("button", { name: "Actualizar catálogo" }));
-  expect(await screen.findByRole("rowheader", { name: "Nueva actividad" })).toBeInTheDocument();
-  expect(mockApi).toHaveBeenCalledWith("/api/v1/activities/synchronizations", { method: "POST" });
-});
-
-it("conserva el catálogo consultado cuando falla la sincronización", async () => {
-  mockApi.mockResolvedValueOnce(session()).mockResolvedValueOnce({ ok: true, json: async () => [
-    { id: "1", name: "Actividad previa", typeId: "course", typeName: "Curso", availableForSelection: true },
-  ] } as Response).mockResolvedValueOnce({ ok: false } as Response);
-  render(<ActivitiesCatalog />);
-  await screen.findByRole("rowheader", { name: "Actividad previa" });
-  fireEvent.click(screen.getByRole("button", { name: "Actualizar catálogo" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("No fue posible actualizar el catálogo.");
-  expect(screen.getByRole("rowheader", { name: "Actividad previa" })).toBeInTheDocument();
-});
-
-it("informa errores parciales y actualiza los tipos que sí se procesaron", async () => {
-  mockApi.mockResolvedValueOnce(session()).mockResolvedValueOnce({ ok: true, json: async () => [] } as Response)
-    .mockResolvedValueOnce({ ok: true, json: async () => ({
-      status: "completed_with_errors", processedTypes: 2, updatedTypes: 1, failedTypes: 1, errors: [{ typeName: "Talleres", code: "source_unavailable" }],
-    }) } as Response)
-    .mockResolvedValueOnce(session()).mockResolvedValueOnce({ ok: true, json: async () => [
-      { id: "1", name: "Actividad actualizada", typeId: "course", typeName: "Curso", availableForSelection: true },
-    ] } as Response);
-  render(<ActivitiesCatalog />);
-  await screen.findByText("Aún no hay actividades.");
-  fireEvent.click(screen.getByRole("button", { name: "Actualizar catálogo" }));
-  expect(await screen.findByRole("rowheader", { name: "Actividad actualizada" })).toBeInTheDocument();
-  expect(screen.getByRole("alert")).toHaveTextContent("Algunas actividades no pudieron actualizarse.");
-  expect(screen.getByRole("alert")).toHaveTextContent("Talleres: No fue posible consultar HubSpot.");
 });
