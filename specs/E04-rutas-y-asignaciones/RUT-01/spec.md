@@ -1,5 +1,7 @@
 # Feature Specification: RUT-01 — Catálogo local de actividades existentes
 
+> **Decisión posterior TIP-02:** Las reglas de criterio exclusivo, plantillas, Compañía y captura requerida están actualizadas en [TIP-02](../TIP-02/spec.md). Este documento conserva la trazabilidad de su entrega original.
+
 **Feature Branch**: `OH_RUT-01_Catalogo_actividades`
 
 **Created**: 2026-12-24

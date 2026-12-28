@@ -17,6 +17,9 @@ it("sincroniza tipos sin iniciar estudiantes y permite cambiar de pestaña con t
   expect(await screen.findByText("No hay propiedades vinculadas para sincronizar.")).toBeInTheDocument();
   expect(jest.mocked(apiRequest).mock.calls.map(call => call[0])).not.toContain("/api/v1/student-synchronizations");
   fireEvent.keyDown(types, { key: "ArrowRight" });
+  const activities = screen.getByRole("tab", { name: "Actividades" });
+  expect(activities).toHaveFocus();
+  fireEvent.keyDown(activities, { key: "ArrowRight" });
   expect(screen.getByRole("tab", { name: "Estudiantes" })).toHaveFocus();
   expect(screen.getByText("Proceso de estudiantes")).toBeInTheDocument();
 });
@@ -34,4 +37,21 @@ it("restringe la pantalla a Super admin", async () => {
   render(<SynchronizationTabs studentsAvailable />);
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Super admin"));
   expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+});
+
+it("mantiene la selección y el foco al navegar con Inicio, Fin y flechas", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role: "SuperAdmin", mustChangePassword: false }) } as Response);
+  render(<SynchronizationTabs studentsAvailable />);
+  const types = await screen.findByRole("tab", { name: "Tipos de actividad" });
+  expect(types).toHaveAttribute("aria-selected", "true");
+  fireEvent.keyDown(types, { key: "End" });
+  const students = screen.getByRole("tab", { name: "Estudiantes" });
+  expect(students).toHaveFocus();
+  expect(students).toHaveAttribute("aria-selected", "true");
+  expect(types).toHaveAttribute("tabindex", "-1");
+  fireEvent.keyDown(students, { key: "Home" });
+  expect(types).toHaveFocus();
+  expect(types).toHaveAttribute("aria-selected", "true");
+  fireEvent.keyDown(types, { key: "ArrowLeft" });
+  expect(students).toHaveFocus();
 });

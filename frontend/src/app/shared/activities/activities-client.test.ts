@@ -13,7 +13,7 @@ it("inicia la sincronización autenticada y devuelve el resumen", async () => {
   const result = await synchronizeActivities();
 
   expect(mockApi).toHaveBeenCalledWith("/api/v1/activities/synchronizations", { method: "POST" });
-  expect(result).toEqual({ status: "completed", processedTypes: 2, updatedTypes: 1, failedTypes: 0, errors: [] });
+  expect(result).toEqual({ status: "completed", processedTypes: 2, updatedTypes: 1, failedTypes: 0, errors: [], skippedTypes: 0, skipped: [] });
 });
 
 it("conserva el estado de fallo parcial sin exponer mensajes internos", async () => {

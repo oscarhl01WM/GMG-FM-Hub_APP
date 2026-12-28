@@ -10,6 +10,7 @@ export type ActivitySummary = {
   typeId: string;
   typeName: string;
   availableForSelection: boolean;
+  configurationStatus?: "ready" | "pending_configuration";
 };
 
 type ActivitiesPageProps = {
@@ -18,7 +19,7 @@ type ActivitiesPageProps = {
   synchronizing?: boolean;
   error?: string;
   notice?: string;
-  onSynchronize: () => void;
+  onSynchronize?: () => void;
   onRetry?: () => void;
   synchronizationAvailable?: boolean;
 };
@@ -30,9 +31,7 @@ export function ActivitiesPage({
   synchronizing = false,
   error = "",
   notice = "",
-  onSynchronize,
   onRetry,
-  synchronizationAvailable = true,
 }: ActivitiesPageProps) {
   const [typeFilter, setTypeFilter] = useState("");
   const [search, setSearch] = useState("");
@@ -50,14 +49,7 @@ export function ActivitiesPage({
           <h2 id="activities-title">Actividades</h2>
           <p>Consulta las actividades disponibles para configurar su seguimiento.</p>
         </div>
-        <button
-          className={styles.primaryButton}
-          type="button"
-          disabled={loading || synchronizing || items === null || !synchronizationAvailable}
-          onClick={onSynchronize}
-        >
-          {synchronizing ? "Actualizando catálogo…" : "Actualizar catálogo"}
-        </button>
+
       </div>
       {items && items.length > 0 && <div className={styles.filters}>
         <label className={styles.filter}>
@@ -76,7 +68,6 @@ export function ActivitiesPage({
       {synchronizing && !loading && <p className={styles.message} role="status">Actualizando catálogo…</p>}
       {notice && !loading && !synchronizing && <p className={styles.message} role="status">{notice}</p>}
       {error && <div className={styles.error} role="alert"><p>{error}</p>{items === null && onRetry && <button className="action-button" type="button" onClick={onRetry}>Reintentar</button>}</div>}
-      {!synchronizationAvailable && !loading && !error && <p className={styles.message}>La actualización del catálogo estará disponible más adelante.</p>}
       {!loading && items?.length === 0 && (
         <div className={styles.empty}>
           <p>Aún no hay actividades.</p>
@@ -102,8 +93,8 @@ export function ActivitiesPage({
                   <th scope="row">{item.name}</th>
                   <td>{item.typeName}</td>
                   <td>
-                    <span className={item.availableForSelection ? styles.available : styles.unavailable}>
-                      {item.availableForSelection ? "Disponible" : "No disponible"}
+                    <span className={item.availableForSelection && item.configurationStatus !== "pending_configuration" ? styles.available : styles.unavailable}>
+                      {!item.availableForSelection ? "No disponible" : item.configurationStatus === "pending_configuration" ? "Pendiente de configuración" : "Disponible"}
                     </span>
                   </td>
                   <td><Link className={"action-button " + styles.configureLink} aria-label={"Configurar " + item.name} href={"/shared/activities/" + encodeURIComponent(item.id) + "/configure"}>Configurar</Link></td>

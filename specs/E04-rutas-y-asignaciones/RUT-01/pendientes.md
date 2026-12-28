@@ -1,5 +1,7 @@
 # Pendientes para revisión posterior: RUT-01
 
+> **Decisión posterior TIP-02:** Las reglas de criterio exclusivo, plantillas, Compañía y captura requerida están actualizadas en [TIP-02](../TIP-02/spec.md). Este documento conserva la trazabilidad de su entrega original.
+
 **Estado**: registro de trabajo. El 2026-12-25 el responsable confirmó identidad por valor interno, copia inicial de criterios, Compañía y definiciones de propiedades especiales y edición antes de asignaciones. La futura feature de asignaciones debe implementar el bloqueo y coordinación transaccional antes de habilitarse. Las filas siguientes conservan los trabajos técnicos pendientes. Las recomendaciones no son decisiones de negocio ni aprobaciones institucionales. El catálogo completo conserva todos los requisitos de [spec.md](spec.md); separar etapas no reduce su alcance.
 
 | Punto | Estado y recomendación | Responsable para resolver | Qué puede avanzar ahora | Qué queda bloqueado | Condición de cierre |

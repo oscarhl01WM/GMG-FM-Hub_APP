@@ -10,8 +10,8 @@ it("muestra el estado vacío y permite solicitar una actualización", () => {
   const onSynchronize = jest.fn();
   render(<ActivitiesPage items={[]} onSynchronize={onSynchronize} />);
   expect(screen.getByText("Aún no hay actividades.")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Actualizar catálogo" }));
-  expect(onSynchronize).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("button", { name: "Actualizar catálogo" })).not.toBeInTheDocument();
+  expect(onSynchronize).not.toHaveBeenCalled();
 });
 
 it("muestra nombre y tipo como texto y distingue actividades no disponibles", () => {
@@ -35,7 +35,7 @@ it("informa la carga y evita una segunda sincronización", () => {
   const onSynchronize = jest.fn();
   render(<ActivitiesPage items={items} synchronizing onSynchronize={onSynchronize} />);
   expect(screen.getByRole("status")).toHaveTextContent("Actualizando catálogo");
-  expect(screen.getByRole("button", { name: "Actualizando catálogo…" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Actualizando catálogo…" })).not.toBeInTheDocument();
   expect(onSynchronize).not.toHaveBeenCalled();
 });
 

@@ -24,8 +24,10 @@
 .table tbody tr:last-child th, .table tbody tr:last-child td { border-bottom: 0; }
 .internalName { color: var(--hub-proto-muted); overflow-wrap: anywhere; }
 .typeBadge { display: inline-block; padding: .35rem .65rem; border-radius: 2rem; background: #eef5ef; color: #376344; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.tableActions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .tableButton { min-height: 2.5rem; padding: .5rem .75rem; border: 1px solid #d7e7da; background: #fff; color: var(--hub-proto-green-dark); white-space: nowrap; }
 .tableButton:hover { background: var(--hub-proto-green-soft); }
+.detail { min-width: 0; overflow-wrap: anywhere; }
 .detail h2 { margin-top: 0; }
 .detail button { margin-top: 1rem; }
 .dialog { position: fixed; width: min(44rem, calc(100vw - 2rem)); max-width: none; max-height: min(90vh, 52rem); padding: 2rem; border: 1px solid var(--hub-proto-line); border-radius: var(--hub-radius-panel); background: #fff; color: var(--hub-proto-ink); box-shadow: 0 24px 70px rgba(20, 40, 24, .24); overflow-y: auto; }
@@ -38,4 +40,11 @@
   .table th, .table td { padding: .85rem 1rem; }
   .empty { margin: 0 1.1rem 1.1rem; }
   .dialog { width: calc(100vw - 1.5rem); max-height: 90dvh; padding: 1.25rem; }
+}
+
+.tableButton, .detailActions a { text-decoration: none; }
+.detailActions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.detailActions a { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 40rem) {
+  .detailActions { flex-direction: column; align-items: stretch; }
 }

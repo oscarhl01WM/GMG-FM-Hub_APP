@@ -21,9 +21,9 @@ Esta versión consolida las reglas y decisiones identificadas en los insumos del
 
 **SEG-01. Negocio activo.** La tabla empieza filtrada por negocios Activos y ofrece el mismo filtro excluyente de estado disponible en Estudiantes.
 
-**SEG-02. Resultado y aprobación.** Los criterios admitidos son nota mínima, asistencia, aprobado/reprobado y completitud de módulos. Los criterios configurados se evalúan con AND. Una actividad queda aprobada y completa cuando cumple todos sus criterios efectivos. Los ejemplos actuales incluyen nota mínima de 70, aprobado/reprobado y asistencia.
+**SEG-02. Resultado y aprobación.** La actividad utiliza un solo criterio: nota mínima, asistencia, aprobado/reprobado o completitud de módulos. Está completa si y solo si está aprobada según ese criterio. Nota mínima usa escala 0–100 con hasta dos decimales y valor inicial 70. Si se usa completitud de módulos, cada módulo tiene un criterio propio y se aprueba la actividad cuando todos cumplen. La evaluación se implementará en la funcionalidad de resultados. [Decisión posterior: TIP-02].
 
-**SEG-03. Datos faltantes.** Un valor requerido vacío se considera faltante. No se interpreta como aprobado ni como resultado completo. Una actividad sin todos los resultados necesarios sigue pendiente de aprobación.
+**SEG-03. Datos faltantes.** Un resultado del criterio ausente queda pendiente de evaluación. Una propiedad marcada como requerida cuya captura falte se informa por separado y no impide la aprobación o completitud derivadas del criterio. [Decisión posterior: TIP-02].
 
 **SEG-04. Estado de seguimiento.** El porcentaje de fallos se calcula entre las actividades con resultado registrado. Las actividades sin datos requeridos no entran en el numerador ni en el denominador. Si ninguna actividad tiene resultado, se muestra “Sin resultados”. El código del prototipo difiere cuando hay un criterio fallido y otro faltante; ver PRO-16 y no adoptar ese comportamiento sin resolución. Los rangos son:
 
@@ -64,19 +64,19 @@ Esta versión consolida las reglas y decisiones identificadas en los insumos del
 
 **ACT-04. Interfaz.** La pantalla Actividades no muestra el panel de HubSpot simulado ni mensajes o ayudas que expliquen que la interfaz es una simulación. Se conservan las ayudas operativas, validaciones, errores y confirmaciones que necesitaría una persona usuaria.
 
-**ACT-05. Compañía.** Compañía se configura como propiedad especial en el tipo de actividad y en la actividad, con su nombre interno de HubSpot. La configuración de cada actividad puede usar el valor predeterminado del tipo. El catálogo de actividades no presenta Compañía como columna.
+**ACT-05. Compañía.** Cuando sea necesaria se configura como propiedad especial local o vinculada a HubSpot en la plantilla; no existe un campo independiente predeterminado de Compañía. El catálogo no la presenta como columna. [Decisión posterior: TIP-02].
 
 **ACT-06. Presentación del catálogo.** El catálogo de actividades aparece centrado en su página.
 
-**ACT-07. Campos propios.** Los campos especiales definidos directamente en una actividad se guardan en el tracking local y no se sincronizan con HubSpot.
+**ACT-07. Campos propios.** Los campos definidos directamente en una actividad son de texto, permanecen locales y no se sincronizan con HubSpot. [Decisión posterior: TIP-02].
 
 ## 5. Tipos de actividad
 
 **TIP-01. Configuración del tipo.** Por decisión posterior del responsable, Super admin busca una propiedad existente del objeto negocio de HubSpot por su nombre interno y crea el tipo con el nombre visible y el tipo de dato obtenidos en solo lectura. Los nombres visibles e internos de tipos son únicos sin distinguir mayúsculas y minúsculas ni espacios al inicio y al final. La propiedad principal no guarda sus opciones como opciones del tipo. El catálogo permite consultar los tipos existentes. No se crean propiedades ni se escribe en HubSpot. Esta decisión sustituye la configuración manual de nombre visible descrita por el prototipo. [Fuente: especificación `specs/E04-rutas-y-asignaciones/TIP-01/spec.md`, RF-001–RF-006 y RF-021].
 
-**TIP-02. Criterio predeterminado.** Un tipo puede definir criterios predeterminados. Por decisión posterior del responsable, una actividad copia el criterio vigente al crearse por sincronización. Si cambia el criterio predeterminado del tipo, las actividades existentes conservan el valor anterior.
+**TIP-02. Criterio predeterminado.** Un tipo puede definir un criterio predeterminado opcional. Por decisión posterior del responsable, una actividad copia el criterio vigente al crearse por sincronización. Si cambia el criterio predeterminado del tipo, las actividades existentes conservan el valor anterior.
 
-**TIP-03. Sobrescritura.** Una actividad puede sobrescribir localmente los criterios heredados. Si no tiene ningún criterio efectivo, no se puede asignar.
+**TIP-03. Sobrescritura.** Una actividad puede modificar su criterio heredado mientras no tenga asignaciones vigentes. La configuración guardada exige un criterio válido; la sincronización puede crear una actividad modular pendiente hasta configurar módulos y no se podrá asignar hasta completarla. Los tipos sin criterio se omiten de sincronización. [Decisión posterior: TIP-02].
 
 **TIP-04. Campos especiales.** Un tipo puede incluir propiedades especiales locales o vinculadas a una propiedad existente de negocio en HubSpot. Las locales no requieren nombre interno y las vinculadas se consultan en HubSpot; una propiedad especial vinculada no puede pertenecer a más de un tipo. Su origen no cambia después de crearla. Los valores se capturarán en la funcionalidad de resultados y una posible escritura futura en HubSpot requiere decisiones y autorización adicionales. [Fuente: TIP-01, RF-007–RF-010].
 
@@ -84,9 +84,11 @@ Esta versión consolida las reglas y decisiones identificadas en los insumos del
 
 **TIP-06. Campos requeridos para sincronizar.** Cada campo especial puede marcarse como requerido cuando se configura para sincronización con HubSpot. Cuando una actividad finaliza, si el campo requerido está vacío, se excluye de los datos preparados para sincronizar y el registro permanece pendiente; no se bloquea el guardado local del resultado. Esta versión no hace escrituras reales a HubSpot.
 
-**TIP-07. Compañía en el tipo.** El tipo puede definir el nombre interno de HubSpot para Compañía. La actividad puede sobrescribir ese nombre para sí misma.
+**TIP-07. Compañía en el tipo.** Se sustituye el campo dedicado por una propiedad especial de plantilla, local o vinculada. [Decisión posterior: TIP-02 y ACT-05].
 
-**TIP-08. Propiedad requerida para completar.** Por decisión del responsable en TIP-01, cada propiedad especial local o vinculada indica al configurarse si es requerida para completar una actividad. Una propiedad opcional puede quedar sin valor y su ausencia no cuenta como dato faltante al evaluar la completitud. TIP-01 conserva la configuración; la evaluación se implementará en la funcionalidad de resultados. Esta decisión no define la obligatoriedad para sincronizar de TIP-06 ni resuelve por sí sola la relación entre completitud y aprobación de P-03.
+**TIP-08. Propiedad requerida para captura.** Una propiedad local o vinculada puede marcarse requerida para captura. Si falta, se muestra por separado; la aprobación y la completitud dependen exclusivamente del criterio de la actividad. La captura y evaluación se implementarán en funcionalidades posteriores. [Decisión posterior: TIP-02 y SEG-03].
+
+**TIP-09. Espacios reservados en rutas.** El tipo tiene un indicador inicialmente falso para permitir el uso futuro de espacios reservados del tipo en rutas. No modifica la sincronización ni las reglas de asignación existentes; el uso del indicador se define en una funcionalidad futura.
 
 ## 6. Asignar estudiantes
 

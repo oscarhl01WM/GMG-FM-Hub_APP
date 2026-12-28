@@ -51,8 +51,15 @@ export function SpecialPropertiesForm({ value, onChange, disabled = false }: Pro
     {value.length > 0 && <ul className={styles.properties}>
       {value.map((item, index) => {
         const label = item.isLocal ? item.name : item.internalName;
-        return <li key={`${label}-${index}`}>
-          <span>{label} · {item.isRequiredForCompletion ? "Requerida" : "Opcional"}</span>
+        return <li key={item.id ?? index}>
+          {item.isLocal ? <label className={styles.propertyName}>Nombre de {label}<input value={item.name} required onChange={event => {
+            const name = event.target.value;
+            onChange(value.map((entry, position) => position === index && entry.isLocal ? { ...entry, name } : entry));
+          }} /></label> : <span>{label}</span>}
+          <label className={styles.checkLabel}><input type="checkbox" checked={item.isRequiredForCompletion} onChange={event => {
+            const isRequiredForCompletion = event.target.checked;
+            onChange(value.map((entry, position) => position === index ? { ...entry, isRequiredForCompletion } : entry));
+          }} /> Requerida para captura</label>
           <button className={styles.removeButton} type="button" aria-label={`Quitar ${label}`} onClick={() => onChange(value.filter((_, itemIndex) => itemIndex !== index))}>Quitar</button>
         </li>;
       })}
@@ -80,7 +87,7 @@ export function SpecialPropertiesForm({ value, onChange, disabled = false }: Pro
       </div>}
       {error && <p role="alert">{error}</p>}
     </>}
-    <label htmlFor={`${id}-required`}>¿Es requerida para completar la actividad?</label>
+    <label htmlFor={`${id}-required`}>¿Es requerida para la captura?</label>
     <select id={`${id}-required`} value={required} onChange={event => setRequired(event.target.value as "" | "true" | "false")}>
       <option value="">Selecciona una opción</option><option value="true">Requerida</option><option value="false">Opcional</option>
     </select>

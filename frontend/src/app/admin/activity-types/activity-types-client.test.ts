@@ -23,7 +23,10 @@ it("envía la obligatoriedad opcional y las referencias de propiedades al crear"
   ] };
   jest.mocked(apiRequest).mockResolvedValue(response(201, { id: "tipo" }));
   await createActivityType(request);
-  expect(apiRequest).toHaveBeenCalledWith("/api/v1/activity-types", { method: "POST", body: JSON.stringify(request) });
+  expect(apiRequest).toHaveBeenCalledWith("/api/v1/activity-types", { method: "POST", body: JSON.stringify({
+    internalName: request.internalName, defaultCriterion: null, isPlaceholder: false,
+    typeTemplate: { schemaVersion: 1, specialProperties: request.specialProperties },
+  }) });
 });
 
 it("lista y consulta por identificador codificado", async () => {
