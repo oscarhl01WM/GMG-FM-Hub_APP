@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityTypeForm } from "./activity-type-form";
+import { ActivityTypeDefaults } from "./activity-type-defaults";
 import { getActivityType, listActivityTypes, type ActivityPropertyType, type ActivityType, type ActivityTypeSummary } from "./activity-types-client";
 import styles from "./activity-types-page.module.css";
 
@@ -52,6 +53,7 @@ export function ActivityTypesPage() {
     {detail ? <section className={`panel ${styles.detail}`} aria-labelledby="activity-type-detail">
       <h2 id="activity-type-detail">{detail.name}</h2>
       <p>Nombre interno: {detail.internalName} · Tipo: {detail.propertyType}</p>
+      {detail.version && <ActivityTypeDefaults key={detail.id} detail={detail} onSaved={async () => setDetail(await getActivityType(detail.id))} />}
       <h3>Propiedades especiales</h3>
       {detail.specialProperties.length === 0 ? <p>No hay propiedades especiales.</p> : <ul>
         {detail.specialProperties.map(property => <li key={property.id}>

@@ -1,4 +1,5 @@
 import { apiRequest } from "@/shared/utils/api-client/api-client";
+import type { ActivityCriterion } from "@/shared/components/criteria-fields/criteria-fields";
 
 export type ActivityPropertyType = "multiSelect" | "select" | "text" | "textarea" | "phoneNumber";
 export type ActivityOption = { value: string; label: string; hidden: boolean };
@@ -23,7 +24,7 @@ export type ActivitySpecialProperty = {
   internalName?: string | null;
   options?: ActivityOption[] | null;
 };
-export type ActivityType = ActivityTypeSummary & { specialProperties: ActivitySpecialProperty[] };
+export type ActivityType = ActivityTypeSummary & { specialProperties: ActivitySpecialProperty[]; defaultCriteria?: ActivityCriterion[]; defaultCompanyInternalName?: string | null; version?: string };
 export type NewSpecialProperty =
   | { isLocal: true; name: string; propertyType: "text" | "textarea"; isRequiredForCompletion: boolean }
   | { isLocal: false; internalName: string; isRequiredForCompletion: boolean };
@@ -60,4 +61,14 @@ export async function listActivityTypes(): Promise<ActivityTypeSummary[]> {
 
 export async function getActivityType(id: string): Promise<ActivityType> {
   return readResponse(await apiRequest(`${path}/${encodeURIComponent(id)}`), "read");
+}
+
+
+export async function saveActivityTypeDefaults(id: string, version: string, criteria: ActivityCriterion[],
+  companyInternalName: string | null): Promise<void> {
+  const response = await apiRequest(path + "/" + encodeURIComponent(id) + "/defaults", {
+    method: "PUT", body: JSON.stringify({ version, criteria, companyInternalName }),
+  });
+  if (response.status === 409) throw new Error("El tipo cambió. Recarga la información antes de guardar.");
+  if (!response.ok) throw new Error("No fue posible guardar los valores predeterminados.");
 }

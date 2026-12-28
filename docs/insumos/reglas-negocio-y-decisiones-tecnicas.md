@@ -58,7 +58,7 @@ Esta versión consolida las reglas y decisiones identificadas en los insumos del
 
 **ACT-01. Catálogo.** El catálogo parte de las actividades existentes en HubSpot. El prototipo no crea actividades nuevas ni escribe cambios en HubSpot.
 
-**ACT-02. Edición.** Todas las personas coordinadoras pueden editar campos locales de una actividad mientras no esté asignada a ningún estudiante. El nombre de la actividad no se puede editar. Los datos que provienen de HubSpot son de solo lectura.
+**ACT-02. Edición.** Por decisión posterior del responsable, solo SuperAdmin puede editar los campos locales de una actividad. El nombre y los datos que provienen de HubSpot son de solo lectura. Mientras no exista la funcionalidad de asignaciones se autoriza la edición; antes de habilitar asignaciones debe comprobarse que no haya una asignación vigente y coordinarse esa comprobación con el guardado.
 
 **ACT-03. Actividad de ejemplo.** El catálogo local incluye “Actividad de ejemplo (sin asignar)” como registro de muestra sin asignaciones y se puede editar mientras siga sin asignar.
 
@@ -74,7 +74,7 @@ Esta versión consolida las reglas y decisiones identificadas en los insumos del
 
 **TIP-01. Configuración del tipo.** Por decisión posterior del responsable, Super admin busca una propiedad existente del objeto negocio de HubSpot por su nombre interno y crea el tipo con el nombre visible y el tipo de dato obtenidos en solo lectura. Los nombres visibles e internos de tipos son únicos sin distinguir mayúsculas y minúsculas ni espacios al inicio y al final. La propiedad principal no guarda sus opciones como opciones del tipo. El catálogo permite consultar los tipos existentes. No se crean propiedades ni se escribe en HubSpot. Esta decisión sustituye la configuración manual de nombre visible descrita por el prototipo. [Fuente: especificación `specs/E04-rutas-y-asignaciones/TIP-01/spec.md`, RF-001–RF-006 y RF-021].
 
-**TIP-02. Criterio predeterminado.** Un tipo puede definir criterios predeterminados. Una actividad hereda el criterio vigente al configurarse. Si cambia el criterio predeterminado del tipo, las actividades existentes conservan el valor anterior.
+**TIP-02. Criterio predeterminado.** Un tipo puede definir criterios predeterminados. Por decisión posterior del responsable, una actividad copia el criterio vigente al crearse por sincronización. Si cambia el criterio predeterminado del tipo, las actividades existentes conservan el valor anterior.
 
 **TIP-03. Sobrescritura.** Una actividad puede sobrescribir localmente los criterios heredados. Si no tiene ningún criterio efectivo, no se puede asignar.
 
@@ -132,7 +132,7 @@ Esta versión consolida las reglas y decisiones identificadas en los insumos del
 
 **ACC-07. Administración global de coberturas.** Super admin conserva el CRUD de todas las coberturas desde **Usuarios y coberturas**, incluidas las creadas por coordinaciones. Puede crear coberturas para cualquier coordinación, cambiar sus datos o revocarlas; las revocaciones se conservan como historial.
 
-**ACC-08. Navegación por permisos.** El menú lateral muestra solo las vistas permitidas para el rol actual. **Cobertura temporal** se muestra a Coordinación y no a Super admin. **Usuarios y coberturas** y **Tipos de actividad** se muestran a Super admin y se ocultan a Coordinación. La administración global de coberturas permanece dentro de **Usuarios y coberturas**.
+**ACC-08. Navegación por permisos.** El menú lateral muestra solo las vistas permitidas para el rol actual. Actividades aparece dentro de Administración solo para SuperAdmin. **Cobertura temporal** se muestra a Coordinación y no a Super admin. **Usuarios y coberturas** y **Tipos de actividad** se muestran a Super admin y se ocultan a Coordinación. La administración global de coberturas permanece dentro de **Usuarios y coberturas**.
 
 **ACC-09. Registro y recuperación.** El acceso usa correo válido, sin restricción de dominio, y contraseña propia del Hub. El alta envía un enlace para establecer la contraseña y la recuperación envía otro al correo registrado; ambos son de un solo uso. Super admin configura remitente, servicio, credenciales y vigencia por ambiente en parámetros generales. Ver SEC-01–SEC-03.
 
