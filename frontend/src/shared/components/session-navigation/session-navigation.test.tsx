@@ -67,3 +67,34 @@ it("no muestra Cobertura temporal con cambio de contraseña pendiente", async ()
   await screen.findByRole("link", { name: "Cambiar contraseña", hidden: true });
   expect(screen.queryByRole("link", { name: "Cobertura temporal" })).not.toBeInTheDocument();
 });
+
+it("muestra Actividades dentro de Administración para SuperAdmin", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role: "SuperAdmin", email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  const admin = await screen.findByRole("button", { name: /Administración/ });
+  expect(screen.queryByRole("link", { name: "Actividades" })).not.toBeInTheDocument();
+  fireEvent.click(admin);
+  expect(screen.getByRole("link", { name: "Actividades" })).toHaveAttribute("href", "/shared/activities");
+});
+
+it("no muestra Actividades a Coordinación", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role: "Coordination", email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  await screen.findByRole("link", { name: "Estudiantes" });
+  expect(screen.queryByRole("link", { name: "Actividades", hidden: true })).not.toBeInTheDocument();
+});
+
+it("no muestra Actividades cuando se requiere cambiar la contraseña", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role: "SuperAdmin", email: "cuenta@example.test", mustChangePassword: true }) } as Response);
+  render(<SessionNavigation />);
+  await screen.findByRole("link", { name: "Cambiar contraseña", hidden: true });
+  expect(screen.queryByRole("link", { name: "Actividades" })).not.toBeInTheDocument();
+});
+
+it("señala Actividades como página actual", async () => {
+  mockPathname = "/shared/activities";
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role: "SuperAdmin", email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  expect(await screen.findByRole("link", { name: "Actividades" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("button", { name: /Administración/ })).toHaveAttribute("aria-expanded", "true");
+});

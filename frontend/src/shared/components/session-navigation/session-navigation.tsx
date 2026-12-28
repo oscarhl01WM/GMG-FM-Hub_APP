@@ -52,9 +52,10 @@ export function SessionNavigation() {
 
   const usersActive = pathname === "/admin/users" || pathname.startsWith("/admin/users/");
   const studentsActive = pathname === "/shared/students" || pathname.startsWith("/shared/students/");
+  const activitiesActive = pathname === "/shared/activities" || pathname.startsWith("/shared/activities/");
   const activityTypesActive = pathname === "/admin/activity-types" || pathname.startsWith("/admin/activity-types/");
   const synchronizationActive = pathname === "/admin/synchronization" || pathname.startsWith("/admin/synchronization/");
-  const adminOpen = adminOverride?.pathname === pathname ? adminOverride.open : activityTypesActive || synchronizationActive;
+  const adminOpen = adminOverride?.pathname === pathname ? adminOverride.open : activityTypesActive || synchronizationActive || activitiesActive;
   const coverageActive = pathname === "/coverage" || pathname.startsWith("/coverage/");
   return <>
     <div className="nav-primary">
@@ -74,6 +75,8 @@ export function SessionNavigation() {
           <div className="nav-submenu" id={adminMenuId} hidden={!adminOpen}>
             <Link className="nav-link" href="/admin/activity-types"
               aria-current={activityTypesActive ? "page" : undefined}>Tipos de actividad</Link>
+            <Link className="nav-link" href="/shared/activities"
+              aria-current={activitiesActive ? "page" : undefined}>Actividades</Link>
             <Link className="nav-link" href="/admin/synchronization"
               aria-current={synchronizationActive ? "page" : undefined}>Sincronización de datos</Link>
           </div>

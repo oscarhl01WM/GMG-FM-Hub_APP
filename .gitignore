@@ -32,6 +32,7 @@ Thumbs.db
 ~$*
 
 # Local certificates and secrets
+/.env*
 *.pfx
 *.p12
 secrets.json
