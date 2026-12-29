@@ -13,6 +13,7 @@ frontend/npm-debug.log*
 # Backend (.NET)
 **/bin/
 **/obj/
+**/packages/
 **/TestResults/
 **/artifacts/
 *.user
@@ -33,6 +34,7 @@ Thumbs.db
 
 # Local certificates and secrets
 /.env*
+*.log
 *.pfx
 *.p12
 secrets.json

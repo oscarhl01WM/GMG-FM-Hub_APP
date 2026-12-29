@@ -8,6 +8,23 @@ jest.mock("@/shared/utils/students-api/students-api", () => ({
 }));
 afterEach(() => jest.resetAllMocks());
 
+it("mantiene el estado de carga sin advertencia mientras espera la ficha", () => {
+  jest.mocked(getStudent).mockImplementation(() => new Promise(() => {}));
+  render(<StudentProfile id="student-1" />);
+  expect(screen.getByRole("status")).toHaveTextContent("Cargando ficha");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("oculta la ficha anterior al cambiar de estudiante mientras carga la nueva", async () => {
+  jest.mocked(getStudent).mockResolvedValueOnce({ id: "student-1", name: "Persona anterior", identification: null,
+    specialty: null, coordination: null, email: null, phone: null }).mockImplementationOnce(() => new Promise(() => {}));
+  const view = render(<StudentProfile id="student-1" />);
+  expect(await screen.findByRole("heading", { name: "Persona anterior" })).toBeInTheDocument();
+  view.rerender(<StudentProfile id="student-2" />);
+  expect(screen.queryByRole("heading", { name: "Persona anterior" })).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("Cargando ficha");
+});
+
 it("presenta la ficha de solo lectura y sus campos de contacto", async () => {
   jest.mocked(getStudent).mockResolvedValue({ id: "student-1", name: "Nombre Apellido de prueba", identification: null,
     specialty: "Gestión de prueba", coordination: "Coordinadora de prueba", email: "persona@example.test", phone: "8000" });

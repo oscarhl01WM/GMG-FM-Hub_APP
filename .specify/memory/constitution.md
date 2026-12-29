@@ -1,10 +1,10 @@
 <!--
 Sync Impact Report
-Version change: 3.1.0 → 4.0.0 (MAJOR: acota la regla de negocio activo al pipeline de interés)
-Modified principles: I, II
-Added decisions: el Hub considera únicamente el pipeline SoyCambio configurado por ambiente y valida dentro de él un máximo de un negocio activo por contacto; ignora los demás pipelines
-Superseded decisions: interpretación de un único negocio activo global entre todos los pipelines de HubSpot
-Follow-up TODOs: confirmar IDs por ambiente cuando cambien; definir retención de eventos y detalles de despliegue; reanudar recuperación cuando se defina el correo
+Version change: 4.2.0 → 4.3.0 (MINOR: programación de caché dentro de la API)
+Modified principles: II, V
+Added decisions: la API programa y ejecuta el refresco de caché; el worker de sincronización no participa en esta funcionalidad. La caché incluye datos mínimos del propietario para coordinación; quedan fuera la metadata y los datos de sincronización de actividades y tipos
+Superseded decisions: lectura directa por cada solicitud descrita para HUB-01 y HUB-02, a partir de la implementación de la nueva feature
+Follow-up TODOs: concretar la política de operación y validación de la caché; confirmar IDs por ambiente; definir retención de eventos y despliegue; reanudar recuperación cuando se defina el correo
 -->
 # Constitución del proyecto — Hub Fundación Monge
 
@@ -23,6 +23,7 @@ Follow-up TODOs: confirmar IDs por ambiente cuando cambien; definir retención d
 ### II. Datos, identidad y reglas de negocio
 
 - HubSpot es fuente de referencia para identidad y datos CRM. El contacto y el negocio son entidades diferentes; cada fila operativa corresponde a un negocio asociado a un contacto y las rutas, asignaciones y resultados se relacionan con el negocio. Los campos CRM se muestran como solo lectura, salvo una integración expresamente aprobada.
+- La API DEBE aplicar una caché común a las lecturas de valores de registros de contacto y negocio de HubSpot para todas las funciones del Hub. Por excepción expresa, la caché incluye también el identificador, nombre, correo y estado del propietario necesarios para identificar y evaluar la coordinación. La identidad local por negocio y contacto se conserva; los campos no llave, incluidos los datos indicados de coordinación, comparten la política de frescura y fallas definida para la caché. Las autorizaciones se evalúan por solicitud. Esta regla se aplica al implementar la feature de caché y sustituye la lectura directa por solicitud de HUB-01 y HUB-02.
 - El alcance de negocios del Hub es únicamente el pipeline SoyCambio configurado para el ambiente. La regla de máximo un negocio activo por contacto se aplica dentro de ese pipeline; los demás pipelines se ignoran, incluso al comprobar conflictos. Un negocio histórico no es necesariamente un negocio archivado; las exclusiones de archivados se rigen por la feature correspondiente.
 - El [modelo de datos entregado](../../docs/insumos/modelo-datos-borrador.md) es conceptual y provisional: claves, restricciones, correspondencia de coordinación, períodos, estados y mapeos se validarán antes de implementar el esquema o integrar datos reales. No se resolverán identidades mediante nombres no verificados.
 - Las rutas asignadas, cambios, retiros y resultados DEBEN preservar versiones e historial. Una asignación retirada no modifica la plantilla ni borra resultados. La elegibilidad, el avance y la aprobación se derivarán de reglas explícitas; un valor faltante no significa aprobado.
@@ -54,6 +55,7 @@ Follow-up TODOs: confirmar IDs por ambiente cuando cambien; definir retención d
 ### V. Integraciones y efectos externos controlados
 
 - Las lecturas y escrituras a HubSpot deben identificar objeto, identificador, propiedad, permisos, evento, valores y responsable aprobados. La escritura real permanece deshabilitada hasta contar con el mapeo y autorización correspondientes. Conservar el resultado local ante errores y mostrar estados y excepciones; diseñar reintentos idempotentes y trazables cuando la integración se habilite.
+- La lectura directa de valores de registros de contacto o negocio DEBE limitarse a los refrescos y sincronizaciones expresamente definidos, y a solicitudes directas explícitas autorizadas; una consulta ordinaria no debe omitir la caché. La API determina, programa y ejecuta el refresco de esta caché; el worker de sincronización no interviene en esta funcionalidad. Esta caché no abarca metadata de propiedades, definiciones ni otros datos usados en la sincronización de tipos de actividades, actividades u otras integraciones: esos procesos conservan sus propias reglas. La lectura de metadata de una propiedad de negocio no equivale a leer el valor de un registro de negocio.
 - El guardado parcial no debe escribir en CRM. Los campos locales de actividad no se sincronizan; los campos requeridos para una futura sincronización no impiden guardar el resultado local, pero dejan el envío pendiente cuando faltan.
 
 ### VI. Interfaz, marca y accesibilidad
@@ -93,4 +95,4 @@ Esta constitución gobierna las especificaciones, planes, tareas e implementaci�
 
 Las revisiones de especificaciones, planes, tareas e implementación deben comprobar conformidad con los principios y controles aplicables. Las decisiones pendientes de negocio, seguridad, arquitectura o integración se resuelven con las personas responsables antes de implementar el comportamiento afectado o habilitar datos y efectos externos reales. Las excepciones se registran con su justificación, alcance, responsable e impacto.
 
-**Versión:** 4.0.0 | **Ratificación:** 2026-12-18 | **Última modificación:** 2026-12-22
+**Versión:** 4.3.0 | **Ratificación:** 2026-12-18 | **Última modificación:** 2026-12-28

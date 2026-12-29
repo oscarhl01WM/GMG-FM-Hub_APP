@@ -48,7 +48,8 @@ export function StudentsList() {
 
   useEffect(() => {
     let active = true;
-    void getStudents(status, page, filters, coordination).then(data => {
+    const controller = new AbortController();
+    void getStudents(status, page, filters, coordination, controller.signal).then(data => {
       if (active) {
         if (!initialCoordinationResolved.current) {
           initialCoordinationResolved.current = true;
@@ -65,7 +66,7 @@ export function StudentsList() {
         setLoading(false);
       }
     });
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [status, page, filters, coordination, attempt]);
 
   function changeStatus(next: StudentStatus) {
@@ -114,6 +115,10 @@ export function StudentsList() {
     {(loading || filtersPending) && <p role="status">Cargando estudiantes…</p>}
     {error && <div role="alert" className={styles.error}><p>{error}</p><button className="action-button" type="button" onClick={() => { setLoading(true); setError(""); setAttempt(value => value + 1); }}>Reintentar</button></div>}
     {!error && result && <>
+      {(result.dataStatus?.partial || result.dataStatus?.hubspotOutdated) && <div role="alert" className={styles.warning}>
+        {result.dataStatus.partial && <p>La lista, los filtros y los totales son parciales porque algunos datos no están disponibles.</p>}
+        {result.dataStatus.hubspotOutdated && <p>Algunos datos no se pudieron actualizar desde HubSpot y tienen más de 24 horas de antigüedad.</p>}
+      </div>}
       <div className="table-scroll" aria-busy={loading || filtersPending}><table className={styles.table}>
         <thead><tr>
           {textColumns.map(column => <th scope="col" key={column.key}>

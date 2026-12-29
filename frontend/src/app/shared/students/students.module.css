@@ -19,4 +19,6 @@
 .empty { padding: 1.25rem 0; }
 .error { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
 .error p { margin: 0; }
+.warning { margin-bottom: 1rem; padding: .75rem 1rem; border-left: .25rem solid #8b5a00; background: #fff8e8; color: #503500; }
+.warning p { margin: .25rem 0; }
 @media (max-width: 640px) { .toolbar { align-items: stretch; flex-direction: column; } .toolbarControls { align-items: stretch; flex-direction: column; } .filter { min-width: 0; width: 100%; } }
