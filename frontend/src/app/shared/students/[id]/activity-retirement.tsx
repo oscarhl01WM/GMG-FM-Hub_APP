@@ -13,6 +13,8 @@ export type ActivityRetirementProps = {
   actorId: string;
   assignmentId: string;
   activityName: string;
+  activityTypeName?: string | null;
+  assignmentReference?: string | null;
   businessName: string;
   isActiveAssignment: boolean;
   isActiveBusiness: boolean;
@@ -30,7 +32,7 @@ export type ActivityRetirementProps = {
 const subscribeToPending = () => () => {};
 const emptyPending = () => "";
 
-export function ActivityRetirement({ actorId, assignmentId, activityName, businessName, isActiveAssignment,
+export function ActivityRetirement({ actorId, assignmentId, activityName, activityTypeName, assignmentReference, businessName, isActiveAssignment,
   isActiveBusiness, canRetire, businessDataOutdated, unitName, unitWillRemainPending = true, result, onRetire, onRetired, createOperationKey }: ActivityRetirementProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -91,9 +93,15 @@ export function ActivityRetirement({ actorId, assignmentId, activityName, busine
     } catch (failure) {
       const known = failure instanceof ActivityRetirementClientError && failure.code !== "response_unknown";
       const canCorrectReason = known && failure.code === "idempotency_conflict" && recoveryKey !== null;
+      const alreadyRetired = known && failure.code === "assignment_already_retired";
       if (canCorrectReason) { pendingRequest.current = null; setHasPendingRequest(false); }
+      if (alreadyRetired) {
+        pendingRequest.current = null; setHasPendingRequest(false); setOpenedKey(null);
+        try { sessionStorage.removeItem(storageKey); } catch { /* No se confirmó un retiro con esta operación. */ }
+      }
       setTerminal(known && !canCorrectReason);
       setError(canCorrectReason ? "El motivo no coincide con el intento anterior. Escríbelo de nuevo exactamente como lo enviaste."
+        : alreadyRetired ? "Esta actividad ya fue retirada. Actualiza la ficha para ver su estado actual."
         : known ? "No se pudo completar el retiro. Actualiza la ficha para revisar el estado y tus permisos."
         : "No se pudo confirmar el retiro. Puedes reintentar la misma solicitud.");
       return;
@@ -129,6 +137,8 @@ export function ActivityRetirement({ actorId, assignmentId, activityName, busine
         <dl className={styles.summary}>
           <div><dt>Estudiante</dt><dd>{businessName}</dd></div>
           <div><dt>Actividad</dt><dd>{activityName}</dd></div>
+          <div><dt>Tipo</dt><dd>{activityTypeName || "No disponible"}</dd></div>
+          {assignmentReference && <div><dt>Referencia de asignación</dt><dd>{assignmentReference}</dd></div>}
           <div><dt>Resultado</dt><dd>{resultText}</dd></div>
         </dl>
         <div className={styles.details}>

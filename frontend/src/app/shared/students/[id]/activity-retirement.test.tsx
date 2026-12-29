@@ -191,3 +191,14 @@ it("no repite una operación cuando el servidor confirma un conflicto", async ()
   expect(screen.getByRole("button", { name: "Confirmar retiro" })).toBeDisabled();
   expect(onRetire).toHaveBeenCalledTimes(1);
 });
+
+it("informa cuando otra operación ya retiró la actividad y elimina la recuperación de este intento", async () => {
+  const onRetire = jest.fn().mockRejectedValue(new ActivityRetirementClientError("assignment_already_retired", 409));
+  render(<ActivityRetirement {...props({ onRetire })} />);
+  fireEvent.click(screen.getByRole("button", { name: "Retirar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar retiro" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Esta actividad ya fue retirada. Actualiza la ficha");
+  expect(screen.getByRole("button", { name: "Confirmar retiro" })).toBeDisabled();
+  expect(sessionStorage.getItem("rut05:pending:actor-1:assignment-1")).toBeNull();
+  expect(onRetire).toHaveBeenCalledTimes(1);
+});

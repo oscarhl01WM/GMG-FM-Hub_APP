@@ -11,6 +11,7 @@ import styles from "./student-activity-assignments.module.css";
 type Assignment = {
   assignmentId: string;
   activityName: string;
+  typeName?: string | null;
   isActive: boolean;
   canRetire: boolean;
   unitName: string | null;
@@ -86,6 +87,13 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
   }
 
   const assignments = current?.assignments?.assignments ?? [];
+  const nameCounts = new Map<string, number>();
+  for (const item of assignments) {
+    const name = item.activityName.trim().toLocaleLowerCase("es-CR");
+    nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+  }
+  const referenceFor = (item: Assignment) => (nameCounts.get(item.activityName.trim().toLocaleLowerCase("es-CR")) ?? 0) > 1
+    ? item.assignmentId : null;
   const actorId = current?.assignments?.actorId ?? "";
   const activeAssignments = assignments.filter(item => item.isActive);
   const byId = new Map(activeAssignments.map(item => [item.assignmentId, item]));
@@ -113,7 +121,8 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
 
   function retirement(item: Assignment, unitName?: string | null, unitWillRemainPending = true) {
     return <ActivityRetirement key={`${actorId}:${item.assignmentId}`} actorId={actorId} assignmentId={item.assignmentId}
-      activityName={item.activityName} businessName={studentName} isActiveAssignment={item.isActive}
+      activityName={item.activityName} activityTypeName={item.typeName} assignmentReference={referenceFor(item)}
+      businessName={studentName} isActiveAssignment={item.isActive}
       isActiveBusiness={item.canRetire} canRetire={item.canRetire} businessDataOutdated={businessDataOutdated}
       unitName={unitName} unitWillRemainPending={unitWillRemainPending} result={{ state: "not_implemented" }}
       onRetire={retireActivity} onRetired={() => { setNotice("Actividad retirada. Su historial se conserva."); reload(); }} />;
@@ -152,7 +161,9 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
                 return <li key={unit.unitId} className={styles.item}>
                   <div className={styles.identity}><div className={styles.titleLine}><h3>{unit.name}</h3>
                     <span className={`${styles.badge} ${item ? styles.assigned : styles.pending}`}>{item ? "Asignada" : "Pendiente"}</span></div>
-                    {unit.isReserved && item && <p>Actividad: {item.activityName}</p>}
+                    {item && item.activityName !== unit.name && <p>Actividad: {item.activityName}</p>}
+                    {item && <p>Tipo: {item.typeName || "No disponible"}</p>}
+                    {item && referenceFor(item) && <p>Referencia de asignación: {referenceFor(item)}</p>}
                   </div>
                   {item && retirement(item, unit.name, !!unit.isReserved)}
                 </li>;
@@ -160,6 +171,8 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
               {additional.map(item => <li key={item.assignmentId} className={styles.item}>
                 <div className={styles.identity}><div className={styles.titleLine}><h3>{item.activityName}</h3>
                   <span className={`${styles.badge} ${styles.assigned}`}>Asignada</span></div>
+                  <p>Tipo: {item.typeName || "No disponible"}</p>
+                  {referenceFor(item) && <p>Referencia de asignación: {referenceFor(item)}</p>}
                   {route && <p>Sin vínculo con la ruta</p>}</div>
                 {retirement(item)}
               </li>)}
@@ -174,6 +187,8 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
               : event.kind === "assigned" ? "Actividad asignada" : "Actividad retirada"}</span>
               {dateLabel(event.date) ? <time dateTime={event.date!}>{dateLabel(event.date)}</time> : <span>Fecha no disponible</span>}</div>
             <h3>{event.name}</h3>
+            {event.assignment && <p>Tipo: {event.assignment.typeName || "No disponible"}</p>}
+            {event.assignment && referenceFor(event.assignment) && <p>Referencia de asignación: {referenceFor(event.assignment)}</p>}
             {event.actor && <p>Registrado por: {event.actor}</p>}
             {event.kind === "retired" && event.assignment?.retirementReason && <p>Motivo: <span>{event.assignment.retirementReason}</span></p>}
             {event.kind === "retired" && !event.assignment?.retirementReason && event.date && <p>Motivo: No indicado</p>}

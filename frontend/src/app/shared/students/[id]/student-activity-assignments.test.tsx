@@ -9,7 +9,7 @@ jest.mock("../../route-assignments/manual-route-link-connected", () => ({
   ManualRouteLinkConnected: ({ unitName }: { unitName: string }) => <button type="button">Vincular {unitName}</button>,
 }));
 
-const active = { assignmentId: "a1", activityName: "Inglés", isActive: true, canRetire: true, unitName: "Inglés",
+const active = { assignmentId: "a1", activityName: "Inglés", typeName: "Curso", isActive: true, canRetire: true, unitName: "Inglés",
   assignedAtUtc: "2026-01-01T12:00:00Z", assignedBy: "coordinacion@example.invalid", retiredBy: null,
   retiredAtUtc: null, retirementReason: null, previousUnitName: null,
   previousRouteAssignmentId: null, previousUnitId: null, previousUnitKind: null };
@@ -118,11 +118,34 @@ it("mantiene una unidad concreta excluida manualmente aunque exista un retiro an
   expect(await screen.findByRole("button", { name: "Vincular Robótica" })).toBeInTheDocument();
 });
 
-it("distingue asignaciones con el mismo nombre por su identidad", async () => {
-  jest.mocked(apiRequest).mockResolvedValue(response({ ...data, assignments: [active, { ...extra, activityName: "Inglés" }] }));
+it("distingue actividades homónimas en las filas, confirmaciones e historial por tipo y referencia estable", async () => {
+  const first = { ...extra, assignmentId: "same-name-1", activityName: "Taller", typeName: "Curso" };
+  const second = { ...extra, assignmentId: "same-name-2", activityName: "Taller", typeName: "Curso" };
+  const third = { ...extra, assignmentId: "same-name-3", activityName: "Taller", typeName: "Visita" };
+  jest.mocked(apiRequest).mockResolvedValue(response({ ...data, assignments: [active, first, second, third] }));
   render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
-  expect(await screen.findAllByRole("heading", { name: "Inglés" })).toHaveLength(2);
-  expect(screen.getAllByRole("button", { name: "Retirar" })).toHaveLength(2);
+  const rows = (await screen.findAllByRole("heading", { name: "Taller" })).map(heading => heading.closest("li")!);
+  expect(rows).toHaveLength(3);
+  expect(rows[0]).toHaveTextContent("Tipo: Curso");
+  expect(rows[0]).toHaveTextContent("Referencia de asignación: same-name-1");
+  expect(rows[1]).toHaveTextContent("Referencia de asignación: same-name-2");
+  expect(rows[2]).toHaveTextContent("Tipo: Visita");
+  fireEvent.click(within(rows[1]).getByRole("button", { name: "Retirar" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("Curso");
+  expect(screen.getByRole("dialog")).toHaveTextContent("same-name-2");
+  expect(screen.getByRole("dialog")).not.toHaveTextContent("same-name-1");
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
+  const history = screen.getByRole("tabpanel", { name: "Historial" });
+  expect(within(history).getByText("Referencia de asignación: same-name-1")).toBeInTheDocument();
+  expect(within(history).getByText("Referencia de asignación: same-name-2")).toBeInTheDocument();
+  expect(within(history).getByText("Tipo: Visita")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Actividades" }));
+  fireEvent.click(within(rows[1]).getByRole("button", { name: "Retirar" }));
+  jest.mocked(apiRequest).mockResolvedValueOnce({ status: 204 } as Response);
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar retiro" }));
+  await waitFor(() => expect(apiRequest).toHaveBeenCalledWith(
+    "/api/v1/activity-assignments/same-name-2/retirements", expect.objectContaining({ method: "POST" })));
 });
 
 it("permite recuperar desde el historial un retiro confirmado con respuesta perdida", async () => {
