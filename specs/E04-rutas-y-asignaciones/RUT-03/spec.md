@@ -16,6 +16,7 @@ La historia **RUT-03 del backlog** trata de la asignación de rutas; la regla id
 - Al asignar una ruta desde la ficha de un estudiante, abrir un flujo individual para ese estudiante, sin presentar el selector masivo ni permitir agregar otros negocios. La revisión debe conservar la exclusión de actividades y la confirmación de reemplazo cuando corresponda. «Asignar estudiantes» permanece como acceso independiente para lotes.
 - En la revisión de asignación, tanto individual como masiva, no es necesario mostrar la fecha de registro de las actividades. Conservar tipo y etiquetas estables para distinguir homónimos.
 - La selección masiva se conserva al cambiar filtros o páginas y muestra un resumen con todos los estudiantes seleccionados, incluidos los que no están visibles. Se puede quitar cualquiera o limpiar toda la selección; si no se pueden consultar nombres, se ofrece reintentar o quitar las selecciones afectadas antes de revisar.
+- Al asignar una ruta, todos sus espacios reservados quedan pendientes, aunque el estudiante tenga actividades compatibles. Coordinación elige después la actividad manualmente desde la ficha. La revisión y la confirmación no dependen de la aprobación de actividades; esta decisión sustituye la prioridad automática anterior para la asignación inicial.
 
 ### Session 2026-12-28
 
@@ -39,7 +40,7 @@ Como persona coordinadora autorizada, quiero seleccionar una ruta y revisar las 
 2. Dada una actividad concreta seleccionada, al confirmar se asigna al negocio si todavía no tiene una asignación activa de esa actividad.
 3. Dada una actividad concreta existente, al confirmar se reutiliza su asignación y resultados, sin crear un duplicado.
 4. En la pantalla de confirmación, Coordinación puede quitar cursos u otras actividades concretas para no asignarlos al confirmar; sus unidades quedan pendientes. Si una actividad ya estaba asignada, permanece activa para el negocio con sus resultados y queda excluida de toda la ruta hasta una vinculación manual.
-5. Dada una ruta que solo contiene espacios reservados, se permite su asignación; los espacios que no se vinculen a actividades existentes quedan pendientes.
+5. Dada una ruta que solo contiene espacios reservados, se permite su asignación; todos los espacios quedan pendientes para vincularse manualmente.
 6. Dada una ruta sin actividades concretas ni espacios reservados, se rechaza su asignación y se comunica el motivo.
 7. Si cualquier actividad concreta de la ruta tiene configuración incompleta o inválida, se bloquea la asignación de la ruta y se identifica la actividad, incluso si está oculta o se quitó de la revisión.
 8. Si la misma actividad concreta aparece dos veces en la ruta, se rechaza la asignación y se informa que la ruta debe corregirse.
@@ -52,14 +53,14 @@ Como persona coordinadora autorizada, quiero seleccionar una ruta y revisar las 
 
 Como persona coordinadora, quiero que las actividades ya asignadas se relacionen con las unidades adecuadas de la malla, para aprovechar sus resultados sin contarlas dos veces.
 
-**Prueba independiente**: asignar una ruta con una actividad concreta y dos espacios del mismo tipo a un negocio con varias actividades de ese tipo; verificar las tres unidades y sus vínculos.
+**Prueba independiente**: asignar una ruta con una actividad concreta y dos espacios del mismo tipo a un negocio con varias actividades de ese tipo; verificar que la concreta se asigna o reutiliza y los dos espacios quedan pendientes para elección manual.
 
 **Criterios de aceptación**:
 
 1. Una actividad concreta y dos espacios del mismo tipo constituyen tres unidades independientes.
-2. Antes de llenar los espacios se vinculan las actividades concretas de la ruta que ya existan en el negocio; una actividad solo cubre una unidad de la ruta.
-3. Para cada espacio se prioriza una actividad aprobada elegible. Si hay varias aprobadas, se usa la asignada primero; si ninguna está aprobada, se usa la asignada primero sin priorizar los demás estados.
-4. Se llenan los espacios elegibles siguiendo el orden de la ruta; los espacios sin actividad quedan pendientes.
+2. Al asignar la ruta se vinculan las actividades concretas que ya existan en el negocio; una actividad solo cubre una unidad de la ruta.
+3. Todos los espacios reservados quedan pendientes al asignar la ruta; la existencia o aprobación de actividades compatibles no cambia ese resultado.
+4. Coordinación puede elegir manualmente una actividad compatible para cada espacio desde la ficha del estudiante.
 5. Una actividad oculta que ya está asignada al negocio puede vincularse a un espacio compatible y conserva sus resultados, siempre que la ruta no contenga actividades concretas ocultas, que bloquean toda la asignación.
 6. Una actividad excluida expresamente permanece fuera de toda la ruta, incluso si hay otros espacios compatibles, hasta que Coordinación decida vincularla manualmente.
 7. Una actividad ya vinculada permanece en su unidad aunque cambie su estado de aprobación.
@@ -138,9 +139,9 @@ La vinculación y desvinculación manual se entregan en RUT-03. Las reglas autom
 - **RF-007**: La asignación DEBE bloquearse si cualquier actividad concreta de la ruta carece de configuración válida, incluso cuando está oculta o se haya quitado de la revisión.
 - **RF-008**: El sistema NO DEBE crear dos asignaciones activas de una misma actividad para el mismo negocio; DEBE comprobar la identidad interna de la actividad y no depender de su nombre.
 - **RF-009**: Una actividad concreta ya asignada DEBE reutilizarse y conservar su configuración y resultados, salvo exclusión expresa.
-- **RF-010**: El sistema DEBE vincular primero actividades concretas y después cubrir espacios reservados con actividades activas restantes del tipo correspondiente. Una actividad puede cubrir como máximo una unidad de la ruta.
-- **RF-011**: En la selección automática DEBEN priorizarse las actividades aprobadas y, entre ellas, la asignada primero; si ninguna está aprobada se elige la asignada primero sin priorizar otro estado.
-- **RF-012**: Las actividades concretas y los espacios reservados DEBEN representar unidades adicionales entre sí. Los espacios se atienden siguiendo el orden de la ruta.
+- **RF-010**: Al asignar la ruta, el sistema DEBE vincular las actividades concretas y dejar pendientes los espacios reservados. Una actividad puede cubrir como máximo una unidad de la ruta.
+- **RF-011**: La revisión y confirmación inicial NO DEBEN consultar ni priorizar aprobación para ocupar espacios; Coordinación elige manualmente la actividad compatible desde la ficha.
+- **RF-012**: Las actividades concretas y los espacios reservados DEBEN representar unidades adicionales entre sí. Cada espacio puede completarse manualmente de forma independiente.
 - **RF-013**: Si la ruta contiene una actividad concreta oculta, el sistema DEBE bloquear la asignación de toda la ruta e informar el motivo, incluso si esa actividad ya está asignada o se quitó de la revisión. Una actividad oculta ya asignada al negocio puede vincularse a un espacio compatible cuando la ruta no contenga actividades concretas ocultas; RF-007 sigue aplicando.
 - **RF-014**: Una actividad nueva asignada posteriormente DEBE vincularse a su unidad concreta pendiente o, en su defecto, al primer espacio pendiente compatible, sin contravenir exclusiones explícitas.
 - **RF-015**: Una vez vinculada, la actividad DEBE permanecer en su unidad ante cambios en el estado de aprobación; no se sustituye automáticamente por otra mejor clasificada.
@@ -192,7 +193,7 @@ La vinculación y desvinculación manual se entregan en RUT-03. Las reglas autom
 | P-RUT02-05 / RUT-02 y conversación | El comportamiento anterior de RUT-02 admitía repeticiones de una actividad concreta; el responsable confirmó prohibirlas y el ajuste local de creación/copia pasó unitarias. RUT-03 implementó la unicidad SQL de asignación activa y la probó con datos sintéticos. Los espacios reservados del mismo tipo sí pueden repetirse. Las versiones ya guardadas con repeticiones se conservan; se corrigen quitando manualmente las repeticiones de una nueva versión. | Equipo RUT-02 y responsable de producto | La documentación se concilió y el ajuste local de creación/copia pasó unitarias; hay comprobaciones SQL sintéticas parciales; falta completar la integración y habilitación de RUT-03. No habilitar la integración contradictoria ni modificar automáticamente las versiones guardadas. | Decisión y cambio local confirmados; validación SQL e integración pendientes. |
 | AUTH-02 / P-06 / EST-07 | La autorización por cartera propia o cobertura requiere resolver la identidad del responsable de cartera y conectar la evaluación real por negocio. | Equipo de autorización, CRM y TI | Bloquea habilitar las modalidades afectadas sobre negocios reales; Super admin y permiso transversal se evalúan por sus propias reglas. | Fuente y evaluación local implementadas; validación de CRM/TI y habilitación pendientes. |
 | RUT-01 / TIP-02 / ASIGNACIONES | Fuente de asignaciones vigentes y coordinación con cambios de criterio y módulos; una actividad vigente no permite editar esa configuración. | Equipos de catálogo y asignaciones | La comprobación y el protocolo están implementados y probados parcialmente en SQL sintético; falta la aceptación institucional antes de habilitar. | Integración local implementada; validación institucional pendiente. |
-| RUT-04–RUT-06 / conversación | RUT-03 entrega la vinculación automática inicial y la vinculación y desvinculación manual. Las historias de asignación y retiro posteriores incorporan las reglas automáticas de RF-014 y RF-018 y la reasignación sin resultados de RF-017; resultados y avance deben respetar RF-010–RF-018. | Equipos de rutas y seguimiento | RUT-03 no depende de entregar las operaciones posteriores, pero sus equipos deben integrar las reglas y contratos compartidos al implementarlas. | Reparto funcional confirmado por el responsable; indicó que el acuerdo entre equipos no es crítico para avanzar. La integración técnica posterior sigue pendiente. |
+| RUT-04–RUT-06 / conversación | RUT-03 vincula concretas al asignar la ruta y deja los espacios pendientes para elección manual. Las historias posteriores incorporan las reglas de RF-014 y RF-018 y la reasignación sin resultados de RF-017; resultados y avance deben respetar RF-010–RF-018. | Equipos de rutas y seguimiento | RUT-03 no depende de entregar las operaciones posteriores; sus equipos deben integrar los contratos correspondientes al implementarlas. | Alcance confirmado por el responsable; la integración técnica posterior sigue pendiente. |
 | P-07 / TIP-02 | Quedan validaciones de resultados no acordadas; TIP-02 ya define criterio único, escala de nota y requisitos de módulos. | Fundación Monge y Coordinación | Bloquea únicamente validaciones de resultados aún no definidas; aplicar la condición de configuración válida ya acordada. | Parcialmente resuelto. |
 | PRO-15 / conversación | El modelo y prototipo discrepaban sobre unidades y actividades directas. | Responsable del producto | Una actividad concreta más dos espacios suma tres; la vinculación se rige por RF-010–RF-015. | Resuelto en esta conversación; conciliar documentos. |
 | PRO-17 / conversación | El prototipo retiraba actividades existentes al desmarcarlas. | Responsable del producto | La exclusión conserva asignación y resultados; RF-004–RF-005. | Resuelto en esta conversación; conciliar documentos. |
@@ -205,7 +206,7 @@ La vinculación y desvinculación manual se entregan en RUT-03. Las reglas autom
 
 - **SC-001**: En el 100 % de los escenarios probados, la revisión identifica las actividades nuevas, reutilizadas, excluidas y pendientes antes de confirmar.
 - **SC-002**: En el 100 % de los escenarios probados no existen dos asignaciones activas de la misma actividad por negocio ni una actividad cuenta para dos unidades de la misma ruta.
-- **SC-003**: En el 100 % de los casos probados, el orden de vinculación respeta prioridad de actividades concretas, aprobación, antigüedad y orden de espacios.
+- **SC-003**: En el 100 % de los casos probados, las concretas se asignan o reutilizan según corresponda y los espacios reservados quedan pendientes sin consultar aprobación.
 - **SC-004**: En el 100 % de los reemplazos y retiros probados se conservan el historial y los resultados, y las actividades complementarias no cuentan para la ruta vigente.
 - **SC-005**: En el 100 % de los lotes probados, cada negocio omitido presenta su motivo y un error de un negocio no deja una operación parcial ni impide procesar los demás elegibles.
 - **SC-006**: En el 100 % de las pruebas, los cambios de ruta o de asignaciones desde la revisión producen el tratamiento de RF-023 y no se confirma una propuesta obsoleta.

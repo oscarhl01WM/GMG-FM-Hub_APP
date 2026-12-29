@@ -15,6 +15,7 @@ it("muestra cada espacio, su estado y etiquetas distintas sin exponer identidade
   expect(within(first).getByText("Aprobada")).toBeInTheDocument();
   expect(screen.getByText("No aprobada")).toBeInTheDocument();
   expect(screen.getByText("Pendiente")).toBeInTheDocument();
+  expect(screen.getByText(/se pueden completar desde la ficha del estudiante/)).toBeInTheDocument();
   expect(container).not.toHaveTextContent("private-");
   fireEvent.click(within(first).getByRole("button", { name: /Quitar Excel/ }));
   expect(remove).toHaveBeenCalledWith("private-a");

@@ -21,6 +21,8 @@ type Props = {
 export function RouteUnitList({ units, onExclude, disabled = false }: Props) {
   if (units.length === 0) return <p className={styles.emptyState}>Esta ruta no tiene espacios reservados.</p>;
   return (
+    <>
+    {units.some((unit) => unit.disposition === "pending") && <p>Los espacios pendientes se pueden completar desde la ficha del estudiante después de asignar la ruta.</p>}
     <ul className={styles.list}>
       {units.map((unit) => {
         const label = [unit.activityName, unit.typeName, unit.presentationLabel].filter(Boolean).join(" — ");
@@ -44,5 +46,6 @@ export function RouteUnitList({ units, onExclude, disabled = false }: Props) {
         );
       })}
     </ul>
+    </>
   );
 }
