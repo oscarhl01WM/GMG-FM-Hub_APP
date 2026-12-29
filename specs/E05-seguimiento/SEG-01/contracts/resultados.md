@@ -4,7 +4,7 @@ Borrador para coordinación entre frontend, backend, BD y SEG-04; no acredita qu
 
 ## Localizar asignaciones
 
-`GET /api/v1/students/{studentId}/activity-assignments`: lista paginada para asignaciones del negocio con `offset` entero no negativo y `limit` entre 1 y 100 (por defecto 50), orden estable por identidad de asignación, y respuesta `{items, offset, limit, hasMore}`, con ID de asignación, actividad y nombre visible, tipo, estado, pertenencia a ruta/directa, permisos actuales de consulta/edición y resumen de resultado. Incluir directas y no identificar por nombre. El alcance exacto de historial y autorización sigue RUT-03 y la política de consulta; no exponer datos de negocios ajenos sin autorización. No leer CRM directamente.
+`GET /api/v1/students/{studentId}/activity-assignments/result-summaries`: lista paginada para asignaciones del negocio con `offset` entero no negativo y `limit` entre 1 y 100 (por defecto 50), orden estable por identidad de asignación, y respuesta `{items, offset, limit, hasMore}`, con ID de asignación, actividad y nombre visible, tipo, estado, pertenencia a ruta/directa, permisos actuales de consulta/edición y resumen de resultado. Se distingue del listado de RUT-05, que devuelve la proyección de ruta y retiro. Incluir directas y no identificar por nombre. El alcance exacto de historial y autorización sigue RUT-03 y la política de consulta; no exponer datos de negocios ajenos sin autorización. No leer CRM directamente.
 
 ## Cargar seguimiento
 

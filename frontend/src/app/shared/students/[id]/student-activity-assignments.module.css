@@ -1,0 +1,25 @@
+.section { display: grid; gap: 1.2rem; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #dce6dd; min-width: 0; }
+.tabs { display: flex; width: fit-content; max-width: 100%; gap: .25rem; padding: .3rem; border-radius: .7rem; background: #edf2ee; }
+.tabs button { min-height: 2.75rem; padding: .6rem 1.15rem; border: 0; border-radius: .5rem; background: transparent; color: #405148; font: inherit; font-weight: 700; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: #fff; color: #17632a; box-shadow: 0 1px 5px rgb(30 60 36 / 12%); }
+.tabs button:focus-visible, .error button:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
+.section [role="tabpanel"] h2 { margin: 0 0 .8rem; font-size: 1.25rem; }
+.routeName { margin: 0 0 1rem; color: #405148; }
+.list, .history { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.item, .historyItem { min-width: 0; padding: 1rem; border: 1px solid #dce6dd; border-radius: .65rem; background: #fbfcfb; overflow-wrap: anywhere; }
+.item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
+.identity { flex: 1 1 14rem; min-width: 0; }
+.identity p, .historyItem p { margin: .45rem 0 0; color: #52635a; line-height: 1.45; }
+.titleLine { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; min-height: 2.75rem; }
+.titleLine h3, .historyItem h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.badge { display: inline-flex; padding: .2rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 700; }
+.assigned { background: #e7f5e9; color: #17632a; }
+.pending { background: #f1f3f1; color: #495a4e; }
+.historyHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .5rem; color: #52635a; font-size: .85rem; }
+.eventType { color: #17632a; font-weight: 700; }
+.historyItem button { margin-top: .75rem; }
+.notice { margin: 0; color: #17632a; font-weight: 700; }
+.error { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; color: #9a1b1b; }
+.error p { margin: 0; }
+.error button { min-height: 2.75rem; padding: .55rem .9rem; border: 1px solid #a8bdae; border-radius: .45rem; background: #fff; color: #184c25; font: inherit; font-weight: 700; cursor: pointer; }
+@media (max-width: 600px) { .tabs { width: 100%; } .tabs button { flex: 1 1 0; } .item { align-items: stretch; } .item > button { margin-left: auto; } }

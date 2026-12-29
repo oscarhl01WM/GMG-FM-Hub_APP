@@ -20,7 +20,7 @@ export type ActivityAssignmentPage = { items: ActivityAssignment[]; offset: numb
 
 export async function getAssignments(studentId: string, offset = 0, limit = 50, signal?: AbortSignal): Promise<ActivityAssignmentPage> {
   const query = new URLSearchParams({ offset: String(offset), limit: String(limit) });
-  const response = await apiRequest(`/api/v1/students/${encodeURIComponent(studentId)}/activity-assignments?${query}`, { signal });
+  const response = await apiRequest(`/api/v1/students/${encodeURIComponent(studentId)}/activity-assignments/result-summaries?${query}`, { signal });
   if (!response.ok) throw new GradeHistoryError(response.status);
   return await response.json() as ActivityAssignmentPage;
 }
