@@ -2,6 +2,8 @@
 
 **Estado:** implementación terminada por decisión del responsable. La validación con HubSpot autorizado sigue pendiente; se observó un error 503 al volver de una ficha y su causa no ha sido confirmada.
 
+**Evolución posterior:** la implementación en revisión de [HUB-01-CACHE](../HUB-01-CACHE/spec.md) y la constitución 4.3.0 sustituyen la lectura directa ordinaria descrita en esta especificación. Lista y ficha usan la caché compartida, mantienen filtros y permisos, esperan la primera carga sin advertencia y solo avisan por datos afectados de más de 24 horas ante indisponibilidad. Las notas siguientes conservan el comportamiento histórico de HUB-02; la validación con datos reales sigue pendiente.
+
 **Alcance solicitado:** una página compartida entre Super admin y Coordinación presenta una fila por estudiante sincronizado, con nombre y apellido, cédula, especialidad y coordinación. Cada columna textual visible tiene un filtro libre propio, incluidas las columnas que se agreguen en el futuro. El filtro de coordinación se presenta en el encabezado de su columna y el filtro por estado en una sección separada de la tabla. Al seleccionar la fila se abre una ficha de solo lectura con nombre y apellido, cédula, especialidad, coordinación, correo y teléfono.
 
 ## Clarifications

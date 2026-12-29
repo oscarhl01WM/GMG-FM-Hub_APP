@@ -8,7 +8,8 @@ export type Student = {
   specialty: string | null;
   coordination: string | null;
 };
-export type StudentProfile = Student & { email: string | null; phone: string | null };
+export type StudentDataStatus = { partial?: boolean; hubspotOutdated: boolean; oldestFetchedAtUtc: string | null };
+export type StudentProfile = Student & { email: string | null; phone: string | null; dataStatus?: StudentDataStatus };
 export type StudentFilters = Record<string, string>;
 export type StudentPage = {
   items: Student[];
@@ -17,6 +18,7 @@ export type StudentPage = {
   total: number;
   coordinationOptions: string[];
   selectedCoordination: string | null;
+  dataStatus?: StudentDataStatus;
 };
 
 async function readResponse<T>(response: Response): Promise<T> {
@@ -31,17 +33,38 @@ export async function getStudents(
   page: number,
   filters?: StudentFilters,
   coordination?: string,
+  signal?: AbortSignal,
 ): Promise<StudentPage> {
   const query = new URLSearchParams({ state, page: String(page) });
   for (const [column, value] of Object.entries(filters ?? {})) {
     if (value.trim()) query.set(`filters[${column}]`, value.trim());
   }
   if (coordination?.trim()) query.set("coordination", coordination.trim());
-  return readResponse<StudentPage>(await apiRequest(`/api/v1/students?${query}`));
+  const path = `/api/v1/students?${query}`;
+  for (;;) {
+    if (signal?.aborted) throw new DOMException("Consulta cancelada.", "AbortError");
+    const response = await (signal ? apiRequest(path, { signal }) : apiRequest(path));
+    if (response.status !== 202) return readResponse<StudentPage>(response);
+    await waitForRetry(response.headers.get("Retry-After"), signal);
+  }
 }
 
-export async function getStudent(id: string): Promise<StudentProfile> {
-  return readResponse<StudentProfile>(await apiRequest(`/api/v1/students/${encodeURIComponent(id)}/profile`));
+function waitForRetry(retryAfter: string | null, signal?: AbortSignal): Promise<void> {
+  const seconds = retryAfter !== null && /^\d+$/.test(retryAfter) ? Number(retryAfter) : NaN;
+  const date = retryAfter === null ? NaN : Date.parse(retryAfter);
+  const requested = Number.isFinite(seconds) ? seconds * 1000 : Number.isFinite(date) ? date - Date.now() : 2000;
+  const delay = Math.min(2_147_483_647, Math.max(1000, requested));
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) { reject(new DOMException("Consulta cancelada.", "AbortError")); return; }
+    const abort = () => { clearTimeout(timer); reject(new DOMException("Consulta cancelada.", "AbortError")); };
+    const timer = setTimeout(() => { signal?.removeEventListener("abort", abort); resolve(); }, delay);
+    signal?.addEventListener("abort", abort, { once: true });
+  });
+}
+
+export async function getStudent(id: string, signal?: AbortSignal): Promise<StudentProfile> {
+  const path = `/api/v1/students/${encodeURIComponent(id)}/profile`;
+  return readResponse<StudentProfile>(await (signal ? apiRequest(path, { signal }) : apiRequest(path)));
 }
 
 export function displayStudentValue(value: string | null | undefined): string {

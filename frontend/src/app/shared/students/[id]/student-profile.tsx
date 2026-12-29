@@ -10,24 +10,29 @@ function initials(name: string | null): string {
 }
 
 export function StudentProfile({ id }: { id: string }) {
-  const [student, setStudent] = useState<Student | null>(null);
-  const [error, setError] = useState("");
+  const [result, setResult] = useState<{ id: string; student: Student | null; error: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const student = result?.id === id ? result.student : null;
+  const error = result?.id === id ? result.error : "";
 
   useEffect(() => {
     let active = true;
-    void getStudent(id).then(value => { if (active) { setStudent(value); setError(""); } })
-      .catch((reason: unknown) => { if (active) { setStudent(null); setError(reason instanceof Error ? reason.message : "No fue posible consultar al estudiante."); } });
-    return () => { active = false; };
+    const controller = new AbortController();
+    void getStudent(id, controller.signal).then(value => { if (active) setResult({ id, student: value, error: "" }); })
+      .catch((reason: unknown) => { if (active) setResult({ id, student: null, error: reason instanceof Error ? reason.message : "No fue posible consultar al estudiante." }); });
+    return () => { active = false; controller.abort(); };
   }, [id, attempt]);
 
   return <section className={`panel ${styles.profile}`} aria-label="Ficha del estudiante">
       {!student && !error && <p role="status">Cargando ficha…</p>}
       {error && <div role="alert" className={styles.error}>
         <p>{error}</p>
-        <button className="action-button" type="button" onClick={() => { setError(""); setAttempt(value => value + 1); }}>Reintentar</button>
+        <button className="action-button" type="button" onClick={() => { setResult(null); setAttempt(value => value + 1); }}>Reintentar</button>
       </div>}
       {student && <>
+        {student.dataStatus?.hubspotOutdated && <div role="alert" className={styles.warning}>
+          Algunos datos no se pudieron actualizar desde HubSpot y tienen más de 24 horas de antigüedad.
+        </div>}
         <header className={styles.summary}>
           <div className={styles.identity}>
             <div className={styles.avatar} aria-hidden="true">{initials(student.name)}</div>

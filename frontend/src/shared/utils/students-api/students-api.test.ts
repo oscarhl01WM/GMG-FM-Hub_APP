@@ -2,7 +2,34 @@ import { apiRequest } from "@/shared/utils/api-client/api-client";
 import { getStudent, getStudents } from "./students-api";
 
 jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
-afterEach(() => jest.resetAllMocks());
+afterEach(() => { jest.resetAllMocks(); jest.useRealTimers(); });
+
+it("espera Retry-After y consulta de nuevo cuando la carga inicial responde 202", async () => {
+  jest.useFakeTimers();
+  const page = { items: [], dataStatus: { partial: false, hubspotOutdated: false, oldestFetchedAtUtc: null } };
+  jest.mocked(apiRequest)
+    .mockResolvedValueOnce({ status: 202, headers: new Headers({ "Retry-After": "2" }) } as Response)
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => page } as Response);
+  const pending = getStudents("Activo", 1);
+  await Promise.resolve();
+  await jest.advanceTimersByTimeAsync(1999);
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+  await jest.advanceTimersByTimeAsync(1);
+  await expect(pending).resolves.toEqual(page);
+  expect(apiRequest).toHaveBeenCalledTimes(2);
+});
+
+it("cancela el sondeo al cancelar la consulta", async () => {
+  jest.useFakeTimers();
+  jest.mocked(apiRequest).mockResolvedValue({ status: 202, headers: new Headers({ "Retry-After": "2" }) } as Response);
+  const controller = new AbortController();
+  const pending = getStudents("Activo", 1, undefined, undefined, controller.signal);
+  await Promise.resolve();
+  controller.abort();
+  await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  await jest.advanceTimersByTimeAsync(5000);
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+});
 
 it("consulta el estado seleccionado a través de la API del Hub", async () => {
   jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ items: [] }) } as Response);
