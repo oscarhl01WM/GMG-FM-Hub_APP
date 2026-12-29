@@ -1,8 +1,10 @@
 # Especificación de funcionalidad: RUT-05 — Retirar una asignación sin borrar historial
 
-**Rama**: MG_RUT-05_retirar_asignacion (propuesta; no creada)  
+**Rama**: MG_RUT-05_retirar-asignacion
+
 **Fecha**: 2026-12-28  
-**Estado**: especificación de trabajo; el plan fue aprobado por la persona usuaria. Las decisiones identificadas como pendientes siguen abiertas.  
+**Estado**: RUT-05 completado por decisión de la persona responsable el 2026-12-29. Las validaciones y coordinaciones no realizadas conservan su estado en [tasks.md](tasks.md) y [quickstart.md](quickstart.md); la integración de resultados corresponde a [SEG-01](../../E05-seguimiento/SEG-01/pendientes.md). El cierre no declara validadas esas actividades ni autoriza el despliegue a producción.
+
 **Entrada**: historia RUT-05 del backlog ajustado, criterios RUT-05-AC01–AC03, constitución 4.3.0 y reglas vigentes.
 
 **Desambiguación**: RUT-05 del backlog es la historia de retiro. La regla RUT-05 del documento de reglas describe requisitos de actividad; la regla de retiro está en SEG-05 y RUT-09.

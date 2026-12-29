@@ -1,10 +1,10 @@
 # Plan de implementación: RUT-05 — Retirar una asignación sin borrar historial
 
-**Branch**: MG_RUT-05_retirar_asignacion (propuesta; rama no creada) | **Date**: 2026-12-28 | **Spec**: spec.md
+**Branch**: MG_RUT-05_retirar-asignacion | **Date**: 2026-12-28 | **Spec**: spec.md
 
 **Input**: Especificación RUT-05, historia del backlog para retirar una asignación de actividad.
 
-**Estado**: plan aprobado por la persona usuaria. La aprobación no resuelve las decisiones y dependencias identificadas abajo.
+**Estado**: RUT-05 completado por decisión de la persona responsable el 2026-12-29. El historial del plan y los pendientes no ejecutados permanecen documentados; el cierre no implica aprobación de producción ni validación de dependencias futuras. Ver [tasks.md](tasks.md), [quickstart.md](quickstart.md) y [SEG-01](../../E05-seguimiento/SEG-01/pendientes.md).
 
 ## Summary
 

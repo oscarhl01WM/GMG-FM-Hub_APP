@@ -1,6 +1,6 @@
 # Guía de validación de RUT-05
 
-**Estado**: retiro local, API y ficha integrados; se ejecutaron pruebas SQL aisladas con datos sintéticos. La evidencia y los escenarios que aún faltan se detallan al final de esta guía.
+**Estado**: RUT-05 completado por decisión de la persona responsable el 2026-12-29. El retiro local, la API y la ficha están integrados y se ejecutaron pruebas SQL aisladas con datos sintéticos. La evidencia y las validaciones aún no realizadas se conservan al final de esta guía; el cierre no equivale a una aprobación de producción.
 
 ## Evidencia histórica de la etapa inicial
 

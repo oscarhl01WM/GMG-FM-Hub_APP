@@ -2,7 +2,7 @@
 
 **Entrada**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contrato HTTP](contracts/api.md) y [quickstart.md](quickstart.md).
 
-**Estado**: plan aprobado por la persona usuaria; tareas pendientes. Los contratos y decisiones señalados como propuestas conservan sus propios bloqueos. Una tarea describe trabajo futuro y no autoriza por sí sola implementarlo en esta sesión.
+**Estado**: RUT-05 completado por decisión de la persona responsable el 2026-12-29. Se conservan las casillas tal como reflejan la evidencia: las tareas abiertas no se declaran ejecutadas por el cierre. La integración de calificaciones y sus pruebas pertenecen a [SEG-01](../../E05-seguimiento/SEG-01/pendientes.md); las demás validaciones y coordinaciones pendientes siguen registradas aquí y en [quickstart.md](quickstart.md).
 
 **Convención**: `[P]` identifica trabajo en archivos distintos que puede realizarse en paralelo después de sus prerrequisitos; `[US1]` identifica la única historia de la especificación. Las rutas son relativas a la raíz de `GMG-FM-Hub_APP`. Los archivos futuros son candidatos sujetos a coordinación; si RUT-03 entrega otro nombre, actualizar primero este documento y el contrato de RUT-05. La constitución exige pruebas unitarias; RUT05-D11 aprueba la validación SQL aislada específica y la herramienta y estrategia general de integración y extremo a extremo siguen pendientes.
 
