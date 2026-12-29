@@ -16,6 +16,11 @@
 .error p { margin: 0; }
 .assignRoute { display: inline-flex; align-items: center; margin-top: 1.25rem; text-decoration: none; }
 .assignRoute:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
+.successToast { position: fixed; z-index: 30; top: 1rem; right: 1rem; display: flex; align-items: center; gap: 1rem; width: min(26rem, calc(100% - 2rem)); padding: .85rem 1rem; border: 1px solid #9dcca6; border-left: .35rem solid #167b26; border-radius: .55rem; background: #eaf7eb; color: #165c25; font-weight: 700; box-shadow: 0 8px 24px rgba(20, 40, 24, .15); overflow-wrap: anywhere; }
+.successToast span { flex: 1; min-width: 0; }
+.successToast button { flex: none; min-width: 2.5rem; min-height: 2.5rem; border: 0; border-radius: .4rem; background: transparent; color: inherit; font-size: 1.4rem; cursor: pointer; }
+.successToast button:hover { background: #d6eedb; }
+.successToast button:focus-visible { outline: 3px solid #116d22; outline-offset: 2px; }
 @media (max-width: 900px) { .details { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .details { grid-template-columns: 1fr; }

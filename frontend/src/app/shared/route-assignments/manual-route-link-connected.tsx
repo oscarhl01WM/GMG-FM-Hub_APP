@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { ManualRouteLink } from "./manual-route-link";
-import { getManualCandidates, linkRouteActivity, unlinkRouteActivity } from "./route-assignments-client";
+import { assignAndLinkNewActivity, getManualCandidates, linkRouteActivity, unlinkRouteActivity } from "./route-assignments-client";
 
 type Props = {
   routeAssignmentId: string;
@@ -11,10 +11,11 @@ type Props = {
   linkedActivityName?: string | null;
   expectedVersion: string;
   onChanged: () => void;
+  isReserved?: boolean;
 };
 
 /** Conecta la unidad visible con el contrato autorizado de vínculos. */
-export function ManualRouteLinkConnected({ routeAssignmentId, unitId, unitName, linkedActivityName, expectedVersion, onChanged }: Props) {
+export function ManualRouteLinkConnected({ routeAssignmentId, unitId, unitName, linkedActivityName, expectedVersion, onChanged, isReserved }: Props) {
   const load = useCallback((token: string | null, page: number) =>
     getManualCandidates(routeAssignmentId, unitId, token, page), [routeAssignmentId, unitId]);
   const link = useCallback(async (activityAssignmentId: string, version: string) => {
@@ -25,6 +26,10 @@ export function ManualRouteLinkConnected({ routeAssignmentId, unitId, unitName, 
     await unlinkRouteActivity(routeAssignmentId, unitId, version);
     onChanged();
   }, [routeAssignmentId, unitId, onChanged]);
-  return <ManualRouteLink unitName={unitName} linkedActivityName={linkedActivityName} expectedVersion={expectedVersion}
-    loadCandidates={load} onLink={link} onUnlink={unlink} />;
+  const assignNew = useCallback(async (activityId: string, version: string, catalogRevision: string) => {
+    await assignAndLinkNewActivity(routeAssignmentId, unitId, activityId, version, catalogRevision);
+    onChanged();
+  }, [routeAssignmentId, unitId, onChanged]);
+  return <ManualRouteLink unitName={unitName} linkedActivityName={linkedActivityName} isReserved={isReserved} expectedVersion={expectedVersion}
+    loadCandidates={load} onLink={link} onAssignNew={isReserved ? assignNew : undefined} onUnlink={unlink} />;
 }

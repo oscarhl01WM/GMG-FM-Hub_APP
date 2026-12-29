@@ -8,6 +8,7 @@ import selectionStyles from "./assignment-selection.module.css";
 
 export type BatchCandidate = { studentId: string; name: string; selected: boolean; displayDetail?: string | null;
   specialty?: string | null; coordination?: string | null };
+export type SelectedStudent = { studentId: string; name: string; status: "ready" | "loading" | "unavailable" };
 export type BatchFilter = { search: string; specialty: string | null; coordination: string | null };
 export type BatchSelectionChange =
   | { kind: "select" | "deselect"; studentIds: readonly string[] }
@@ -16,6 +17,7 @@ type Option = { id: string; name: string };
 type BatchResult = { studentId: string; name: string; message: string };
 type Props = {
   candidates: readonly BatchCandidate[];
+  selectedStudents: readonly SelectedStudent[];
   selectedCount: number;
   selectionId: string;
   routeVersions: readonly RouteVersionOption[];
@@ -25,6 +27,7 @@ type Props = {
   coordinators: readonly Option[];
   onFilter: (filter: BatchFilter) => Promise<void>;
   onSelectionChange: (change: BatchSelectionChange) => Promise<void>;
+  onRetrySelectedNames: () => void;
   onReview: (selectionId: string, versionId: string) => void;
   initialFilter?: BatchFilter;
   replacements?: readonly BusinessWithRoute[];
@@ -37,8 +40,8 @@ type Props = {
 };
 
 /** Los resultados y la selección son autoritativos del servidor, incluso al cambiar de página. */
-export function BatchAssignment({ candidates, selectedCount, selectionId, routeVersions, selectedVersionId, onVersionSelect, specialties, coordinators,
-  onFilter, onSelectionChange, onReview, initialFilter = { search: "", specialty: null, coordination: null },
+export function BatchAssignment({ candidates, selectedStudents, selectedCount, selectionId, routeVersions, selectedVersionId, onVersionSelect, specialties, coordinators,
+  onFilter, onSelectionChange, onRetrySelectedNames, onReview, initialFilter = { search: "", specialty: null, coordination: null },
   replacements = [], replacementReviewId, onReplacementDecision, results = [],
   onPreviousPage, onNextPage, focusOnMount = false }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -51,6 +54,16 @@ export function BatchAssignment({ candidates, selectedCount, selectionId, routeV
   const [dismissedReview, setDismissedReview] = useState<string | null>(null);
   const reviewKey = replacementReviewId ?? selectionId;
   const activeVersion = routeVersions.some((version) => version.versionId === selectedVersionId && version.isActive);
+  const visibleIds = new Set(candidates.map(candidate => candidate.studentId));
+  const outsideCount = selectedStudents.filter(student => !visibleIds.has(student.studentId)).length;
+  const hasUnavailableNames = selectedStudents.some(student => student.status === "unavailable");
+  const namesPending = selectedStudents.some(student => student.status !== "ready") || selectedStudents.length !== selectedCount;
+  const labels = new Map<string, number>();
+  const totals = new Map<string, number>();
+  for (const student of selectedStudents) {
+    const label = student.name;
+    totals.set(label, (totals.get(label) ?? 0) + 1);
+  }
 
   useEffect(() => { if (focusOnMount) heading.current?.focus(); }, [focusOnMount]);
 
@@ -97,7 +110,7 @@ export function BatchAssignment({ candidates, selectedCount, selectionId, routeV
     {busy && <p role="status">Actualizando selección…</p>}
     <div className={selectionStyles.bulkActions}>
       <button className={selectionStyles.secondaryButton} type="button" disabled={busy} onClick={() => void changeSelection({ kind: "addFiltered", filter: applied })}>Seleccionar todos los resultados</button>
-      <button className={selectionStyles.secondaryButton} type="button" disabled={busy} onClick={() => void changeSelection({ kind: "removeFiltered", filter: applied })}>Quitar resultados del filtro</button>
+      <button className={selectionStyles.secondaryButton} type="button" disabled={busy} onClick={() => void changeSelection({ kind: "removeFiltered", filter: applied })}>Quitar los agregados por filtro</button>
     </div>
     {candidates.length === 0 ? <p>No hay negocios para estos filtros.</p> : <div className={selectionStyles.tableScroll} tabIndex={0} role="region" aria-label="Negocios disponibles">
       <table className={selectionStyles.table}>
@@ -115,9 +128,36 @@ export function BatchAssignment({ candidates, selectedCount, selectionId, routeV
       {onPreviousPage && <button type="button" disabled={busy} onClick={onPreviousPage}>Página anterior</button>}
       {onNextPage && <button type="button" disabled={busy} onClick={onNextPage}>Página siguiente</button>}
     </div>}
+    <section className={selectionStyles.selectionSummary} aria-labelledby="selected-students-title">
+      <div className={selectionStyles.selectionHeading}>
+        <div><h3 id="selected-students-title">Estudiantes seleccionados</h3>
+          <p aria-live="polite">{selectedCount} {selectedCount === 1 ? "estudiante seleccionado" : "estudiantes seleccionados"}
+            {outsideCount > 0 && ` · ${outsideCount} fuera de la página visible`}</p></div>
+        <button className={selectionStyles.secondaryButton} type="button" disabled={busy || selectedCount === 0 || selectedStudents.length !== selectedCount}
+          onClick={() => void changeSelection({ kind: "deselect", studentIds: selectedStudents.map(student => student.studentId) })}>Limpiar selección</button>
+      </div>
+      {selectedCount === 0 ? <p>Ningún estudiante seleccionado.</p> : <ul className={selectionStyles.selectedList}>
+        {selectedStudents.map(student => {
+          const base = student.name;
+          const number = (labels.get(base) ?? 0) + 1;
+          labels.set(base, number);
+          const label = (totals.get(base) ?? 0) > 1 ? `${base} — Opción ${number}` : base;
+          return <li key={student.studentId} className={selectionStyles.selectedItem}>
+            <span>{label}{student.status === "loading" && " · Consultando nombre…"}
+              {student.status === "unavailable" && " · Nombre no disponible"}</span>
+            <button className={selectionStyles.removeSelected} type="button" disabled={busy}
+              aria-label={`Quitar ${label} de la selección`}
+              onClick={() => void changeSelection({ kind: "deselect", studentIds: [student.studentId] })}><span aria-hidden="true">×</span></button>
+          </li>;
+        })}
+      </ul>}
+      {hasUnavailableNames && <div role="alert" className={selectionStyles.selectionWarning}>
+        <p>No se pudieron consultar algunos nombres. Vuelve a intentarlo o quita esos estudiantes antes de revisar.</p>
+        <button className={selectionStyles.secondaryButton} type="button" disabled={busy} onClick={onRetrySelectedNames}>Reintentar nombres</button>
+      </div>}
+    </section>
     <div className={selectionStyles.footer}>
-      <p aria-live="polite">{selectedCount} negocios seleccionados</p>
-      <button className={selectionStyles.primaryButton} type="button" disabled={busy || selectedCount === 0 || !selectionId || !activeVersion}
+      <button className={selectionStyles.primaryButton} type="button" disabled={busy || namesPending || selectedCount === 0 || !selectionId || !activeVersion}
         onClick={() => onReview(selectionId, selectedVersionId)}>Revisar selección</button>
     </div>
     {dismissedReview !== reviewKey && replacements.length > 0 && onReplacementDecision && <RouteReplacement businesses={replacements} busy={busy}

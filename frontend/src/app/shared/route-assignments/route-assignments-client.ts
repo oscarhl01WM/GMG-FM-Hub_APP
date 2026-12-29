@@ -26,7 +26,7 @@ export type StudentRoute = {
   version: string;
   name: string;
   canEdit: boolean;
-  units: readonly { unitId: string; name: string; linkedActivityName: string | null }[];
+  units: readonly { unitId: string; name: string; linkedActivityName: string | null; isReserved?: boolean }[];
 };
 export type RouteSelection = { selectionId: string; revision: string; selectedStudentIds: string[] };
 export type SelectionCandidates = { items: { studentId: string; name: string; email: string | null; specialty: string | null; coordination: string | null }[];
@@ -109,6 +109,12 @@ export async function getManualCandidates(routeAssignmentId: string, unitId: str
   await requireSuccess(response);
   const data = await response.json() as CandidateResponse;
   return { ...data, items: data.items.map(item => ({ ...item, catalogDate: item.catalogCreatedAt })) };
+}
+
+export async function assignAndLinkNewActivity(routeAssignmentId: string, unitId: string, activityId: string, expectedVersion: string, expectedCatalogVersion: string): Promise<void> {
+  await requireSuccess(await apiRequest(`${unitUrl(routeAssignmentId, unitId)}/activity-link`, {
+    method: "POST", body: JSON.stringify({ activityId, expectedVersion, expectedCatalogVersion }),
+  }));
 }
 
 export async function linkRouteActivity(routeAssignmentId: string, unitId: string, activityAssignmentId: string, expectedVersion: string): Promise<void> {

@@ -28,8 +28,16 @@ export function StudentRoute({ studentId }: { studentId: string }) {
       <div className={styles.units}>{route.units.map(unit => route.canEdit
         ? <ManualRouteLinkConnected key={`${unit.unitId}-${route.version}`} routeAssignmentId={route.routeAssignmentId}
             unitId={unit.unitId} unitName={unit.name} linkedActivityName={unit.linkedActivityName}
-            expectedVersion={route.version} onChanged={reload} />
-        : <p className={styles.readOnlyUnit} key={unit.unitId}>{unit.name}: {unit.linkedActivityName ?? "Pendiente"}</p>)}</div>
+            expectedVersion={route.version} isReserved={unit.isReserved} onChanged={reload} />
+        : <section className={`${styles.readOnlyUnit} ${styles.review}`} key={unit.unitId} aria-label={`Unidad ${unit.name}`}>
+            <div className={styles.unitIdentity}>
+              <h3>{unit.name}</h3>
+              <span className={`${styles.unitStatus} ${unit.linkedActivityName ? styles.unitLinked : styles.unitPending}`}>
+                {unit.linkedActivityName ? "Vinculada" : "Pendiente"}
+              </span>
+            </div>
+            {unit.isReserved && unit.linkedActivityName && <p>Actividad: {unit.linkedActivityName}</p>}
+          </section>)}</div>
     </>}
   </section>;
 }

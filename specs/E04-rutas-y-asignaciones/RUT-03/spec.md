@@ -3,6 +3,8 @@
 **Rama**: `MG_RUT-03_asignar_rutas`.  
 **Fecha**: 2026-12-28.  
 **Estado**: borrador para revisión; el responsable confirmó RUT-02 concluido. El ajuste de duplicados y el rechazo de versiones legadas pasaron pruebas unitarias y SQL sintéticas parciales. La confirmación individual y el protocolo de edición existen internamente; la habilitación e integración completa siguen pendientes. Los filtros masivos de especialidad y coordinación usan los valores reales visibles del directorio, no UUID locales, según aclaración posterior del responsable.  
+
+**Conciliación posterior:** el responsable dio por completada la conciliación con RUT-02 y confirmó la validación de permisos de Coordinación. Las pruebas técnicas no ejecutadas y la edición HTTP diferida conservan su estado; estas confirmaciones no constituyen habilitación para producción.
 **Entrada**: historia RUT-03 del backlog del Hub, constitución 4.0.0, reglas y decisiones posteriores del responsable en esta conversación.
 
 La historia **RUT-03 del backlog** trata de la asignación de rutas; la regla identificada como RUT-03 en el documento de reglas trata de creación y edición de rutas. Las decisiones posteriores del responsable recogidas aquí prevalecen sobre comportamientos anteriores del prototipo y deben conciliarse con las fuentes afectadas antes de implementar.
@@ -13,6 +15,7 @@ La historia **RUT-03 del backlog** trata de la asignación de rutas; la regla id
 
 - Al asignar una ruta desde la ficha de un estudiante, abrir un flujo individual para ese estudiante, sin presentar el selector masivo ni permitir agregar otros negocios. La revisión debe conservar la exclusión de actividades y la confirmación de reemplazo cuando corresponda. «Asignar estudiantes» permanece como acceso independiente para lotes.
 - En la revisión de asignación, tanto individual como masiva, no es necesario mostrar la fecha de registro de las actividades. Conservar tipo y etiquetas estables para distinguir homónimos.
+- La selección masiva se conserva al cambiar filtros o páginas y muestra un resumen con todos los estudiantes seleccionados, incluidos los que no están visibles. Se puede quitar cualquiera o limpiar toda la selección; si no se pueden consultar nombres, se ofrece reintentar o quitar las selecciones afectadas antes de revisar.
 
 ### Session 2026-12-28
 
@@ -69,13 +72,13 @@ Como persona coordinadora, quiero revisar y asignar una ruta a varios negocios e
 
 **Criterios de aceptación**:
 
-1. La selección usa negocios activos; admite búsqueda y filtros combinados, conserva la selección manual al cambiar filtros y permite seleccionar los resultados filtrados.
+1. La selección usa negocios activos; admite búsqueda y filtros combinados, conserva la selección al cambiar filtros y permite seleccionar los resultados filtrados. Muestra todos los seleccionados y cuántos están fuera de la página visible, y permite quitar personas o limpiar la selección.
 2. La revisión masiva permite cambios generales para el grupo. Un tratamiento especial por estudiante se realiza en una operación individual.
 3. La revisión identifica los negocios con ruta vigente y pide confirmación para reemplazarlas. Si no se confirma, esos negocios se omiten y los demás elegibles continúan.
 4. El sistema comprueba el permiso y la elegibilidad de cada negocio al confirmar; los no elegibles se omiten con su motivo.
 5. Si las asignaciones de un negocio cambiaron desde la revisión, se omite ese negocio, se explica el motivo y se solicita una nueva revisión; los demás continúan.
 6. Si falla el guardado de un negocio, no queda ninguna parte de esa operación aplicada a ese negocio; se informa el motivo y se continúa con los demás.
-7. La asignación masiva se inicia desde una página independiente llamada «Asignar estudiantes», accesible desde la navegación principal; no desde la tabla de estudiantes. La ficha individual conserva su acceso con el negocio preseleccionado. La página permite buscar una ruta activa antes de seleccionar negocios y mantiene la revisión previa a la confirmación.
+7. La asignación masiva se inicia desde una página independiente llamada «Asignar estudiantes», accesible desde la navegación principal; no desde la tabla de estudiantes. La ficha abre un flujo individual para su estudiante. La página permite buscar una ruta activa antes de seleccionar negocios y mantiene la revisión previa a la confirmación.
 
 ### Historia 4 — Reemplazar una ruta y conservar el historial (P1)
 
@@ -108,6 +111,7 @@ La vinculación y desvinculación manual se entregan en RUT-03. Las reglas autom
 5. Si posteriormente se asigna una actividad nueva y hay espacios pendientes de su tipo, se vincula al primer espacio pendiente por orden de ruta, respetando la prioridad de unidades concretas y las exclusiones explícitas.
 6. Si se retira una actividad que cubría un espacio, este queda pendiente; no se sustituye automáticamente por otra actividad ya existente. El historial y los resultados de la asignación retirada se conservan.
 7. Al vincular una unidad pendiente, una persona autorizada puede consultar las actividades activas compatibles ya asignadas al mismo negocio, incluidas las excluidas expresamente de esa ruta. No se ofrecen actividades retiradas, de otro negocio ni vinculadas a otra unidad de la ruta. Si no hay candidatas se informa sin modificar la ruta; antes de vincular se vuelven a comprobar compatibilidad, permisos y cambios.
+8. Para un espacio reservado pendiente, el diálogo también ofrece actividades visibles y correctamente configuradas de su tipo que nunca se hayan asignado al estudiante. Al elegir una, se crean la asignación y el vínculo en una sola transacción. Las actividades retiradas no se ofrecen y las que corresponden a una unidad concreta pendiente se reservan para esa unidad. La vinculación de una actividad ya asignada conserva sus resultados.
 
 ### Casos límite
 
@@ -184,7 +188,7 @@ La vinculación y desvinculación manual se entregan en RUT-03. Las reglas autom
 
 | ID y fuente | Decisión o dependencia | Responsable propuesto | Impacto y trabajo bloqueado | Estado |
 |-------------|-------------------------|-----------------------|------------------------------|--------|
-| RUT-02 / backlog | El responsable confirmó RUT-02 concluido; el incremento disponible incorpora localmente el ajuste posterior de duplicados; hay validación SQL sintética parcial y falta la coordinación institucional de RF-029 y RF-030. | Equipo RUT-02 y responsable de producto | La habilitación de asignaciones requiere fuente histórica, ambos lados del protocolo edición/primera asignación y validación SQL autorizada en ambos órdenes, conforme a RUT-02; el diseño independiente puede avanzar. | RUT-02 concluido según el responsable; validación SQL parcial, edición HTTP e integración habilitada pendientes. |
+| RUT-02 / backlog | El responsable confirmó RUT-02 concluido y dio por completada la conciliación con RUT-03; el incremento disponible incorpora localmente el ajuste posterior de duplicados y hay validación SQL sintética parcial. | Responsable de producto | La declaración cierra la conciliación; no acredita pruebas adicionales ni habilita la edición HTTP. La evidencia de bloqueo e historial se conserva por separado. | Conciliación completada según el responsable; edición HTTP diferida y evidencias técnicas adicionales sin acreditar. |
 | P-RUT02-05 / RUT-02 y conversación | El comportamiento anterior de RUT-02 admitía repeticiones de una actividad concreta; el responsable confirmó prohibirlas y el ajuste local de creación/copia pasó unitarias. RUT-03 implementó la unicidad SQL de asignación activa y la probó con datos sintéticos. Los espacios reservados del mismo tipo sí pueden repetirse. Las versiones ya guardadas con repeticiones se conservan; se corrigen quitando manualmente las repeticiones de una nueva versión. | Equipo RUT-02 y responsable de producto | La documentación se concilió y el ajuste local de creación/copia pasó unitarias; hay comprobaciones SQL sintéticas parciales; falta completar la integración y habilitación de RUT-03. No habilitar la integración contradictoria ni modificar automáticamente las versiones guardadas. | Decisión y cambio local confirmados; validación SQL e integración pendientes. |
 | AUTH-02 / P-06 / EST-07 | La autorización por cartera propia o cobertura requiere resolver la identidad del responsable de cartera y conectar la evaluación real por negocio. | Equipo de autorización, CRM y TI | Bloquea habilitar las modalidades afectadas sobre negocios reales; Super admin y permiso transversal se evalúan por sus propias reglas. | Fuente y evaluación local implementadas; validación de CRM/TI y habilitación pendientes. |
 | RUT-01 / TIP-02 / ASIGNACIONES | Fuente de asignaciones vigentes y coordinación con cambios de criterio y módulos; una actividad vigente no permite editar esa configuración. | Equipos de catálogo y asignaciones | La comprobación y el protocolo están implementados y probados parcialmente en SQL sintético; falta la aceptación institucional antes de habilitar. | Integración local implementada; validación institucional pendiente. |

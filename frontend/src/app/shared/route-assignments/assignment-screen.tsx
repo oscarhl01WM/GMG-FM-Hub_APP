@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getRoutes, type RouteVersion } from "../routes/routes-client";
-import { BatchAssignment, type BatchFilter, type BatchSelectionChange } from "./batch-assignment";
+import { BatchAssignment, type BatchFilter, type BatchSelectionChange, type SelectedStudent } from "./batch-assignment";
 import { RouteReview, type RouteReviewData } from "./route-review";
 import { RouteReplacement } from "./route-replacement";
 import { RouteVersionSelector } from "./route-version-selector";
 import { getStudent, type StudentProfile } from "@/shared/utils/students-api/students-api";
+import { useRouter } from "next/navigation";
+import { saveAssignmentNotice } from "./assignment-notice";
 import Link from "next/link";
 import selectionStyles from "./assignment-selection.module.css";
 import reviewStyles from "./route-review.module.css";
@@ -16,6 +18,7 @@ import { assignmentSourceMessage, confirmAssignmentReview, createAssignmentRevie
 
 const emptyFilter: BatchFilter = { search: "", specialty: null, coordination: null };
 const bulkRecoveryKey = "rut03:pending-confirmation";
+type StudentLabel = Omit<SelectedStudent, "studentId">;
 
 function isSingleStudent(ids: readonly string[], studentId: string): boolean {
   return ids.length === 1 && ids[0].toLowerCase() === studentId.toLowerCase();
@@ -43,6 +46,7 @@ function outcome(code: string | null): string {
 }
 
 export function AssignmentScreen({ initialStudentId }: { initialStudentId?: string } = {}) {
+  const router = useRouter();
   const recoveryKey = initialStudentId ? `${bulkRecoveryKey}:student:${initialStudentId.toLowerCase()}` : bulkRecoveryKey;
   const [selection, setSelection] = useState<RouteSelection | null>(null);
   const [student, setStudent] = useState<StudentProfile | null>(null);
@@ -63,7 +67,11 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const key = useRef<{ previewId: string; replace: boolean; value: string } | null>(null);
+  const [selectedLabels, setSelectedLabels] = useState<Record<string, StudentLabel>>({});
+  const [nameRetry, setNameRetry] = useState(0);
+  const labelCache = useRef(new Map<string, StudentLabel>());
+  const labelRequests = useRef(new Map<string, Promise<StudentLabel>>());
+  const key = useRef<{ previewId: string; replace: boolean; value: string; routeName: string } | null>(null);
   const updatingReview = useRef(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
@@ -78,12 +86,38 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
       .then(([selected, list, routes, profile]) => {
         if (initialStudentId && (!isSingleStudent(selected.selectedStudentIds, initialStudentId) ||
             !profile || profile.id.toLowerCase() !== initialStudentId.toLowerCase())) throw new Error("selection");
-        if (active) { setSelection(selected); setCandidates(list); setStudent(profile); setVersions(routes); setError(""); }
+        if (active) { if (list) rememberCandidates(list); setSelection(selected); setCandidates(list); setStudent(profile); setVersions(routes); setError(""); }
       })
       .catch((reason: unknown) => { if (active) setError(assignmentSourceMessage(reason) ?? "No fue posible iniciar la selección de rutas."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [attempt, initialStudentId]);
+
+  useEffect(() => {
+    if (initialStudentId || !selection) return;
+    const missing = selection.selectedStudentIds.filter(id => !labelCache.current.has(id));
+    if (!missing.length) return;
+    let active = true;
+    let index = 0;
+    async function worker() {
+      while (active && index < missing.length) {
+        const id = missing[index++];
+        let request = labelRequests.current.get(id);
+        if (!request) {
+          request = getStudent(id).then(profile => {
+            if (profile.id.toLowerCase() !== id.toLowerCase()) throw new Error("student");
+            return { name: profile.name?.trim() || "Sin nombre", status: "ready" as const };
+          }).catch(() => ({ name: "Estudiante", status: "unavailable" as const }))
+            .finally(() => { labelRequests.current.delete(id); });
+          labelRequests.current.set(id, request);
+        }
+        const label = await request;
+        if (active) { labelCache.current.set(id, label); setSelectedLabels(current => ({ ...current, [id]: label })); }
+      }
+    }
+    void Promise.all(Array.from({ length: Math.min(4, missing.length) }, () => worker()));
+    return () => { active = false; };
+  }, [initialStudentId, selection, nameRetry]);
 
   useEffect(() => {
     let active = true;
@@ -105,13 +139,22 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
     if (operation) resultHeading.current?.focus();
   }, [operation]);
 
+  function rememberCandidates(page: SelectionCandidates) {
+    for (const item of page.items) labelCache.current.set(item.studentId, { name: item.name, status: "ready" });
+    setSelectedLabels(Object.fromEntries(labelCache.current));
+  }
+  function retrySelectedNames() {
+    for (const [id, label] of labelCache.current) if (label.status === "unavailable") labelCache.current.delete(id);
+    setSelectedLabels(Object.fromEntries(labelCache.current));
+    setNameRetry(value => value + 1);
+  }
   async function applyFilter(next: BatchFilter) {
     const list = await getSelectionCandidates(next, 1);
-    setFilter(next); setCandidates(list);
+    rememberCandidates(list); setFilter(next); setCandidates(list);
   }
   async function changePage(page: number) {
     setBusy(true); setError("");
-    try { setCandidates(await getSelectionCandidates(filter, page)); }
+    try { const list = await getSelectionCandidates(filter, page); rememberCandidates(list); setCandidates(list); }
     catch { setError("No fue posible consultar los negocios."); }
     finally { setBusy(false); }
   }
@@ -151,6 +194,17 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
       throw error;
     } finally { updatingReview.current = false; setBusy(false); }
   }
+  function displayOperation(result: AssignmentOperation, routeName?: string) {
+    if (initialStudentId && routeName && result.status === "completed" && result.items.length === 1 &&
+        isSingleStudent(result.items.map(item => item.studentId), initialStudentId) &&
+        result.items[0].status === "applied" && result.items[0].code === "applied") {
+      saveAssignmentNotice(initialStudentId, routeName);
+      try { sessionStorage.removeItem(recoveryKey); } catch { /* El resultado ya fue confirmado. */ }
+      router.replace(`/shared/students/${encodeURIComponent(initialStudentId)}`);
+      return;
+    }
+    setOperation(result);
+  }
   async function confirm(replace: boolean) {
     if (!review?.previewId) return;
     setBusy(true); setError(""); setReplacementChoice(false);
@@ -159,7 +213,7 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
       setBusy(false); return;
     }
     if (!key.current || key.current.previewId !== review.previewId)
-      key.current = { previewId: review.previewId, replace, value: crypto.randomUUID() };
+      key.current = { previewId: review.previewId, replace, value: crypto.randomUUID(), routeName: review.routeName };
     setConfirmationStarted(true);
     try {
       try { sessionStorage.setItem(recoveryKey, JSON.stringify(key.current)); setHasRecovery(true); } catch { /* La sesión puede impedir almacenamiento local. */ }
@@ -167,7 +221,7 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
       const id = confirmation.operationId;
       try { sessionStorage.setItem(recoveryKey, JSON.stringify({ ...key.current, operationId: id })); } catch { /* El resultado también puede consultarse en esta pantalla. */ }
       setOperationId(id);
-      try { setOperation(await getAssignmentOperation(id)); }
+      try { displayOperation(await getAssignmentOperation(id), review.routeName); }
       catch {
         if (review.businesses.length !== 1 || confirmation.code === "applied") throw new Error("result");
         setOperation({ operationId: id, status: "completed", items: [{ studentId: review.businesses[0].studentId,
@@ -179,7 +233,7 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
   async function recover() {
     if (!operationId) return;
     setBusy(true); setError("");
-    try { setOperation(await getAssignmentOperation(operationId)); }
+    try { displayOperation(await getAssignmentOperation(operationId), review?.routeName ?? key.current?.routeName); }
     catch { setError("No fue posible recuperar el resultado."); }
     finally { setBusy(false); }
   }
@@ -188,19 +242,22 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
     try {
       const raw = sessionStorage.getItem(recoveryKey);
       if (!raw) throw new Error("missing");
-      const saved = JSON.parse(raw) as { previewId?: unknown; replace?: unknown; value?: unknown; operationId?: unknown };
+      const saved = JSON.parse(raw) as { previewId?: unknown; replace?: unknown; value?: unknown; operationId?: unknown; routeName?: unknown };
       if (typeof saved.previewId !== "string" || typeof saved.value !== "string" || typeof saved.replace !== "boolean") throw new Error("invalid");
       const id = typeof saved.operationId === "string" ? saved.operationId :
         (await confirmAssignmentReview(saved.previewId, saved.value, saved.replace)).operationId;
       sessionStorage.setItem(recoveryKey, JSON.stringify({ ...saved, operationId: id }));
-      setOperationId(id); setOperation(await getAssignmentOperation(id));
+      setOperationId(id); displayOperation(await getAssignmentOperation(id), typeof saved.routeName === "string" ? saved.routeName : undefined);
     } catch { setError("No fue posible recuperar una confirmación de esta sesión."); }
     finally { setBusy(false); }
   }
   const replacements = review?.businesses.filter(item => item.canAssign && item.currentRouteName && item.currentRouteVersionId !== versionId)
     .map(item => ({ studentId: item.studentId, name: item.studentName, routeName: item.currentRouteName!,
       versionNumber: item.currentVersionNumber ?? 0 })) ?? [];
-  const names = new Map(review?.businesses.map(item => [item.studentId, item.studentName]) ?? []);
+  const names = new Map(Object.entries(selectedLabels).filter(([, label]) => label.status === "ready")
+    .map(([studentId, label]) => [studentId, label.name]));
+  review?.businesses.forEach(item => names.set(item.studentId, item.studentName));
+  review?.omissions.forEach(item => { if (item.studentName) names.set(item.studentId, item.studentName); });
   candidates?.items.forEach(item => names.set(item.studentId, item.name));
 
   return <section aria-label={initialStudentId ? "Asignar ruta al estudiante" : "Asignar estudiantes"}>
@@ -221,11 +278,13 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
     {!initialStudentId && selection && candidates && !review && <BatchAssignment candidates={candidates.items.map(item => ({
       studentId: item.studentId, name: item.name, displayDetail: item.email, specialty: item.specialty,
       coordination: item.coordination, selected: selection.selectedStudentIds.includes(item.studentId),
-    }))} selectedCount={selection.selectedStudentIds.length} selectionId={selection.selectionId} routeVersions={versions}
+    }))} selectedStudents={selection.selectedStudentIds.map(studentId => ({ studentId,
+      ...(selectedLabels[studentId] ?? { name: "Estudiante", status: "loading" as const }) }))}
+      selectedCount={selection.selectedStudentIds.length} selectionId={selection.selectionId} routeVersions={versions}
       selectedVersionId={versionId} onVersionSelect={setVersionId}
       specialties={candidates.specialties.map(value => ({ id: value, name: value }))}
       coordinators={candidates.coordinations.map(option => ({ id: option.value, name: option.name }))}
-      onFilter={applyFilter} onSelectionChange={changeSelection} onReview={() => void beginReview()}
+      onFilter={applyFilter} onSelectionChange={changeSelection} onRetrySelectedNames={retrySelectedNames} onReview={() => void beginReview()}
       focusOnMount={returnFocus}
       initialFilter={filter} onPreviousPage={candidates.page > 1 ? () => void changePage(candidates.page - 1) : undefined}
       onNextPage={candidates.page < candidates.totalPages ? () => void changePage(candidates.page + 1) : undefined} />}
@@ -233,7 +292,7 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
     {!review && operation && <section aria-label="Resultado recuperado"><h2 ref={resultHeading} tabIndex={-1}>Resultado recuperado</h2>
       <p>{operation.status === "processing" ? "La operación sigue en proceso." : operation.status === "review_changed" ? "La ruta cambió; vuelve a revisarla." : "Operación terminada."}</p>
       <ul>{operation.items.map((item, index) => <li key={item.studentId}>
-        <Link href={`/shared/students/${encodeURIComponent(item.studentId)}`}>Negocio {index + 1}</Link> · {outcome(item.code)}</li>)}</ul>
+        <Link href={`/shared/students/${encodeURIComponent(item.studentId)}`}>{names.get(item.studentId) ?? `Negocio ${index + 1}`}</Link> · {outcome(item.code)}</li>)}</ul>
       {operation.status === "processing" && <button type="button" disabled={busy} onClick={() => void recover()}>Actualizar resultados</button>}
     </section>}
     {review && <div className={reviewStyles.reviewPage}>
@@ -259,7 +318,8 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
         onCancel={() => { setReplacementChoice(false); confirmButton.current?.focus(); }} />}
       {operation && <section className={reviewStyles.resultCard} aria-label="Resultados de la asignación"><h2 ref={resultHeading} tabIndex={-1}>Resultados</h2>
         {operation.status === "review_changed" && <p>La ruta cambió. Vuelve a revisarla antes de continuar.</p>}
-        <ul>{operation.items.map(item => <li key={item.studentId}>{names.get(item.studentId) ?? "Negocio seleccionado"} · {outcome(item.code)}</li>)}</ul>
+        <ul>{operation.items.map(item => <li key={item.studentId}><Link href={`/shared/students/${encodeURIComponent(item.studentId)}`}>
+          {names.get(item.studentId) ?? "Negocio seleccionado"}</Link> · {outcome(item.code)}</li>)}</ul>
         {operation.status === "processing" && <button className={reviewStyles.secondaryButton} type="button" disabled={busy} onClick={() => void recover()}>Recuperar resultados</button>}
         <button className={reviewStyles.secondaryButton} type="button" disabled={busy || operation.status === "processing"} onClick={() => { setReturnFocus(true); setReview(null); setOperation(null); setConfirmationStarted(false); }}>Volver a selección</button>
       </section>}

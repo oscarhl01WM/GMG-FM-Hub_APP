@@ -5,6 +5,7 @@ import { displayStudentValue, getStudent, type StudentProfile as Student } from 
 import styles from "./student-profile.module.css";
 import { StudentRoute } from "../../route-assignments/student-route";
 import Link from "next/link";
+import { takeAssignmentNotice } from "../../route-assignments/assignment-notice";
 
 function initials(name: string | null): string {
   const parts = name?.trim().split(/\s+/).filter(Boolean) ?? [];
@@ -15,15 +16,20 @@ export function StudentProfile({ id }: { id: string }) {
   const [student, setStudent] = useState<Student | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [assignedRoute, setAssignedRoute] = useState("");
 
   useEffect(() => {
     let active = true;
-    void getStudent(id).then(value => { if (active) { setStudent(value); setError(""); } })
+    void getStudent(id).then(value => { if (active) { setStudent(value); setError(""); setAssignedRoute(takeAssignmentNotice(id)); } })
       .catch((reason: unknown) => { if (active) { setStudent(null); setError(reason instanceof Error ? reason.message : "No fue posible consultar al estudiante."); } });
     return () => { active = false; };
   }, [id, attempt]);
 
   return <section className={`panel ${styles.profile}`} aria-label="Ficha del estudiante">
+      {assignedRoute && <div className={styles.successToast} role="status" aria-atomic="true">
+        <span>Ruta {assignedRoute} asignada</span>
+        <button type="button" aria-label="Cerrar aviso" onClick={() => setAssignedRoute("")}>×</button>
+      </div>}
       {!student && !error && <p role="status">Cargando ficha…</p>}
       {error && <div role="alert" className={styles.error}>
         <p>{error}</p>

@@ -40,6 +40,8 @@
 .resultCard h2, .resultCard p, .replacementCard h2, .replacementCard p { margin: 0; }
 .resultCard { justify-items: start; }
 .resultCard ul { margin: 0; padding-left: 1.25rem; line-height: 1.7; }
+.resultCard a { color: #17672c; font-weight: 700; text-underline-offset: .15em; }
+.resultCard a:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; border-radius: .1rem; }
 .replacementCard { border-color: #e7d29c; background: #fffcf3; }
 @media (max-width: 600px) {
   .reviewFooter { flex-direction: column-reverse; }
@@ -53,7 +55,14 @@
 .studentRoute > h3 { font-size: 1.05rem; }
 .units { display: grid; gap: .75rem; }
 .unit, .readOnlyUnit { min-width: 0; padding: 1rem; border: 1px solid #dce6dd; border-radius: .65rem; background: #fbfcfb; }
-.unit h3 { font-size: 1rem; }
+.unit h3, .readOnlyUnit h3 { font-size: 1rem; }
+.unitHeader { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem 1rem; }
+.unitIdentity { display: flex; flex: 1 1 12rem; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; min-width: 0; min-height: 2.75rem; }
+.unitIdentity h3 { min-width: 0; overflow-wrap: anywhere; }
+.unitStatus { display: inline-flex; align-items: center; padding: .2rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 700; line-height: 1.3; }
+.unitLinked { background: #e7f5e9; color: #17632a; }
+.unitPending { background: #f1f3f1; color: #495a4e; }
+.unitHeader button { flex: 0 1 auto; margin-left: auto; }
 .unit p { color: #405148; line-height: 1.5; }
 .unit p.error { color: #9a1b1b; }
 .unit button, .studentRoute > div[role="alert"] button { width: fit-content; max-width: 100%; min-height: 2.75rem; padding: .55rem .9rem; border: 1px solid #a8bdae; border-radius: .45rem; background: #fff; color: #184c25; font-weight: 700; cursor: pointer; }
@@ -63,3 +72,16 @@
 .unit fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .unit legend { margin-bottom: .5rem; font-weight: 700; }
 .unit label { line-height: 1.5; }
+.manualDialog { position: fixed; width: min(44rem, calc(100vw - 2rem)); max-width: none; max-height: 90dvh; margin: auto; padding: clamp(1rem, 3vw, 1.75rem); border: 1px solid #dce6dd; border-radius: .85rem; background: #fff; color: #1b2920; box-shadow: 0 24px 70px rgba(20, 40, 24, .24); overflow-y: auto; }
+.manualDialog::backdrop { background: rgba(17, 31, 21, .58); }
+.confirmDialog { width: min(27rem, calc(100vw - 2rem)); }
+.confirmDialog .actions { justify-content: center; }
+.dialogContent { display: grid; gap: 1rem; }
+.dialogContent h3, .dialogContent p { margin: 0; }
+.dialogContent fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.dialogContent legend { margin-bottom: .5rem; font-weight: 700; }
+.manualDialog .activitySelect { display: grid; gap: .5rem; min-width: 0; }
+.manualDialog .activitySelect label { font-weight: 700; }
+.manualDialog .activitySelect select { width: 100%; min-width: 0; min-height: 2.75rem; padding: .55rem 2.5rem .55rem .75rem; border: 1px solid #a8bdae; border-radius: .45rem; appearance: none; background-color: #fff; background-image: linear-gradient(45deg, transparent 50%, #405148 50%), linear-gradient(135deg, #405148 50%, transparent 50%); background-position: right 1.1rem center, right .8rem center; background-size: .3rem .3rem; background-repeat: no-repeat; color: #1b2920; color-scheme: light; font: inherit; cursor: pointer; }
+.manualDialog .activitySelect select:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
+.manualDialog .activitySelect select:disabled { background-color: #eef2ef; color: #59685e; cursor: not-allowed; }

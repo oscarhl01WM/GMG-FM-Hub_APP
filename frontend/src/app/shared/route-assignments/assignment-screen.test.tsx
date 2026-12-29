@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AssignmentScreen } from "./assignment-screen";
 import * as api from "./route-assignments-client";
 import { getRoutes } from "../routes/routes-client";
 import { getStudent } from "@/shared/utils/students-api/students-api";
+import { useRouter } from "next/navigation";
 
 jest.mock("./route-assignments-client", () => ({
   ...jest.requireActual("./route-assignments-client"),
@@ -11,14 +12,16 @@ jest.mock("./route-assignments-client", () => ({
 }));
 jest.mock("../routes/routes-client", () => ({ getRoutes: jest.fn() }));
 jest.mock("@/shared/utils/students-api/students-api", () => ({ getStudent: jest.fn() }));
+jest.mock("next/navigation", () => ({ useRouter: jest.fn() }));
 const client = jest.mocked(api);
 const routes = jest.mocked(getRoutes);
 
 beforeEach(() => {
   jest.resetAllMocks();
   sessionStorage.clear();
-  jest.mocked(getStudent).mockResolvedValue({ id: "student", name: "Ana", email: null, phone: null,
-    identification: null, specialty: null, coordination: null });
+  jest.mocked(useRouter).mockReturnValue({ replace: jest.fn() } as unknown as ReturnType<typeof useRouter>);
+  jest.mocked(getStudent).mockImplementation(async (id) => ({ id, name: id === "student" ? "Ana" : "Luis", email: null, phone: null,
+    identification: null, specialty: null, coordination: null }));
   client.createRouteSelection.mockResolvedValue({ selectionId: "selection", revision: "revision", selectedStudentIds: [] });
   client.getSelectionCandidates.mockResolvedValue({ items: [{ studentId: "student", name: "Ana", email: null,
     specialty: "Contabilidad", coordination: "Norte" }], page: 1, total: 1, totalPages: 1, specialties: ["Contabilidad"], coordinations: [{ value: "owner-norte", name: "Norte" }] });
@@ -40,7 +43,7 @@ it("recupera una confirmación interrumpida con la misma clave y decisión", asy
   fireEvent.click(await screen.findByRole("button", { name: "Recuperar confirmación anterior" }));
   await waitFor(() => expect(client.confirmAssignmentReview).toHaveBeenCalledWith("preview", "stable-key", false));
   expect(await screen.findByRole("heading", { name: "Resultado recuperado" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Negocio 1" })).toHaveAttribute("href", "/shared/students/student");
+  await waitFor(() => expect(screen.getByRole("link", { name: "Ana" })).toHaveAttribute("href", "/shared/students/student"));
 });
 
 it("no ofrece recuperar una confirmación cuando no existe ninguna en la sesión", async () => {
@@ -78,7 +81,24 @@ it("revisa únicamente el estudiante de la ficha sin mostrar ni consultar el sel
   expect(client.createAssignmentReview).toHaveBeenCalledWith(expect.objectContaining({ selectedStudentIds: ["student"] }), "version", []);
   fireEvent.click(screen.getByRole("button", { name: "Confirmar asignación" }));
   await waitFor(() => expect(client.confirmAssignmentReview).toHaveBeenCalledWith("preview", expect.any(String), false));
-  expect(await screen.findByText(/Ana · Ruta asignada/)).toBeInTheDocument();
+  await waitFor(() => expect(useRouter().replace).toHaveBeenCalledWith("/shared/students/student"));
+  expect(sessionStorage.getItem("rut03:student-route-notice:student")).toBe("Ruta");
+});
+
+it("conserva el resultado individual sin redirigir cuando la asignación fue omitida", async () => {
+  client.createRouteSelection.mockResolvedValue({ selectionId: "selection", revision: "revision", selectedStudentIds: ["student"] });
+  client.createAssignmentReview.mockResolvedValueOnce({ previewId: "preview", routeName: "Ruta", versionNumber: 1, omissions: [],
+    businesses: [{ studentId: "student", studentName: "Ana", canAssign: true, currentRouteVersionId: null, currentRouteName: null,
+      currentVersionNumber: null, activities: [], requirements: [], excludedActivities: [] }] });
+  client.getAssignmentOperation.mockResolvedValue({ operationId: "operation", status: "completed",
+    items: [{ studentId: "student", status: "skipped", code: "permission_denied", message: null }] });
+  render(<AssignmentScreen initialStudentId="student" />);
+  fireEvent.click(await screen.findByRole("radio", { name: /Ruta.*Versión 1/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Revisar asignación" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Confirmar asignación" }));
+  expect(await screen.findByRole("region", { name: "Resultados de la asignación" })).toHaveTextContent("Ana · Sin permiso de edición");
+  expect(useRouter().replace).not.toHaveBeenCalled();
+  expect(sessionStorage.getItem("rut03:student-route-notice:student")).toBeNull();
 });
 
 it("rechaza una selección individual que contenga otros negocios", async () => {
@@ -95,6 +115,17 @@ it("no recupera una operación masiva desde la ficha individual", async () => {
   render(<AssignmentScreen initialStudentId="student" />);
   await screen.findByText("Ana");
   expect(screen.queryByRole("button", { name: "Recuperar confirmación anterior" })).not.toBeInTheDocument();
+});
+
+it("redirige al recuperar una asignación individual aplicada", async () => {
+  sessionStorage.setItem("rut03:pending-confirmation:student:student", JSON.stringify({ previewId: "preview", value: "key",
+    replace: false, operationId: "operation", routeName: "Ruta" }));
+  client.createRouteSelection.mockResolvedValue({ selectionId: "selection", revision: "revision", selectedStudentIds: ["student"] });
+  render(<AssignmentScreen initialStudentId="student" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Recuperar confirmación anterior" }));
+  await waitFor(() => expect(useRouter().replace).toHaveBeenCalledWith("/shared/students/student"));
+  expect(sessionStorage.getItem("rut03:student-route-notice:student")).toBe("Ruta");
+  expect(sessionStorage.getItem("rut03:pending-confirmation:student:student")).toBeNull();
 });
 
 it("impide confirmar si la revisión individual devuelve otro negocio", async () => {
@@ -154,7 +185,72 @@ it("selecciona, revisa y pide decisión explícita antes de reemplazar", async (
   expect(client.confirmAssignmentReview).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Continuar sin reemplazar" }));
   await waitFor(() => expect(client.confirmAssignmentReview).toHaveBeenCalledWith("preview", expect.any(String), false));
-  expect(await screen.findByText(/Ana · Ruta asignada/)).toBeInTheDocument();
+  const results = await screen.findByRole("region", { name: "Resultados de la asignación" });
+  expect(within(results).getByRole("link", { name: "Ana" })).toHaveAttribute("href", "/shared/students/student");
+  expect(results).toHaveTextContent("Ana · Ruta asignada");
+});
+
+it("enlaza los resultados aplicados y omitidos a sus fichas", async () => {
+  client.createRouteSelection.mockResolvedValue({ selectionId: "selection", revision: "revision", selectedStudentIds: ["student", "other&x"] });
+  client.createAssignmentReview.mockResolvedValue({ previewId: "preview", routeName: "Ruta", versionNumber: 1,
+    businesses: [{ studentId: "student", studentName: "Ana", canAssign: true, currentRouteVersionId: null,
+      currentRouteName: null, currentVersionNumber: null, activities: [], requirements: [], excludedActivities: [] }],
+    omissions: [{ studentId: "other&x", studentName: "Luis", code: "permission_denied" }] });
+  client.getAssignmentOperation.mockResolvedValue({ operationId: "operation", status: "completed", items: [
+    { studentId: "student", status: "applied", code: "applied", message: null },
+    { studentId: "other&x", status: "skipped", code: "permission_denied", message: null },
+  ] });
+  render(<AssignmentScreen />);
+  fireEvent.click(await screen.findByRole("radio", { name: /Ruta.*Versión 1/ }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Revisar selección" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Revisar selección" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Confirmar asignación" }));
+  const results = await screen.findByRole("region", { name: "Resultados de la asignación" });
+  expect(within(results).getByRole("link", { name: "Ana" })).toHaveAttribute("href", "/shared/students/student");
+  expect(within(results).getByRole("link", { name: "Luis" })).toHaveAttribute("href", "/shared/students/other%26x");
+  expect(results).toHaveTextContent("Ana · Ruta asignada");
+  expect(results).toHaveTextContent("Luis · Sin permiso de edición");
+});
+
+it("conserva los nombres al cambiar de filtro y quita selecciones fuera de la página", async () => {
+  client.updateRouteSelection.mockResolvedValueOnce({ selectionId: "selection", revision: "r2", selectedStudentIds: ["student", "other"] })
+    .mockResolvedValueOnce({ selectionId: "selection", revision: "r3", selectedStudentIds: ["other"] })
+    .mockResolvedValueOnce({ selectionId: "selection", revision: "r4", selectedStudentIds: [] });
+  client.getSelectionCandidates.mockResolvedValueOnce({ items: [{ studentId: "student", name: "Ana", email: null,
+    specialty: null, coordination: "Norte" }], page: 1, total: 1, totalPages: 1, specialties: [], coordinations: [] })
+    .mockResolvedValueOnce({ items: [{ studentId: "other", name: "Luis", email: null,
+      specialty: null, coordination: "Sur" }], page: 1, total: 1, totalPages: 1, specialties: [], coordinations: [] });
+  render(<AssignmentScreen />);
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Seleccionar Ana" }));
+  const summary = await screen.findByRole("region", { name: "Estudiantes seleccionados" });
+  expect(await within(summary).findByText("Luis")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Buscar negocio"), { target: { value: "Luis" } });
+  fireEvent.click(screen.getByRole("button", { name: "Aplicar filtros" }));
+  await screen.findByRole("checkbox", { name: "Seleccionar Luis" });
+  expect(summary).toHaveTextContent("2 estudiantes seleccionados · 1 fuera de la página visible");
+  expect(within(summary).getByText("Ana")).toBeInTheDocument();
+  fireEvent.click(within(summary).getByRole("button", { name: "Quitar Ana de la selección" }));
+  await waitFor(() => expect(client.updateRouteSelection).toHaveBeenNthCalledWith(2,
+    expect.objectContaining({ revision: "r2" }), { kind: "deselect", studentIds: ["student"] }));
+  await waitFor(() => expect(summary).toHaveTextContent("1 estudiante seleccionado"));
+  fireEvent.click(within(summary).getByRole("button", { name: "Limpiar selección" }));
+  await waitFor(() => expect(client.updateRouteSelection).toHaveBeenNthCalledWith(3,
+    expect.objectContaining({ revision: "r3" }), { kind: "deselect", studentIds: ["other"] }));
+  await waitFor(() => expect(summary).toHaveTextContent("Ningún estudiante seleccionado."));
+});
+
+it("permite reintentar el nombre de una selección fuera de la página", async () => {
+  client.createRouteSelection.mockResolvedValue({ selectionId: "selection", revision: "revision", selectedStudentIds: ["student", "other"] });
+  jest.mocked(getStudent).mockRejectedValueOnce(new Error("fuente no disponible"))
+    .mockResolvedValueOnce({ id: "other", name: "Luis", email: null, phone: null, identification: null, specialty: null, coordination: null });
+  render(<AssignmentScreen />);
+  fireEvent.click(await screen.findByRole("radio", { name: /Ruta.*Versión 1/ }));
+  expect(await screen.findByText(/No se pudieron consultar algunos nombres/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Revisar selección" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Reintentar nombres" }));
+  const summary = screen.getByRole("region", { name: "Estudiantes seleccionados" });
+  expect(await within(summary).findByText("Luis")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Revisar selección" })).toBeEnabled();
 });
 
 it("dirige el foco a la revisión y al aviso de reemplazo y lo devuelve al cancelar", async () => {
@@ -242,5 +338,5 @@ it("muestra el motivo de una denegación individual durable sin datos internos",
   await screen.findByText("Excel");
   fireEvent.click(screen.getByRole("button", { name: "Confirmar asignación" }));
   fireEvent.click(screen.getByRole("button", { name: "Continuar sin reemplazar" }));
-  expect(await screen.findByText(/Ana · Sin permiso de edición/)).toBeInTheDocument();
+  expect(await screen.findByRole("region", { name: "Resultados de la asignación" })).toHaveTextContent("Ana · Sin permiso de edición");
 });
