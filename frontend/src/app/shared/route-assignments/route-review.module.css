@@ -69,6 +69,8 @@
 .unit button:hover:not(:disabled), .studentRoute > div[role="alert"] button:hover { background: #eaf7eb; }
 .unit button:focus-visible, .studentRoute > div[role="alert"] button:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
 .unit button:disabled { color: #59685e; background: #eef2ef; cursor: not-allowed; }
+.unit button.primaryButton:not(:disabled) { border-color: #167b26; background: #167b26; color: #fff; }
+.unit button.primaryButton:hover:not(:disabled) { border-color: #116620; background: #116620; }
 .unit fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .unit legend { margin-bottom: .5rem; font-weight: 700; }
 .unit label { line-height: 1.5; }

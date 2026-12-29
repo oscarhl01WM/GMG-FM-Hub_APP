@@ -199,7 +199,7 @@ export function ManualRouteLink({ unitName, linkedActivityName, isReserved, expe
         {blocked && <button type="button" disabled={busy} onClick={() => void reload()}>Volver a consultar</button>}
         <div className={styles.actions}>
           <button type="button" disabled={busy} onClick={() => dialog.current?.close()}>Cancelar</button>
-          <button type="button" disabled={busy || blocked || done || !selected} onClick={() => void link()}>Guardar vínculo</button>
+          <button type="button" className={styles.primaryButton} disabled={busy || blocked || done || !selected} onClick={() => void link()}>Guardar vínculo</button>
         </div>
         </div>
         </dialog>
