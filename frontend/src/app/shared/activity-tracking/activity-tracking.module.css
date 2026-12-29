@@ -1,0 +1,34 @@
+:global(.main-content):has(.directory) { width: 100%; padding-inline: clamp(.5rem, 1vw, 1.25rem); }
+.directory { padding: clamp(.75rem, 1.5vw, 1.25rem); }
+.toolbar { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1rem; }
+.toolbar .description { display: flex; align-items: center; min-height: 2.75rem; margin: 0; }
+.controls { display: flex; align-items: end; flex-wrap: wrap; gap: 1rem; }
+.field { display: grid; gap: .4rem; font-weight: 700; }
+.field select, .columnFilter { min-height: 2.75rem; border: 1px solid #87938a; border-radius: .4rem; padding: .55rem; background: white; color: #1b2920; font: inherit; }
+.retiredFilter { display: inline-flex; align-items: center; gap: .6rem; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid #d9e4da; border-radius: .5rem; background: #f7faf7; cursor: pointer; }
+.retiredFilter:has(.checkbox:checked) { border-color: #91c69a; background: #eaf6eb; }
+.checkbox { flex: 0 0 auto; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: #167b26; cursor: pointer; }
+.checkbox:focus-visible { outline: 2px solid #167b26; outline-offset: 3px; }
+.checkbox:disabled { cursor: not-allowed; opacity: .5; }
+.checkboxTarget { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: .4rem; cursor: pointer; }
+.checkboxTarget:hover { background: #eef6ef; }
+.checkboxTarget:has(.checkbox:disabled) { cursor: not-allowed; }
+.tableScroll { max-height: min(65vh, 46rem); overflow: auto; }
+.table { min-width: 76rem; }
+.table th { position: sticky; top: 0; z-index: 1; vertical-align: top; min-width: 8.5rem; background: #fff; box-shadow: inset 0 -1px #d9e4da; }
+.table tbody tr:nth-child(even) { background: #f3f8f3; }
+.table td { padding: .55rem .75rem; vertical-align: top; line-height: 1.4; }
+.table .selectionCell { width: 2.75rem; min-width: 2.75rem; text-align: center; padding: .4rem .125rem; }
+.table th.selectionCell { vertical-align: bottom; padding-bottom: .75rem; }
+.columnFilter { display: block; width: 100%; margin-top: .4rem; font-weight: 400; }
+.visuallyHidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.fieldValues { display: grid; gap: .15rem; overflow-wrap: anywhere; }
+.activityName { display: block; font-weight: 700; overflow-wrap: anywhere; }
+.activityType { display: block; margin-top: .15rem; color: #526158; font-size: .875rem; overflow-wrap: anywhere; }
+.retired { display: block; color: #655315; font-size: .8rem; font-weight: 700; }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .8rem; margin-top: 1.2rem; }
+.pagination button:disabled { opacity: .5; cursor: not-allowed; }
+.empty { padding: 1.25rem 0; }
+.warning { margin-bottom: 1rem; padding: .75rem 1rem; border-left: .25rem solid #8b5a00; background: #fff8e8; color: #503500; }
+.warning p { margin: .25rem 0; }
+@media (max-width: 640px) { .toolbar { align-items: stretch; flex-direction: column; } .controls { align-items: stretch; flex-direction: column; } }
