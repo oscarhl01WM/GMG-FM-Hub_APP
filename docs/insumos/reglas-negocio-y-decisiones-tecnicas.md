@@ -23,7 +23,7 @@ Esta versión consolida las reglas y decisiones identificadas en los insumos del
 
 **SEG-02. Resultado y aprobación.** La actividad utiliza un solo criterio: nota mínima, asistencia, aprobado/reprobado o módulos. Se completa únicamente cuando el criterio está aprobado y todos los campos del snapshot marcados como requeridos para captura tienen valor; esa misma marca también condiciona el envío futuro. Es posible guardar avance parcial local sin esos campos. La nota usa escala 0–100 con hasta dos decimales; para módulos cada uno conserva su criterio, todos deben aprobarse y uno reprobado determina fallo. Las correcciones conservan revisiones históricas. El historial de calificaciones se consulta por Super admin o Coordinación de cartera propia o cobertura vigente; edición transversal por sí sola no lo habilita. P-07 mantiene pendientes validaciones específicas y SEG-04 el envío real.
 
-**SEG-03. Datos faltantes.** Un resultado del criterio ausente queda pendiente de evaluación. Una propiedad marcada como requerida cuya captura falte se informa por separado y no impide la aprobación o completitud derivadas del criterio. [Decisión posterior: TIP-02].
+**SEG-03. Datos faltantes.** Un resultado del criterio ausente queda pendiente de evaluación. La falta de una propiedad requerida se informa por separado y no cambia el estado de evaluación del criterio; sin embargo, la actividad permanece incompleta hasta que todos los campos requeridos tengan valor. La actividad se completa únicamente cuando el criterio está aprobado y los campos requeridos están presentes. [Decisión posterior de SEG-01/SEG-02; sustituye la regla anterior de completitud exclusiva por criterio].
 
 **SEG-04. Estado de seguimiento.** El porcentaje de fallos se calcula entre las actividades con resultado registrado. Las actividades sin datos requeridos no entran en el numerador ni en el denominador. Si ninguna actividad tiene resultado, se muestra “Sin resultados”. El código del prototipo difiere cuando hay un criterio fallido y otro faltante; ver PRO-16 y no adoptar ese comportamiento sin resolución. Los rangos son:
 
@@ -86,7 +86,7 @@ Esta versión consolida las reglas y decisiones identificadas en los insumos del
 
 **TIP-07. Compañía en el tipo.** Se sustituye el campo dedicado por una propiedad especial de plantilla, local o vinculada. [Decisión posterior: TIP-02 y ACT-05].
 
-**TIP-08. Propiedad requerida para captura.** Una propiedad local o vinculada puede marcarse requerida para captura. Si falta, se muestra por separado; la aprobación y la completitud dependen exclusivamente del criterio de la actividad. La captura y evaluación se implementarán en funcionalidades posteriores. [Decisión posterior: TIP-02 y SEG-03].
+**TIP-08. Propiedad requerida para captura.** Una propiedad local o vinculada puede marcarse requerida para captura. Si falta, se muestra por separado y no cambia la aprobación del criterio; sí impide marcar completa la actividad hasta que tenga valor. La misma marca condiciona la completitud y el envío futuro. La captura y evaluación se implementan en SEG-01/SEG-02. [Decisión posterior de SEG-01/SEG-02; sustituye la regla anterior de completitud exclusiva por criterio].
 
 **TIP-09. Espacios reservados en rutas.** El tipo tiene un indicador inicialmente falso para permitir el uso futuro de espacios reservados del tipo en rutas. No modifica la sincronización ni las reglas de asignación existentes; el uso del indicador se define en una funcionalidad futura.
 
