@@ -7,24 +7,15 @@ const activity = { id: "a1", name: "Curso", typeId: "t1", typeName: "Tipo", isPl
 function openActivities() { fireEvent.click(screen.getByLabelText(/^Seleccionar actividad/)); }
 function selectActivity(name: string) { fireEvent.click(screen.getByRole("button", { name: `Seleccionar ${name}` })); }
 
-it("permite repetir una actividad cuyo tipo está marcado", () => {
-  render(<RouteCreateForm activities={[activity]} types={types} onSave={jest.fn()} onCancel={jest.fn()} />);
-  openActivities();
-  selectActivity("Curso — Tipo");
-  fireEvent.click(screen.getByRole("button", { name: "Agregar actividad" }));
-  fireEvent.click(screen.getByRole("button", { name: "Agregar actividad" }));
-  expect(screen.getAllByRole("button", { name: "Quitar Curso" })).toHaveLength(2);
-});
-
-it("impide repetir una actividad cuyo tipo no está marcado", () => {
-  render(<RouteCreateForm activities={[{ ...activity, isPlaceholder: false }]} types={types} onSave={jest.fn()} onCancel={jest.fn()} />);
+it.each([true, false])("impide repetir una actividad con espacios reservados %s", (isPlaceholder) => {
+  render(<RouteCreateForm activities={[{ ...activity, isPlaceholder }]} types={types} onSave={jest.fn()} onCancel={jest.fn()} />);
   openActivities();
   selectActivity("Curso — Tipo");
   fireEvent.click(screen.getByRole("button", { name: "Agregar actividad" }));
   expect(screen.getByRole("button", { name: "Agregar actividad" })).toBeDisabled();
+  expect(screen.getAllByRole("button", { name: "Quitar Curso" })).toHaveLength(1);
   expect(screen.getByText("Ya agregada", { selector: "p" })).toBeInTheDocument();
 });
-
 
 it("permite requisitos repetidos y conserva la entrada si el servidor rechaza el guardado", async () => {
   const save = jest.fn().mockRejectedValue(new Error("La configuración cambió"));

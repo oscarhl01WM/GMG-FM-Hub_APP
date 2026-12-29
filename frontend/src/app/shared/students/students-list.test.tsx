@@ -43,6 +43,7 @@ it("muestra nombre completo, filtros por columna y estado activo inicial", async
   expect(screen.getByLabelText("Filtrar por especialidad")).toBeInTheDocument();
   expect(getStudents).toHaveBeenCalledWith("Activo", 1, noTextFilters, undefined);
   expect(screen.queryByRole("button", { name: /editar/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /asignar rutas|asignar estudiantes/i })).not.toBeInTheDocument();
 });
 
 it("mantiene el estado separado y la coordinación seleccionada al cambiar de página", async () => {

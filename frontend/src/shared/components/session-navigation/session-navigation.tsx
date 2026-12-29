@@ -52,6 +52,7 @@ export function SessionNavigation() {
 
   const usersActive = pathname === "/admin/users" || pathname.startsWith("/admin/users/");
   const studentsActive = pathname === "/shared/students" || pathname.startsWith("/shared/students/");
+  const assignmentsActive = pathname === "/shared/assign-students" || pathname.startsWith("/shared/assign-students/");
   const routesActive = pathname === "/shared/routes" || pathname.startsWith("/shared/routes/");
   const activitiesActive = pathname === "/shared/activities" || pathname.startsWith("/shared/activities/");
   const activityTypesActive = pathname === "/admin/activity-types" || pathname.startsWith("/admin/activity-types/");
@@ -63,6 +64,8 @@ export function SessionNavigation() {
       <Link className="nav-link" href="/" aria-current={pathname === "/" ? "page" : undefined}>Inicio</Link>
       {session && !session.mustChangePassword && (session.role === "SuperAdmin" || session.role === "Coordination") &&
         <Link className="nav-link" href="/shared/students" aria-current={studentsActive ? "page" : undefined}>Estudiantes</Link>}
+      {session && !session.mustChangePassword && (session.role === "SuperAdmin" || session.role === "Coordination") &&
+        <Link className="nav-link" href="/shared/assign-students" aria-current={assignmentsActive ? "page" : undefined}>Asignar estudiantes</Link>}
       {session && !session.mustChangePassword && session.role === "Coordination" &&
         <Link className="nav-link" href="/coverage" aria-current={coverageActive ? "page" : undefined}>Cobertura temporal</Link>}
       {session && !session.mustChangePassword && session.role === "SuperAdmin" &&

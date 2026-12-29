@@ -18,7 +18,7 @@ const messages: Record<string, string> = {
   invalid_input: "Revisa el nombre y agrega al menos una actividad o requisito.",
   duplicate_name: "El nombre ya pertenece a otra ruta.",
   stale_version: "La versión cambió. Recarga la información antes de continuar.",
-  repetition_not_allowed: "El tipo de actividad no permite repeticiones. Ajusta la ruta antes de guardar.",
+  repetition_not_allowed: "No se permiten actividades repetidas. Ajusta la ruta antes de guardar.",
   requirement_not_allowed: "El tipo de actividad ya no permite nuevos espacios reservados. Ajusta los requisitos antes de guardar.",
   selection_unavailable: "Una actividad ya no está disponible. Actualiza la selección.",
   empty_after_omissions: "Agrega al menos una actividad o requisito antes de guardar.",

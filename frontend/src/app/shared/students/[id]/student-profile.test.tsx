@@ -21,6 +21,7 @@ it("presenta la ficha de solo lectura y sus campos de contacto", async () => {
   expect(screen.getByText("persona@example.test")).toBeInTheDocument();
   expect(screen.getByText("Teléfono")).toBeInTheDocument();
   expect(screen.getByText("8000")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Asignar ruta" })).toHaveAttribute("href", "/shared/students/student-1/assign-route");
   expect(screen.queryByRole("button", { name: /editar/i })).not.toBeInTheDocument();
   expect(screen.queryByText(/Datos de HubSpot · solo lectura/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/Consulta de contacto en HubSpot · solo lectura/i)).not.toBeInTheDocument();

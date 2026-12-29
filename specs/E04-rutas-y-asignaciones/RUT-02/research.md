@@ -4,7 +4,7 @@
 
 ## Acceso a catálogos
 
-**Decisión**: crear proyecciones de selección locales y específicas para rutas, autorizadas para Coordinación y SuperAdmin, con identificador, nombre, tipo y la capacidad `isPlaceholder` necesaria para repetir; filtrar actividades no disponibles y revalidar al guardar. Los detalles históricos de una versión conservan la referencia a una actividad ahora oculta.
+**Decisión**: crear proyecciones de selección locales y específicas para rutas, autorizadas para Coordinación y SuperAdmin, con identificador, nombre, tipo y `isPlaceholder` para habilitar requisitos por tipo; la marca no permite duplicar actividades concretas; filtrar actividades no disponibles y revalidar al guardar. Los detalles históricos de una versión conservan la referencia a una actividad ahora oculta.
 
 **Fundamento**: los controladores existentes `ActivitiesController` y `ActivityTypesController` exigen SuperAdmin a nivel de clase. Reutilizar sus GET desde Coordinación devolvería 403 y relajar ese atributo expondría operaciones administrativas y metadatos no necesarios.
 
@@ -42,13 +42,13 @@ La implementación actual `ActivityCatalogRepository.ApplyAsync` toma `UPDLOCK, 
 
 ## Repetición y avance
 
-**Decisión de producto**: se reincorpora P-RUT02-05 a RUT-02. Solo pueden agregarse varias apariciones de una actividad concreta si el tipo tiene activado «Permitir espacios reservados en rutas». Al desmarcarlo se conservan las apariciones guardadas y no se permiten nuevas mientras esté desmarcado. Cada aparición tiene identidad propia. Sus asignaciones y resultados independientes y potencialmente simultáneos son responsabilidad de RUT-03/RUT-06.
+**Decisión posterior de producto**: la misma actividad concreta no puede repetirse en una versión ni tener dos asignaciones activas en un negocio, con independencia de `IsPlaceholder`. Versiones guardadas con duplicados se conservan y no se asignan; se corrigen manualmente en una copia. Requisitos de un mismo tipo sí pueden repetirse como unidades distintas.
 
-**Fundamento**: TIP-02 ya implementa `ActivityType.IsPlaceholder`, editable por SuperAdmin, con persistencia SQL y valor inicial `false`; el responsable confirmó expresamente su aplicación a esta regla. La existencia de la migración no demuestra que esté aplicada en ninguna base. El DTO administrativo de detalle expone el dato, pero no se autoriza ese controlador a Coordinación: RUT-02 proyectará únicamente la capacidad necesaria en sus propios selectores.
+**Fundamento**: TIP-02 implementa `ActivityType.IsPlaceholder` para habilitar espacios reservados. La marca no controla duplicados concretos. Los selectores de rutas siguen proyectando el dato mínimo necesario sin abrir el controlador administrativo a Coordinación.
 
-**Diseño propuesto**: el servidor valida las repeticiones al confirmar creación y copia, con el valor vigente del tipo bajo una exclusión transaccional compatible con el guardado de tipo y la sincronización de catálogo. Si se desmarca primero, se rechaza la repetición nueva; si la ruta confirma primero, se conservan sus apariciones y luego puede desmarcarse. Para copiar una fuente con duplicados de tipo desmarcado, presentar la propuesta sin eliminar elementos y exigir que se ajuste antes de guardar; la fuente no cambia. Los requisitos por tipo son independientes y pueden repetirse. No imponer unicidad de versión y actividad. Acordar orden de bloqueos y comprobar ambos órdenes, rollback e integridad en SQL autorizado; las pruebas con dobles no prueban exclusión.
+**Diseño propuesto**: servidor e interfaz rechazan duplicados concretos por identidad tanto en creación como copia, sin importar la marca. La vista previa informa todos los duplicados de la fuente y permite retirarlos manualmente; no modifica ni deduplica la fuente. La marca sí se revalida transaccionalmente para requisitos nuevos y heredados. No imponer una restricción física que invalide versiones ya guardadas; validar concurrencia y rollback autorizados.
 
-**Alternativas**: permitir todos los duplicados contradice la decisión confirmada; borrar repeticiones al desmarcar destruye contenido guardado; leer la marca solo en el cliente o antes de la transacción permite una carrera; bloquear el cambio de tipo no corresponde a la decisión de conservar lo existente. PRO-15 y PRO-13 permanecen fuera del alcance del avance.
+**Alternativas**: permitir duplicados de concretas o borrarlos silenciosamente contradice la decisión posterior; prohibir requisitos repetidos o dejar de copiar los heredados contradice la regla de espacios reservados. El código local aplica la regla posterior y pasó unitarias; falta su validación SQL; conservar el registro histórico de validaciones sin presentarlo como prueba de esta regla.
 
 ## Esquema y validación
 
