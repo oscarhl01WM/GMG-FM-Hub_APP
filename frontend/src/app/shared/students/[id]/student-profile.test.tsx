@@ -76,3 +76,4 @@ it("muestra errores y permite reintentar", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
   expect(await screen.findByText("Nombre recuperado")).toBeInTheDocument();
 });
+

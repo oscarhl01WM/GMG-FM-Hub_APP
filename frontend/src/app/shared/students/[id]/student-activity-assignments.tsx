@@ -5,7 +5,7 @@ import { apiRequest } from "@/shared/utils/api-client/api-client";
 import { getStudentRoute, type StudentRoute } from "../../route-assignments/route-assignments-client";
 import { ManualRouteLinkConnected } from "../../route-assignments/manual-route-link-connected";
 import { retireActivity } from "./activity-retirement-client";
-import { ActivityRetirement } from "./activity-retirement";
+import { ActivityRetirementWithResult } from "./activity-retirement-with-result";
 import styles from "./student-activity-assignments.module.css";
 
 type Assignment = {
@@ -51,8 +51,8 @@ async function getAssignments(studentId: string): Promise<AssignmentData> {
 }
 
 /** Consolida la ruta y las asignaciones por identidad sin cambiar el cálculo de avance. */
-export function StudentActivityAssignments({ studentId, studentName, businessDataOutdated }: {
-  studentId: string; studentName: string; businessDataOutdated?: boolean;
+export function StudentActivityAssignments({ studentId, studentName, businessDataOutdated, onAssignmentsChanged }: {
+  studentId: string; studentName: string; businessDataOutdated?: boolean; onAssignmentsChanged?: () => void;
 }) {
   const [result, setResult] = useState<LoadResult | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -61,7 +61,7 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
   const activitiesTab = useRef<HTMLButtonElement>(null);
   const historyTab = useRef<HTMLButtonElement>(null);
   const id = useId();
-  const reload = useCallback(() => setAttempt(value => value + 1), []);
+  const reload = useCallback(() => { setAttempt(value => value + 1); onAssignmentsChanged?.(); }, [onAssignmentsChanged]);
   const current = result?.studentId === studentId ? result : null;
 
   useEffect(() => {
@@ -120,11 +120,11 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
   ].sort((a, b) => (Date.parse(b.date ?? "") || 0) - (Date.parse(a.date ?? "") || 0));
 
   function retirement(item: Assignment, unitName?: string | null, unitWillRemainPending = true) {
-    return <ActivityRetirement key={`${actorId}:${item.assignmentId}`} actorId={actorId} assignmentId={item.assignmentId}
+    return <ActivityRetirementWithResult key={`${actorId}:${item.assignmentId}`} studentId={studentId} actorId={actorId} assignmentId={item.assignmentId}
       activityName={item.activityName} activityTypeName={item.typeName} assignmentReference={referenceFor(item)}
       businessName={studentName} isActiveAssignment={item.isActive}
       isActiveBusiness={item.canRetire} canRetire={item.canRetire} businessDataOutdated={businessDataOutdated}
-      unitName={unitName} unitWillRemainPending={unitWillRemainPending} result={{ state: "not_implemented" }}
+      unitName={unitName} unitWillRemainPending={unitWillRemainPending}
       onRetire={retireActivity} onRetired={() => { setNotice("Actividad retirada. Su historial se conserva."); reload(); }} />;
   }
 

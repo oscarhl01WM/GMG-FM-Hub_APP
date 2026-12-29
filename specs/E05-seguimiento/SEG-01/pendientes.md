@@ -4,6 +4,8 @@
 
 La persona responsable confirmó que la funcionalidad de calificar actividades aún no está implementada y solicitó que RUT-05 pueda retirar asignaciones sin esperar su entrega. RUT-05 conserva la identidad de la asignación retirada y su historial; la implementación y las pruebas de resultados reales corresponden a SEG-01 y a los flujos que escriban esos resultados. No se autoriza borrar ni modificar resultados existentes como parte del retiro.
 
+**Integración posterior de SEG-01/SEG-02**: el diálogo de retiro consulta el resultado autorizado y distingue ausencia, carga, denegación e indisponibilidad. El seguimiento y RUT-05 usan rutas de API distintas; tras retirar o actualizar una asignación se vuelve a consultar el listado de seguimiento. Las operaciones de resultado y retiro comparten el bloqueo del estudiante antes de bloquear la asignación. En SQL Server sintético aislado se probaron guardado seguido de retiro concurrente y rechazo del guardado después del retiro; el resultado previo y su revisión permanecieron intactos. Los escenarios adicionales que siguen pendientes no quedan aprobados por esas pruebas.
+
 ## Contrato que debe integrar SEG-01
 
 - [ ] Vincular cada resultado a la identidad de su asignación de actividad y al negocio correspondiente; permitir consulta autorizada de resultados activos e históricos, incluidos los asociados a asignaciones retiradas. Definir el contrato y los campos de resultados dentro de SEG-01 sin inferir reglas que aún no estén aprobadas.

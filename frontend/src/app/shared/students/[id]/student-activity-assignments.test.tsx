@@ -2,8 +2,10 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { apiRequest } from "@/shared/utils/api-client/api-client";
 import { getStudentRoute } from "../../route-assignments/route-assignments-client";
 import { StudentActivityAssignments } from "./student-activity-assignments";
+import { getActivityResult } from "./activity-results/activity-results-client";
 
 jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
+jest.mock("./activity-results/activity-results-client", () => ({ ...jest.requireActual("./activity-results/activity-results-client"), getActivityResult: jest.fn() }));
 jest.mock("../../route-assignments/route-assignments-client", () => ({ getStudentRoute: jest.fn(), assignmentSourceMessage: () => null }));
 jest.mock("../../route-assignments/manual-route-link-connected", () => ({
   ManualRouteLinkConnected: ({ unitName }: { unitName: string }) => <button type="button">Vincular {unitName}</button>,
@@ -34,7 +36,8 @@ beforeAll(() => {
     value: function (this: HTMLDialogElement) { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); } });
   Object.defineProperty(globalThis.crypto, "randomUUID", { configurable: true, value: () => "operation-key" });
 });
-beforeEach(() => { jest.mocked(getStudentRoute).mockResolvedValue(route); jest.mocked(apiRequest).mockResolvedValue(response(data)); });
+beforeEach(() => { jest.mocked(getStudentRoute).mockResolvedValue(route); jest.mocked(apiRequest).mockResolvedValue(response(data));
+  jest.mocked(getActivityResult).mockImplementation(() => new Promise(() => {})); });
 afterEach(() => { jest.resetAllMocks(); sessionStorage.clear(); });
 
 it("reúne una sola vez actividades de ruta y adicionales, mantiene espacios y oculta la concreta retirada", async () => {
