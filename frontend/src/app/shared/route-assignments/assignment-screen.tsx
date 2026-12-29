@@ -222,11 +222,7 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
       try { sessionStorage.setItem(recoveryKey, JSON.stringify({ ...key.current, operationId: id })); } catch { /* El resultado también puede consultarse en esta pantalla. */ }
       setOperationId(id);
       try { displayOperation(await getAssignmentOperation(id), review.routeName); }
-      catch {
-        if (review.businesses.length !== 1 || confirmation.code === "applied") throw new Error("result");
-        setOperation({ operationId: id, status: "completed", items: [{ studentId: review.businesses[0].studentId,
-          status: "skipped", code: confirmation.code, message: null }] });
-      }
+      catch { setError("La confirmación se inició, pero no fue posible recuperar sus resultados. Inténtalo de nuevo."); }
     } catch { setError("No fue posible confirmar o recuperar el resultado. Puedes intentar de nuevo."); }
     finally { setBusy(false); }
   }
@@ -315,7 +311,8 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
       </section>)}
       {!operation && <div className={reviewStyles.reviewFooter}>
         <button className={reviewStyles.secondaryButton} type="button" disabled={busy || confirmationStarted} onClick={() => { setReturnFocus(true); setReview(null); setExcluded([]); }}>Volver a selección</button>
-        <button className={reviewStyles.primaryButton} ref={confirmButton} type="button" disabled={busy || reviewBlocked || !review.previewId} onClick={() => replacements.length ? setReplacementChoice(true) : void confirm(false)}>
+        {operationId && <button className={reviewStyles.secondaryButton} type="button" disabled={busy} onClick={() => void recover()}>Recuperar resultados</button>}
+        <button className={reviewStyles.primaryButton} ref={confirmButton} type="button" disabled={busy || reviewBlocked || !review.previewId || !!operationId} onClick={() => replacements.length ? setReplacementChoice(true) : void confirm(false)}>
           Confirmar asignación
         </button>
       </div>}

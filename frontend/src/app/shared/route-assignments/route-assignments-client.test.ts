@@ -1,8 +1,20 @@
 import { apiRequest } from "@/shared/utils/api-client/api-client";
-import { AssignmentClientError, assignmentSourceMessage, createRouteSelection, getStudentRoute } from "./route-assignments-client";
+import { AssignmentClientError, assignmentSourceMessage, confirmAssignmentReview, createRouteSelection, getStudentRoute } from "./route-assignments-client";
 
 jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
 afterEach(() => jest.resetAllMocks());
+
+it("conserva el identificador durable cuando cambia el catálogo", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: false, status: 409,
+    json: async () => ({ code: "catalog_changed", operationId: "operation" }) } as Response);
+  await expect(confirmAssignmentReview("preview", "key", false)).resolves.toEqual({ code: "catalog_changed", operationId: "operation" });
+});
+
+it("no acepta un conflicto de catálogo sin identificador durable", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: false, status: 409,
+    json: async () => ({ code: "catalog_changed" }) } as Response);
+  await expect(confirmAssignmentReview("preview", "key", false)).rejects.toThrow();
+});
 
 it("propaga el código seguro y estado de la fuente de selección", async () => {
   jest.mocked(apiRequest).mockResolvedValue({ ok: false, status: 503,

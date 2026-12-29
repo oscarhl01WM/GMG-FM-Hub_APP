@@ -346,16 +346,53 @@ it("impide confirmar si no pudo quitar una actividad durante la revisión", asyn
   expect(client.confirmAssignmentReview).not.toHaveBeenCalled();
 });
 
-it("muestra el motivo de una denegación individual durable sin datos internos", async () => {
-  client.confirmAssignmentReview.mockResolvedValue({ operationId: "operation", code: "permission_denied" });
-  client.getAssignmentOperation.mockRejectedValue(new Error("denied"));
+it.each(["completed", "processing"])("recupera el resultado real tras fallar su consulta con confirmación %s", async (code) => {
+  client.createRouteSelection.mockResolvedValue({ selectionId: "selection", revision: "revision", selectedStudentIds: ["student", "other&x"] });
+  client.createAssignmentReview.mockResolvedValue({ previewId: "preview", routeName: "Ruta", versionNumber: 1,
+    businesses: [{ studentId: "student", studentName: "Ana", canAssign: true, currentRouteVersionId: null,
+      currentRouteName: null, currentVersionNumber: null, activities: [], requirements: [], excludedActivities: [] }],
+    omissions: [{ studentId: "other&x", studentName: "Luis", code: "permission_denied" }] });
+  client.confirmAssignmentReview.mockResolvedValue({ operationId: "operation", code });
+  client.getAssignmentOperation.mockRejectedValueOnce(new Error("privado")).mockResolvedValueOnce({
+    operationId: "operation", status: "completed", items: [
+      { studentId: "student", status: "applied", code: "applied", message: null },
+      { studentId: "other&x", status: "skipped", code: "permission_denied", message: null },
+    ],
+  });
   render(<AssignmentScreen />);
   fireEvent.click(await screen.findByRole("radio", { name: /Ruta.*Versión 1/ }));
-  fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar Ana" }));
-  await waitFor(() => expect(client.updateRouteSelection).toHaveBeenCalled());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Revisar selección" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Revisar selección" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Confirmar asignación" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("no fue posible recuperar sus resultados");
+  expect(screen.queryByRole("region", { name: "Resultados de la asignación" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Confirmar asignación" })).toBeDisabled();
+  expect(sessionStorage.getItem("rut03:pending-confirmation")).toContain('"operationId":"operation"');
+  fireEvent.click(screen.getByRole("button", { name: "Recuperar resultados" }));
+  const results = await screen.findByRole("region", { name: "Resultados de la asignación" });
+  expect(results).toHaveTextContent("Ana · Ruta asignada");
+  expect(results).toHaveTextContent("Luis · Sin permiso de edición");
+  expect(client.getAssignmentOperation).toHaveBeenCalledTimes(2);
+  expect(client.confirmAssignmentReview).toHaveBeenCalledTimes(1);
+});
+
+it("permite una nueva revisión después de un cambio de catálogo durable", async () => {
+  client.createRouteSelection.mockResolvedValue({ selectionId: "selection", revision: "revision", selectedStudentIds: ["student"] });
+  client.createAssignmentReview.mockResolvedValue({ previewId: "preview", routeName: "Ruta", versionNumber: 1, omissions: [],
+    businesses: [{ studentId: "student", studentName: "Ana", canAssign: true, currentRouteVersionId: null,
+      currentRouteName: null, currentVersionNumber: null, activities: [], requirements: [], excludedActivities: [] }] });
+  client.confirmAssignmentReview.mockResolvedValue({ operationId: "operation", code: "catalog_changed" });
+  client.getAssignmentOperation.mockResolvedValue({ operationId: "operation", status: "review_changed", items: [
+    { studentId: "student", status: "skipped", code: "catalog_changed", message: null },
+  ] });
+  render(<AssignmentScreen />);
+  fireEvent.click(await screen.findByRole("radio", { name: /Ruta.*Versión 1/ }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Revisar selección" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Revisar selección" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Confirmar asignación" }));
+  const results = await screen.findByRole("region", { name: "Resultados de la asignación" });
+  expect(results).toHaveTextContent("El catálogo cambió; vuelve a revisar");
+  fireEvent.click(within(results).getByRole("button", { name: "Volver a selección" }));
   fireEvent.click(await screen.findByRole("button", { name: "Revisar selección" }));
-  await screen.findByText("Excel");
-  fireEvent.click(screen.getByRole("button", { name: "Confirmar asignación" }));
-  fireEvent.click(screen.getByRole("button", { name: "Continuar sin reemplazar" }));
-  expect(await screen.findByRole("region", { name: "Resultados de la asignación" })).toHaveTextContent("Ana · Sin permiso de edición");
+  expect(await screen.findByRole("button", { name: "Confirmar asignación" })).toBeEnabled();
 });

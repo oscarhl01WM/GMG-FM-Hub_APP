@@ -96,7 +96,7 @@ export async function confirmAssignmentReview(previewId: string, key: string, co
   });
   const body = await response.json() as { operationId?: string; code?: string };
   const durable = ["permission_denied", "authorization_unavailable", "business_changed", "replacement_not_confirmed",
-    "route_changed", "review_changed", "route_activity_hidden", "activity_configuration_invalid", "approval_unavailable"];
+    "route_changed", "review_changed", "catalog_changed", "route_activity_hidden", "activity_configuration_invalid", "approval_unavailable"];
   if ((!response.ok && (!body.code || !durable.includes(body.code))) || !body.operationId) throw new Error("No fue posible confirmar la ruta.");
   return { operationId: body.operationId, code: body.code ?? "processing" };
 }
