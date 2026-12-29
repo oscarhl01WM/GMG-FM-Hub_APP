@@ -8,15 +8,18 @@ const item = { activityId: "a", name: "Curso", typeId: "t", availableForSelectio
 const preview: RoutePreview = { source, activities: [{ ...item, elementId: "e1" }, { ...item, elementId: "e2", position: 2 }],
   requirements: [], omittedActivities: [{ activityId: "hidden", name: "Oculta" }], repetitionConflicts: ["a"] };
 
-it("informa omisiones y conserva repeticiones para que la persona las ajuste", async () => {
+it.each([true, false])("exige ajustar duplicados en la copia con espacios reservados %s", async (isPlaceholder) => {
   const save = jest.fn().mockResolvedValue(undefined);
-  render(<RouteCreateForm initial={preview} activities={[{ id: "a", name: "Curso", typeId: "t", typeName: "Tipo", isPlaceholder: false }]}
-    types={[{ id: "t", name: "Tipo", isPlaceholder: false }]} onSave={save} onCancel={jest.fn()} />);
+  render(<RouteCreateForm initial={preview} activities={[{ id: "a", name: "Curso", typeId: "t", typeName: "Tipo", isPlaceholder }]}
+    types={[{ id: "t", name: "Tipo", isPlaceholder }]} onSave={save} onCancel={jest.fn()} />);
   expect(screen.getByText(/No se copiarán las actividades ocultas/)).toHaveTextContent("Oculta");
   fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("ya no permite repeticiones");
+  expect(await screen.findByRole("alert")).toHaveTextContent("actividades repetidas");
   expect(save).not.toHaveBeenCalled();
+  expect(screen.getAllByRole("button", { name: "Quitar Curso" })).toHaveLength(2);
   fireEvent.click(screen.getAllByRole("button", { name: "Quitar Curso" })[0]);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(preview.activities).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
   expect(save).toHaveBeenCalledWith(expect.objectContaining({ activities: [expect.objectContaining({ sourceElementId: "e2" })] }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled());
@@ -41,7 +44,7 @@ it("conserva la propuesta cuando el servidor detecta una repetición no permitid
   render(<RouteCreateForm initial={oneItem} activities={[{ id: "a", name: "Curso", typeId: "t", typeName: "Tipo", isPlaceholder: true }]}
     types={[{ id: "t", name: "Tipo", isPlaceholder: true }]} onSave={save} onCancel={jest.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("no permite repeticiones");
+  expect(await screen.findByRole("alert")).toHaveTextContent("actividades repetidas");
   expect(screen.getByRole("button", { name: "Quitar Curso" })).toBeInTheDocument();
   expect(screen.getByLabelText("Nombre de la ruta")).toHaveValue("Ruta");
   await waitFor(() => expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled());

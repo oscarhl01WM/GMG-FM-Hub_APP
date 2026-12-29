@@ -35,8 +35,9 @@ export function RouteCreateForm({ activities, types, initial, onSave, onCancel }
     (!search || normalizeSearch(item.name).includes(search)));
   const selectedActivity = activities.find(item => item.id === selectedActivityId &&
     (!activityTypeFilter || item.typeId === activityTypeFilter));
-  const canAddActivity = !!selectedActivity &&
-    (selectedActivity.isPlaceholder || !items.some(item => item.activityId === selectedActivity.id));
+  const canAddActivity = !!selectedActivity && !items.some(item => item.activityId === selectedActivity.id);
+  const hasRepeatedActivities = items.some((item, index) =>
+    items.findIndex(other => other.activityId === item.activityId) !== index);
   const eligibleRequirementTypes = types.filter(type => type.isPlaceholder);
   const selectedRequirementType = eligibleRequirementTypes.find(type => type.id === typeId);
   const nextKey = () => `nuevo-${++nextId.current}`;
@@ -51,7 +52,7 @@ export function RouteCreateForm({ activities, types, initial, onSave, onCancel }
 
   function addActivity(activity: RouteActivityOption) {
     const key = nextKey();
-    setItems(current => activity.isPlaceholder || !current.some(item => item.activityId === activity.id)
+    setItems(current => !current.some(item => item.activityId === activity.id)
       ? [...current, { key, activityId: activity.id, name: activity.name }]
       : current);
   }
@@ -70,10 +71,8 @@ export function RouteCreateForm({ activities, types, initial, onSave, onCancel }
       setError("Indica un nombre y agrega al menos una actividad o requisito.");
       return;
     }
-    const invalidRepeat = items.some((item, index) => items.findIndex(other => other.activityId === item.activityId) !== index &&
-      activities.find(option => option.id === item.activityId)?.isPlaceholder !== true);
-    if (invalidRepeat) {
-      setError("Una actividad repetida ya no permite repeticiones. Ajusta la propuesta antes de guardar.");
+    if (hasRepeatedActivities) {
+      setError("Hay actividades repetidas. Quita las repeticiones antes de guardar.");
       return;
     }
     if (requirements.some(item => !item.sourceElementId && !eligibleRequirementTypes.some(type => type.id === item.typeId))) {
@@ -99,7 +98,7 @@ export function RouteCreateForm({ activities, types, initial, onSave, onCancel }
     <h2 id="route-form-title">{initial ? "Nueva versión de la ruta" : "Crear ruta"}</h2>
     {initial && <p>La nueva versión conserva el estado de la versión original.</p>}
     {!!initial?.omittedActivities.length && <p role="status">No se copiarán las actividades ocultas: {initial.omittedActivities.map(item => item.name).join(", ")}.</p>}
-    {!!initial?.repetitionConflicts.length && <p role="status">Hay actividades repetidas cuyo tipo ya no permite repeticiones. Ajusta la propuesta antes de guardar.</p>}
+    {hasRepeatedActivities && <p role="status">Hay actividades repetidas. Quita las repeticiones antes de guardar.</p>}
     <form onSubmit={event => void submit(event)}>
       <label className={styles.field}>Nombre de la ruta<input value={name} onChange={event => setName(event.target.value)} required /></label>
       <fieldset className={styles.group}><legend>Actividades concretas</legend>
@@ -133,7 +132,7 @@ export function RouteCreateForm({ activities, types, initial, onSave, onCancel }
                   <p role="status">{matchingActivities.length} {matchingActivities.length === 1 ? "actividad encontrada" : "actividades encontradas"}.</p>
                   <ul className={styles.activityResults} aria-label="Actividades disponibles">
                     {matchingActivities.map(activity => {
-                      const alreadyAdded = !activity.isPlaceholder && items.some(item => item.activityId === activity.id);
+                      const alreadyAdded = items.some(item => item.activityId === activity.id);
                       return <li key={activity.id}>
                         <button type="button" className={styles.activityOption} disabled={alreadyAdded}
                           aria-label={`Seleccionar ${activity.name} — ${activity.typeName}`} onClick={() => selectActivity(activity)}>
@@ -153,7 +152,7 @@ export function RouteCreateForm({ activities, types, initial, onSave, onCancel }
         <p><strong>Actividades agregadas</strong></p>
         {items.length === 0 ? <p>No hay actividades agregadas.</p> : <ul className={styles.units}>
           {items.map(item => <li key={item.key}><span>{item.name}</span><button type="button" className={styles.removeButton}
-            aria-label={`Quitar ${item.name}`} onClick={() => setItems(current => current.filter(entry => entry.key !== item.key))}>Quitar</button></li>)}
+            aria-label={`Quitar ${item.name}`} onClick={() => { setItems(current => current.filter(entry => entry.key !== item.key)); setError(""); }}>Quitar</button></li>)}
         </ul>}
       </fieldset>
       <fieldset className={styles.group}><legend>Requisitos por tipo</legend>

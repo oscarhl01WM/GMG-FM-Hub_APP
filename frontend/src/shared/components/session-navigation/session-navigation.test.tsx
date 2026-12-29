@@ -11,6 +11,14 @@ it.each(["SuperAdmin", "Coordination"])("muestra la lista compartida al rol %s",
   jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role, email: "cuenta@example.test", mustChangePassword: false }) } as Response);
   render(<SessionNavigation />);
   expect(await screen.findByRole("link", { name: "Estudiantes" })).toHaveAttribute("href", "/shared/students");
+  expect(screen.getByRole("link", { name: "Asignar estudiantes" })).toHaveAttribute("href", "/shared/assign-students");
+});
+
+it("destaca Asignar estudiantes en su página independiente", async () => {
+  mockPathname = "/shared/assign-students";
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role: "Coordination", email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  expect(await screen.findByRole("link", { name: "Asignar estudiantes" })).toHaveAttribute("aria-current", "page");
 });
 
 it.each(["SuperAdmin", "Coordination"])("solo muestra Usuarios al rol SuperAdmin (%s)", async role => {

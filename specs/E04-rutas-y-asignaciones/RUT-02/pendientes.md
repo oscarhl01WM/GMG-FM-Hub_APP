@@ -1,12 +1,12 @@
 # Traspaso de RUT-02 a RUT-03
 
-**Estado**: pendiente de atender al especificar y planificar RUT-03. Este archivo no sustituye su futura especificación ni crea asignaciones. El responsable aprobó el incremento parcial de RUT-02 el 2026-12-28; las decisiones posteriores siguen sin inferirse.
+**Estado**: el responsable confirmó RUT-02 concluido. El ajuste posterior de duplicados está implementado localmente y pasó unitarias; la fuente SQL y el protocolo interno de edición/primera asignación están implementados y cuentan con validaciones sintéticas parciales; faltan la coordinación institucional y habilitar las interfaces.
 
-## Apariciones repetidas: traspaso a RUT-03 y RUT-06
+## Duplicados y espacios reservados: traspaso a RUT-03 y RUT-06
 
-P-RUT02-05 fue resuelto por el responsable e incorporado a RUT-02: solo se agregan repeticiones si el tipo tiene activo `IsPlaceholder`; desmarcarlo conserva las apariciones guardadas y prohíbe nuevas mientras esté desmarcado. Su implementación y validación parcial constan en [quickstart.md](quickstart.md).
+La decisión posterior de RUT-03 sustituye P-RUT02-04/05/06: ninguna actividad concreta se repite en una versión, independientemente de `IsPlaceholder`, y como máximo hay una asignación activa de la misma actividad por negocio. Reutilizar la existente y conservar sus resultados. Los requisitos del mismo tipo siguen siendo unidades distintas.
 
-RUT-03 y RUT-06 deben conservar la identidad de cada aparición y permitir asignaciones y resultados propios, incluidos simultáneos para el mismo negocio; cada aparición cuenta una sola vez conforme a la decisión confirmada. No imponer unicidad global por negocio y actividad que impida apariciones distintas. La fórmula general de avance sigue pendiente en PRO-15/PRO-13.
+Las versiones ya guardadas con duplicados se conservan sin cambios y no se asignan; para corregirlas se crea una copia y se eliminan manualmente las repeticiones. RUT-03 T006–T010 registra el ajuste local y las unitarias, sin alterar migraciones ni datos aplicados; la creación y copia pasaron una [validación SQL sintética parcial](../RUT-03/quickstart.md), y el rechazo de asignaciones de versiones legadas también se probó parcialmente en SQL sintético. La evidencia histórica de [quickstart.md](quickstart.md) corresponde a la regla anterior.
 
 ## Historial y coordinación de asignaciones
 

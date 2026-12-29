@@ -33,7 +33,7 @@
 - PRO-10 quedó resuelto para rutas: cualquier asignación histórica bloquea la edición directa y la copia hereda el estado de la versión anterior. Los escenarios de las historias 2 y 3 reflejan ambas decisiones.
 - P-RUT02-01 y RUTA-OCULTA están resueltos en la especificación; su implementación y validación siguen pendientes.
 - El responsable confirmó los resultados de la carrera entre edición y primera asignación. El protocolo está diseñado; su fuente, implementación y validación SQL siguen pendientes.
-- El responsable confirmó P-RUT02-05: repetición solo con indicador activo y conservación de las repeticiones guardadas al desmarcar. El comportamiento se incorpora a RUT-02; sus pruebas e implementación siguen pendientes y el [traspaso](../pendientes.md) conserva los efectos para RUT-03/RUT-06.
+- La decisión posterior del responsable sustituye P-RUT02-05: no se permite repetir una actividad concreta independientemente de `IsPlaceholder`; las versiones guardadas con duplicados se conservan y se corrigen manualmente en una copia. El ajuste local y las unitarias se registran en [quickstart.md](../quickstart.md); la validación SQL y la integración permanecen pendientes. Los marcadores de revisión no se modificaron.
 - La revisión de calidad verifica el documento; los criterios de éxito requieren comprobación posterior. Los puntos pendientes deben revisarse antes de implementar el comportamiento afectado.
 
 - Se confirmó que Coordinación y SuperAdmin pueden copiar cualquier versión con o sin asignaciones y sin consultar historial. El diseño y las pruebas siguen pendientes de implementación.
