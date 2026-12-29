@@ -13,6 +13,7 @@ La historia **RUT-03 del backlog** trata de la asignación de rutas; la regla id
 
 ### Aclaración posterior del responsable
 
+- En la ficha del estudiante se presenta una lista unificada de actividades y una pestaña de historial. El responsable solicitó retirar el control «Desvincular actividad» de esa ficha y usar «Retirar» para las asignaciones; el retiro elimina el vínculo vigente. Los espacios reservados pendientes conservan la opción de vincular una actividad. Una unidad concreta retirada se oculta de la lista, sin modificar su inclusión en el cálculo de avance. Esta aclaración de interfaz no elimina el contrato HTTP existente de desvinculación.
 - Al asignar una ruta desde la ficha de un estudiante, abrir un flujo individual para ese estudiante, sin presentar el selector masivo ni permitir agregar otros negocios. La revisión debe conservar la exclusión de actividades y la confirmación de reemplazo cuando corresponda. «Asignar estudiantes» permanece como acceso independiente para lotes.
 - En la revisión de asignación, tanto individual como masiva, no es necesario mostrar la fecha de registro de las actividades. Conservar tipo y etiquetas estables para distinguir homónimos.
 - La selección masiva se conserva al cambiar filtros o páginas y muestra un resumen con todos los estudiantes seleccionados, incluidos los que no están visibles. Se puede quitar cualquiera o limpiar toda la selección; si no se pueden consultar nombres, se ofrece reintentar o quitar las selecciones afectadas antes de revisar.

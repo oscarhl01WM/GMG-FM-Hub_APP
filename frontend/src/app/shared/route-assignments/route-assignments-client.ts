@@ -27,7 +27,8 @@ export type StudentRoute = {
   version: string;
   name: string;
   canEdit: boolean;
-  units: readonly { unitId: string; name: string; linkedActivityName: string | null; isReserved?: boolean }[];
+  units: readonly { unitId: string; name: string; linkedActivityName: string | null; isReserved?: boolean;
+    linkedActivityAssignmentId?: string | null; isExplicitlyExcluded?: boolean }[];
 };
 export type RouteSelection = { selectionId: string; revision: string; selectedStudentIds: string[] };
 export type SelectionCandidates = { items: { studentId: string; name: string; email: string | null; specialty: string | null; coordination: string | null }[];

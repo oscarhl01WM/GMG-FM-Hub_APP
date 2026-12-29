@@ -6,8 +6,8 @@ jest.mock("@/shared/utils/students-api/students-api", () => ({
   ...jest.requireActual("@/shared/utils/students-api/students-api"),
   getStudent: jest.fn(),
 }));
-jest.mock("../../route-assignments/student-route", () => ({
-  StudentRoute: ({ studentId }: { studentId: string }) => <div>Ruta de {studentId}</div>,
+jest.mock("./student-activity-assignments", () => ({
+  StudentActivityAssignments: ({ studentId }: { studentId: string }) => <div>Actividades de {studentId}</div>,
 }));
 
 afterEach(() => { jest.resetAllMocks(); sessionStorage.clear(); });
@@ -38,6 +38,6 @@ it("conserva la advertencia de caché y el aviso de ruta asignada en la misma fi
   render(<StudentProfile id="local" />);
   expect(await screen.findByText("Ruta Informática asignada")).toBeInTheDocument();
   expect(screen.getByRole("alert")).toHaveTextContent(/más de 24 horas/i);
-  expect(screen.getByText("Ruta de local")).toBeInTheDocument();
+  expect(screen.getByText("Actividades de local")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Asignar ruta" })).toHaveAttribute("href", "/shared/students/local/assign-route");
 });

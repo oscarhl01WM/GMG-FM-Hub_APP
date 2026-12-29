@@ -1,0 +1,15 @@
+.dialog { width: min(34rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid #d9e3db; border-radius: .75rem; background: #fff; color: #1b2920; }
+.dialog::backdrop { background: rgb(15 30 18 / 58%); }
+.content { display: grid; gap: .75rem; padding: clamp(1rem, 4vw, 1.5rem); overflow-wrap: anywhere; }
+.content h2, .content p { margin: 0; }
+.content label { font-weight: 700; }
+.content textarea { width: 100%; min-height: 7rem; padding: .65rem; border: 1px solid #68796d; border-radius: .4rem; resize: vertical; font: inherit; }
+.content button { min-height: 2.75rem; padding: .6rem 1rem; cursor: pointer; }
+.content :focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
+.content button:disabled { cursor: not-allowed; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }
+.error { color: #9d1b1b; }
+.warning { padding: .75rem; border-left: .25rem solid #8b5a00; background: #fff8e8; color: #503500; }
+.trigger { width: fit-content; max-width: 100%; min-height: 2.75rem; padding: .55rem .9rem; border: 1px solid #a8bdae; border-radius: .45rem; background: #fff; color: #184c25; font: inherit; font-weight: 700; cursor: pointer; }
+.trigger:hover { background: #eaf7eb; }
+.trigger:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
