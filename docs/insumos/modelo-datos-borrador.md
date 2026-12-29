@@ -457,3 +457,7 @@ La condición para una ruta con cero actividades concretas y cero requisitos se 
 ## Implementación parcial RUT-02
 
 RUT-02 implementa ruta, versiones, apariciones concretas, requisitos por tipo y reserva transaccional de nombres. Las versiones nuevas heredan el estado de origen y cada aparición copiada recibe identidad propia. Las asignaciones y resultados por aparición, y la edición de contenido con historial, permanecen diferidos a RUT-03/RUT-06. La evidencia y límites constan en [la guía de RUT-02](../../specs/E04-rutas-y-asignaciones/RUT-02/quickstart.md).
+
+### Resultados individuales SEG-01 y SEG-02
+
+El cambio propone `ACTIVITY_RESULT` (máximo uno por asignación, versión opaca y valores locales), `ACTIVITY_RESULT_REVISION` (actor, fecha y valores históricos) y `ACTIVITY_SYNC_CAPABILITY` (guardia institucional sin confirmaciones ficticias). Una revisión conserva la nota anterior al corregir; el historial de calificaciones se limita a Super admin y Coordinación de cartera propia o cobertura vigente. El campo `isRequiredForCompletion` del snapshot condiciona tanto la completitud como el envío futuro, sin impedir el guardado parcial. Las migraciones y scripts están preparados para revisión; su existencia no acredita aplicación ni validación en SQL. La sincronización real corresponde a SEG-04 y las validaciones P-07 no acordadas permanecen pendientes.

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { displayStudentValue, getStudent, type StudentProfile as Student } from "@/shared/utils/students-api/students-api";
 import styles from "./student-profile.module.css";
 import { StudentRoute } from "../../route-assignments/student-route";
+import { ActivityResultsPanel } from "./activity-results/activity-results-panel";
 import Link from "next/link";
 import { takeAssignmentNotice } from "../../route-assignments/assignment-notice";
 
@@ -62,6 +63,7 @@ export function StudentProfile({ id }: { id: string }) {
         </dl>
         <Link className={`action-button ${styles.assignRoute}`} href={`/shared/students/${encodeURIComponent(id)}/assign-route`}>Asignar ruta</Link>
         <StudentRoute studentId={id} />
+        <ActivityResultsPanel studentId={id} />
       </>}
     </section>;
 }
