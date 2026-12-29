@@ -43,6 +43,7 @@
 .removeSelected:focus-visible, .secondaryButton:focus-visible, .primaryButton:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
 .removeSelected:disabled { opacity: .6; cursor: not-allowed; }
 .selectionWarning { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; color: #8b2525; }
+.cacheWarning { margin-bottom: 1rem; padding: .75rem 1rem; border-left: .25rem solid #8b5a00; background: #fff8e8; color: #503500; }
 .secondaryButton, .primaryButton { min-height: 2.75rem; padding: .55rem 1rem; border-radius: var(--hub-radius-control); font-weight: 700; cursor: pointer; }
 .secondaryButton { border: 1px solid #a7b8aa; background: #fff; color: var(--hub-proto-ink); }
 .recoveryButton { margin-bottom: 1rem; }

@@ -4,7 +4,7 @@
 
 ## Resumen
 
-**Estado de implementación:** selección y filtros, revisión, confirmación individual/masiva, recuperación y ajustes manuales están conectados en código. Las migraciones 011–014, pruebas SQL sintéticas parciales y dos confirmaciones autorizadas en el entorno local de desarrollo con HubSpot real están documentadas en [quickstart.md](quickstart.md). La fuente CRM está deshabilitada por defecto y se habilitó expresamente para esa prueba local; no existe proveedor transaccional de aprobación. La validación institucional, visual integral y T066 siguen pendientes.
+**Estado de implementación:** selección y filtros, revisión, confirmación individual/masiva, recuperación y ajustes manuales están conectados en código. Las migraciones 011–014, pruebas SQL sintéticas parciales y dos confirmaciones autorizadas en el entorno local de desarrollo con HubSpot real están documentadas en [quickstart.md](quickstart.md). Por decisión posterior del responsable, el contexto de negocio se registra siempre y usa la caché común; no existe proveedor transaccional de aprobación. La validación institucional, visual integral y T066 siguen pendientes.
 
 Entregar selección individual y masiva, revisión y confirmación de la malla, asignación de actividades concretas, reutilización y vínculo automático a espacios, reemplazo histórico y vinculación/desvinculación manual. La confirmación permite quitar cursos; la exclusión y los resultados existentes se conservan conforme a RF-004–RF-005 y RF-016. Las operaciones posteriores de asignar o retirar actividades pertenecen a sus historias propietarias y deben adoptar el [contrato de integración](contracts/integraciones.md).
 

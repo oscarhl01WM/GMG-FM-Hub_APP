@@ -259,11 +259,16 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
   review?.businesses.forEach(item => names.set(item.studentId, item.studentName));
   review?.omissions.forEach(item => { if (item.studentName) names.set(item.studentId, item.studentName); });
   candidates?.items.forEach(item => names.set(item.studentId, item.name));
+  const outdated = review ? review.dataStatus?.hubspotOutdated :
+    initialStudentId ? student?.dataStatus?.hubspotOutdated : candidates?.dataStatus?.hubspotOutdated;
 
   return <section aria-label={initialStudentId ? "Asignar ruta al estudiante" : "Asignar estudiantes"}>
     {loading && <p role="status">Preparando selección…</p>}
     {!review && hasRecovery && <button className={`${selectionStyles.secondaryButton} ${selectionStyles.recoveryButton}`} type="button" disabled={busy} onClick={() => void recoverStored()}>Recuperar confirmación anterior</button>}
     {error && <div role="alert"><p>{error}</p>{!selection && <button type="button" onClick={() => { setLoading(true); setAttempt(x => x + 1); }}>Reintentar</button>}</div>}
+    {outdated && <p role="alert" className={selectionStyles.cacheWarning}>
+      Algunos datos no se pudieron actualizar desde HubSpot y tienen más de 24 horas de antigüedad.
+    </p>}
     {initialStudentId && student && selection && !review && <section className={selectionStyles.panel}>
       <h2 ref={individualHeading} tabIndex={-1}>Asignar ruta a estudiante</h2>
       <p>Estudiante: <strong>{student.name?.trim() || "Nombre no disponible"}</strong></p>

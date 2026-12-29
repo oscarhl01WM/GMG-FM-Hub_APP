@@ -2,6 +2,7 @@ import { apiRequest } from "@/shared/utils/api-client/api-client";
 import type { ManualCandidatePage } from "./manual-route-link";
 import type { BatchFilter, BatchSelectionChange } from "./batch-assignment";
 import type { ReviewActivity, ReviewRequirement } from "./route-review";
+import type { StudentDataStatus } from "@/shared/utils/students-api/students-api";
 
 type CandidateResponse = Omit<ManualCandidatePage, "items"> & {
   items: readonly (Omit<ManualCandidatePage["items"][number], "catalogDate"> & { catalogCreatedAt?: string | null })[];
@@ -30,12 +31,14 @@ export type StudentRoute = {
 };
 export type RouteSelection = { selectionId: string; revision: string; selectedStudentIds: string[] };
 export type SelectionCandidates = { items: { studentId: string; name: string; email: string | null; specialty: string | null; coordination: string | null }[];
-  page: number; totalPages: number; total: number; specialties: string[]; coordinations: { value: string; name: string }[] };
+  page: number; totalPages: number; total: number; specialties: string[]; coordinations: { value: string; name: string }[];
+  dataStatus?: StudentDataStatus };
 export type ReviewBusiness = { studentId: string; studentName: string; canAssign: boolean; currentRouteVersionId: string | null; currentRouteName: string | null;
   currentVersionNumber: number | null; activities: ReviewActivity[]; requirements: ReviewRequirement[];
   excludedActivities: { activityId: string; name: string; typeName: string; presentationLabel?: string | null; wasAssigned: boolean }[] };
 export type AssignmentReview = { previewId: string | null; routeName: string; versionNumber: number;
-  businesses: ReviewBusiness[]; omissions: { studentId: string; code: string; studentName?: string | null }[] };
+  businesses: ReviewBusiness[]; omissions: { studentId: string; code: string; studentName?: string | null }[];
+  dataStatus?: StudentDataStatus };
 export type AssignmentOperation = { operationId: string; status: string;
   items: { studentId: string; status: string; code: string | null; message: string | null }[] };
 

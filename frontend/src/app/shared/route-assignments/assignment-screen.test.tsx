@@ -65,6 +65,25 @@ it("distingue un fallo de la fuente de selección sin revelar detalles", async (
   expect(await screen.findByRole("alert")).toHaveTextContent("No fue posible consultar los datos para la selección");
 });
 
+it("advierte cuando la selección usa datos antiguos por una falla de actualización", async () => {
+  client.getSelectionCandidates.mockResolvedValueOnce({ items: [], page: 1, total: 0, totalPages: 0, specialties: [], coordinations: [],
+    dataStatus: { hubspotOutdated: true, oldestFetchedAtUtc: "2026-12-27T00:00:00Z" } });
+  render(<AssignmentScreen />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("más de 24 horas de antigüedad");
+});
+
+it("advierte si los datos de la revisión están desactualizados", async () => {
+  client.createRouteSelection.mockResolvedValue({ selectionId: "selection", revision: "revision", selectedStudentIds: ["student"] });
+  client.createAssignmentReview.mockResolvedValueOnce({ previewId: "preview", routeName: "Ruta", versionNumber: 1, omissions: [],
+    dataStatus: { hubspotOutdated: true, oldestFetchedAtUtc: "2026-12-27T00:00:00Z" },
+    businesses: [{ studentId: "student", studentName: "Ana", canAssign: true, currentRouteVersionId: null, currentRouteName: null,
+      currentVersionNumber: null, activities: [], requirements: [], excludedActivities: [] }] });
+  render(<AssignmentScreen initialStudentId="student" />);
+  fireEvent.click(await screen.findByRole("radio", { name: /Ruta.*Versión 1/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Revisar asignación" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("más de 24 horas de antigüedad");
+});
+
 it("revisa únicamente el estudiante de la ficha sin mostrar ni consultar el selector masivo", async () => {
   client.createRouteSelection.mockResolvedValue({ selectionId: "selection", revision: "revision", selectedStudentIds: ["student"] });
   client.createAssignmentReview.mockResolvedValueOnce({ previewId: "preview", routeName: "Ruta", versionNumber: 1, omissions: [],
