@@ -22,7 +22,7 @@
 
 ## Decisión: resultados e historial posteriores
 
-**Decisión**: registrar reglas de evaluación e historial en el spec y actualizaciones documentales; no implementar captura/asignación en TIP-02. La propiedad requerida sin valor indica captura pendiente sin impedir la aprobación o completitud por criterio. **Motivo**: respuesta del responsable. **Alternativa descartada**: usar la ausencia de propiedad como condición extra de aprobación.
+**Decisión original, superada para completitud por SEG-01/SEG-02**: registrar reglas de evaluación e historial en el spec y actualizaciones documentales; no implementar captura/asignación en TIP-02. La propiedad requerida sin valor indica captura pendiente y no cambia la aprobación del criterio. La decisión posterior mantiene esa separación, pero exige que todas las propiedades requeridas tengan valor para completar la actividad y para el envío futuro. **Motivo original**: respuesta del responsable. **Alternativa descartada para la evaluación del criterio**: usar la ausencia de propiedad como condición para aprobar o reprobar el criterio.
 
 ## Decisión: espacios reservados en rutas
 

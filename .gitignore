@@ -40,3 +40,8 @@ Thumbs.db
 *.p12
 secrets.json
 
+
+# Archivos generados
+frontend/dist/
+frontend/build/
+*.tmp

@@ -25,6 +25,7 @@ export type ActivityRetirementProps = {
   result: ActivityResultView;
   onRetire: (request: ActivityRetirementRequest) => Promise<void>;
   onRetired: () => void;
+  onOpen?: () => void;
   createOperationKey?: () => string;
 };
 
@@ -33,7 +34,7 @@ const subscribeToPending = () => () => {};
 const emptyPending = () => "";
 
 export function ActivityRetirement({ actorId, assignmentId, activityName, activityTypeName, assignmentReference, businessName, isActiveAssignment,
-  isActiveBusiness, canRetire, businessDataOutdated, unitName, unitWillRemainPending = true, result, onRetire, onRetired, createOperationKey }: ActivityRetirementProps) {
+  isActiveBusiness, canRetire, businessDataOutdated, unitName, unitWillRemainPending = true, result, onRetire, onRetired, onOpen, createOperationKey }: ActivityRetirementProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const success = useRef<HTMLParagraphElement>(null);
@@ -124,7 +125,7 @@ export function ActivityRetirement({ actorId, assignmentId, activityName, activi
       : "No se pudo consultar el resultado";
 
   return <>
-    <button ref={trigger} className={styles.trigger} type="button" onClick={() => { setOpenedKey(recoveryKey); dialog.current?.showModal(); }}>{recoveryKey ? "Recuperar retiro" : "Retirar"}</button>
+    <button ref={trigger} className={styles.trigger} type="button" onClick={() => { setOpenedKey(recoveryKey); dialog.current?.showModal(); onOpen?.(); }}>{recoveryKey ? "Recuperar retiro" : "Retirar"}</button>
     <dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId}
       onCancel={event => { if (busyRef.current) event.preventDefault(); }}
       onClose={() => { if (!pendingRequest.current) { setReason(""); setError(""); setTerminal(false); } trigger.current?.focus(); }}>
