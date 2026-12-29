@@ -4,6 +4,8 @@
 
 **Confirmaciones posteriores del responsable:** la conciliación con RUT-02 está completada y los permisos de Coordinación fueron validados. Las capturas y pruebas manuales acreditan los recorridos observados, pero todavía falta validar desde la ficha la nueva asignación y vinculación de una actividad a un espacio reservado. El responsable no requiere una batería completa con bases ficticias para el alcance acordado; las evidencias SQL históricas y los requisitos de habilitación siguen documentados sin atribuir pruebas no realizadas.
 
+**Integración de migraciones:** al incorporar HUB-01-CACHE se renombraron los scripts SQL de RUT-03 a 013–016 sin cambiar su contenido ni sus identificadores EF; las evidencias anteriores se obtuvieron cuando tenían los nombres 011–014. El orden de aplicación vigente se documenta en el README del repositorio de base de datos.
+
 **Nota de vigencia:** las evidencias históricas de aprobación y selección automática que siguen describen el comportamiento anterior; la decisión posterior deja los espacios reservados pendientes y no exige proveedor de aprobación para asignar la ruta.
 
 **Verificación de la regla actual:** tras ajustar revisión y confirmación se ejecutaron 883 pruebas unitarias backend, 328 pruebas frontend y lint sin fallos. Se probó que las concretas se reutilizan o crean, los espacios permanecen pendientes aun con candidatas y una revisión anterior con vínculos automáticos requiere revisión nueva. La prueba manual del flujo actualizado y de la asignación nueva desde el diálogo sigue pendiente.
@@ -44,11 +46,11 @@ En otra ejecución aislada, con CRM simulado y repositorios SQL reales, un cambi
 
 ### Selecciones y omisiones posteriores
 
-Las migraciones `20261229001030_Rut03RouteSelections` y `20261229002152_Rut03PreviewOmissions`, con scripts `013-rut-03-selecciones.sql` y `014-rut-03-omisiones.sql`, se generaron con sus metadatos y snapshot. Se aplicaron dos veces en SQL Server aislado con datos sintéticos después de reintentar el acceso. La selección usa revisión comparada de forma atómica; la omisión conserva código y negocio sin perfil CRM. La prueba SQL comprobó la selección aislada por actor, dos actualizaciones concurrentes con una sola aceptada, omisiones durables, cambios de ruta por negocio, rollback y detención ante cambio global. Completar las carreras y autorizaciones de T066 antes de habilitarlo. No se aplicaron scripts a una base compartida.
+Las migraciones `20261229001030_Rut03RouteSelections` y `20261229002152_Rut03PreviewOmissions`, con scripts `015-rut-03-selecciones.sql` y `016-rut-03-omisiones.sql`, se generaron con sus metadatos y snapshot. Se aplicaron dos veces en SQL Server aislado con datos sintéticos después de reintentar el acceso. La selección usa revisión comparada de forma atómica; la omisión conserva código y negocio sin perfil CRM. La prueba SQL comprobó la selección aislada por actor, dos actualizaciones concurrentes con una sola aceptada, omisiones durables, cambios de ruta por negocio, rollback y detención ante cambio global. Completar las carreras y autorizaciones de T066 antes de habilitarlo. No se aplicaron scripts a una base compartida.
 
 ### Persistencia SQL agregada
 
-Se generaron la migración EF `20261228224436_Rut03AssignmentPersistence`, su diseñador y snapshot, y el script idempotente `011-rut-03-asignaciones.sql`. La API no ejecuta migraciones automáticamente. En SQL Server 17.0.5075.4, en un contenedor sin red y con datos sintéticos, se aplicaron los nueve scripts previos de esquema y dos veces el nuevo; no se ejecutó el script manual de superadministrador ni se tocaron bases compartidas. EF no detectó cambios pendientes del modelo.
+Se generaron la migración EF `20261228224436_Rut03AssignmentPersistence`, su diseñador y snapshot, y el script idempotente `013-rut-03-asignaciones.sql`. La API no ejecuta migraciones automáticamente. En SQL Server 17.0.5075.4, en un contenedor sin red y con datos sintéticos, se aplicaron los nueve scripts previos de esquema y dos veces el nuevo; no se ejecutó el script manual de superadministrador ni se tocaron bases compartidas. EF no detectó cambios pendientes del modelo.
 
 Las tablas nuevas guardan ruta y actividades asignadas, vínculos y exclusiones. Sus restricciones verificadas en SQL impiden rutas o actividades activas duplicadas, contar dos veces una actividad, vincular otro negocio o un tipo incompatible. Dos transacciones concurrentes que insertaron la misma actividad para un negocio esperaron; tras el commit se rechazó el duplicado y tras el rollback se permitió la segunda inserción. Con los repositorios EF reales se verificaron el rechazo de una versión legada con concretas duplicadas, la asignación inicial, reutilización, reemplazo, preservación de vínculos anteriores, exclusión para la nueva ruta y commit/rollback junto con un evento de auditoría. La fuente de asignaciones devuelve las activas del negocio, sin inventar aprobación y con revisión que cambia ante cambios observados.
 
@@ -56,7 +58,7 @@ El repositorio prepara la escritura dentro de la transacción de confirmación. 
 
 ### Revisiones, operaciones y autorización transaccional
 
-La migración `20261228225825_Rut03DurableWorkflow` y `012-rut-03-revisiones-operaciones.sql` agregan revisiones por actor y negocio, operaciones y resultados. Se aplicaron dos veces en una base sintética aislada. La revisión conserva propuestas, exclusiones y revisiones de fuente, sin perfiles CRM; no se define una purga o caducidad sin política aprobada.
+La migración `20261228225825_Rut03DurableWorkflow` y `014-rut-03-revisiones-operaciones.sql` agregan revisiones por actor y negocio, operaciones y resultados. Se aplicaron dos veces en una base sintética aislada. La revisión conserva propuestas, exclusiones y revisiones de fuente, sin perfiles CRM; no se define una purga o caducidad sin política aprobada.
 
 La operación usa un bloqueo SQL de aplicación por actor y huella de clave, mantenido hasta commit o rollback. El índice de huella no es único: se compara la clave completa de forma ordinal bajo el mismo bloqueo, incluso ante colisiones; todos los escritores deben usar este protocolo. Las claves con diferencias literales no se confunden. Una revisión invalidada no admite nuevas aplicaciones. La consulta por ID filtra actor; el consumidor debe volver a autorizar el acceso.
 

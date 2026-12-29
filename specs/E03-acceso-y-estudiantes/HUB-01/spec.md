@@ -6,6 +6,8 @@
 
 **Status**: Cerrada por decisión de la persona responsable el 2026-12-22 — P0 según el backlog.
 
+**Evolución posterior:** la implementación en revisión de [HUB-01-CACHE](../HUB-01-CACHE/spec.md) y la constitución 4.3.0 sustituyen la lectura directa ordinaria descrita en esta especificación: la API usa una caché compartida, mantiene la identidad por negocio y contacto y conserva la excepción de lectura directa explícita autorizada. El texto siguiente conserva decisiones históricas; la activación con datos reales sigue pendiente de las validaciones institucionales.
+
 **Input**: Como administrador/a, quiero sincronizar los negocios y sus contactos asociados desde HubSpot para conservar una fila por negocio, el responsable y la identidad de cada estudiante. Para HUB-01, cada estudiante conservará localmente los identificadores de negocio y contacto de HubSpot; el resto de los datos del estudiante se consultará directamente en HubSpot cuando se necesite. La sincronización a demanda debe poder iniciarse por una persona con rol Super admin a través de la API. El worker solo solicita su ejecución a la API: temporalmente usa una cuenta Super admin exclusiva y se prevé una credencial de servicio limitada. Su alojamiento y programación diaria nocturna se configurarán en una tarea futura.
 
 **Cierre y alcance:** la persona responsable dio por cerrada HUB-01 tras confirmar el funcionamiento local de la sincronización manual y visualizar la lista con datos de HubSpot. La persistencia básica se probó con datos sintéticos. Se conservan expresamente las validaciones y trabajos diferidos de [tasks.md](tasks.md); el cierre no afirma que se hayan ejecutado ni autoriza despliegue o uso en producción.

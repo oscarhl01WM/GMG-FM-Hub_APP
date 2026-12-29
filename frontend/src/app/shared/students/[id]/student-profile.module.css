@@ -21,6 +21,7 @@
 .successToast button { flex: none; min-width: 2.5rem; min-height: 2.5rem; border: 0; border-radius: .4rem; background: transparent; color: inherit; font-size: 1.4rem; cursor: pointer; }
 .successToast button:hover { background: #d6eedb; }
 .successToast button:focus-visible { outline: 3px solid #116d22; outline-offset: 2px; }
+.warning { margin-bottom: 1rem; padding: .75rem 1rem; border-left: .25rem solid #8b5a00; background: #fff8e8; color: #503500; }
 @media (max-width: 900px) { .details { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .details { grid-template-columns: 1fr; }

@@ -2,6 +2,8 @@
 
 Estos contratos delimitan la colaboración entre historias. No prueban que los proveedores existan ni sustituyen la aceptación de sus equipos.
 
+**Conciliación pendiente con HUB-01-CACHE:** la constitución 4.3.0 exige utilizar la caché común en las lecturas ordinarias de datos CRM. Tras integrar el backend, la lista y la ficha de estudiantes usan esa caché, pero la selección y la revalidación de RUT-03 aún leen datos directamente de HubSpot. Esto debe ajustarse y validarse en backend; integrar las interfaces del frontend no acredita que RUT-03 utilice la caché.
+
 **Avance local:** las fuentes de ruta, catálogo, selección y asignaciones leen repositorios reales. La confirmación individual y masiva, la recuperación y los vínculos manuales están conectados; una ejecución parcial de lote y candidatas pasó SQL sintético antes de los últimos cambios. La fuente CRM se registra únicamente si `RouteAssignments:EnableValidatedBusinessSource` está habilitado, y por defecto los endpoints fallan cerrados. Las migraciones 013/014 y varios casos del flujo pasaron SQL sintético; falta la validación integral. HubSpot no comparte transacción con SQL; la validación institucional con CRM/TI sigue pendiente. La asignación inicial no requiere proveedor de aprobación.
 
 ## RUT-02 → RUT-03: malla y versión
