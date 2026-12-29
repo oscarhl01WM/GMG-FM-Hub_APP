@@ -90,3 +90,8 @@ La base SQL no controla cambios posteriores del estado remoto de CRM. La validac
 - La ficha muestra pestañas con navegación por teclado. La lista combina las actividades por identificador y comprueba la versión de la ruta antes de mostrarla; el historial incluye asignaciones de ruta y actividad y retiros, con fecha, motivo y cuenta actual del actor cuando estén disponibles. Un evento anterior sin datos no recibe una fecha inventada. La cuenta indicada refleja la dirección actual de la cuenta registrada.
 - Validación: 380 pruebas frontend, lint y build aprobados; 1034 pruebas backend aprobadas con SQL sintético y dos pruebas de caché omitidas por falta de su configuración. Se verificó en SQL que el retiro conserva la unidad concreta en la ruta y que la lectura histórica conserva la identidad, la fecha y el actor. No se cambió el cálculo de avance ni el esquema de base de datos para esta ficha.
 - Sigue pendiente la revisión visual y accesible integrada con datos sintéticos en navegador. El historial de calificaciones depende de SEG-01.
+
+## Pruebas de caché anteriormente omitidas
+
+- Las pruebas `ContactChangesAndLeaseGenerationRejectLatePublicationsOnSqlServer` y `ApiHostedProcessorRefreshesSyntheticStudentWithoutWorker` se ejecutaron por separado y ambas aprobaron. Cada una utilizó su propia base SQL aislada con datos sintéticos y una conexión temporal mediante `HUB_CACHE_TEST_CONNECTION`.
+- Se eliminó el contenedor temporal al terminar. Estas ejecuciones individuales complementan la ejecución completa anterior; no representan una nueva ejecución completa del backend. No se escribieron datos en HubSpot.

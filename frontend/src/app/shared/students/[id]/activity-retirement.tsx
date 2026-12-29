@@ -121,25 +121,34 @@ export function ActivityRetirement({ actorId, assignmentId, activityName, busine
       onCancel={event => { if (busyRef.current) event.preventDefault(); }}
       onClose={() => { if (!pendingRequest.current) { setReason(""); setError(""); setTerminal(false); } trigger.current?.focus(); }}>
       <div className={styles.content}>
-        <h2 id={titleId}>Retirar actividad</h2>
+        <header className={styles.header}>
+          <h2 id={titleId}>Retirar actividad</h2>
+          <p>Revisa la información antes de confirmar.</p>
+        </header>
         {businessDataOutdated && <p role="status" className={styles.warning}>Algunos datos no se pudieron actualizar desde HubSpot y tienen más de 24 horas de antigüedad.</p>}
-        <p>Estudiante: <strong>{businessName}</strong></p>
-        <p>Actividad: <strong>{activityName}</strong></p>
-        <p>Resultado: {resultText}</p>
-        <p>La asignación y sus resultados permanecerán en el historial.</p>
+        <dl className={styles.summary}>
+          <div><dt>Estudiante</dt><dd>{businessName}</dd></div>
+          <div><dt>Actividad</dt><dd>{activityName}</dd></div>
+          <div><dt>Resultado</dt><dd>{resultText}</dd></div>
+        </dl>
+        <div className={styles.details}>
+          <p>La asignación y sus resultados permanecerán en el historial.</p>
+          {unitName && (unitWillRemainPending ? <p>La unidad «{unitName}» quedará pendiente.</p>
+            : <p>La actividad se desvinculará de la unidad «{unitName}», que seguirá contando para el avance de la ruta.</p>)}
+        </div>
         {recoveryKey && !hasPendingRequest && <p>Para recuperar el intento anterior, escribe de nuevo el mismo motivo; si estaba vacío, déjalo vacío.</p>}
-        {unitName && (unitWillRemainPending ? <p>La unidad «{unitName}» quedará pendiente.</p>
-          : <p>La actividad se desvinculará de la unidad «{unitName}», que seguirá contando para el avance de la ruta.</p>)}
-        <label htmlFor={reasonId}>Motivo del retiro (opcional)</label>
-        <textarea id={reasonId} value={reason} aria-describedby={helpId} aria-invalid={!validation.valid}
-          disabled={busy || hasPendingRequest} onChange={event => setReason(event.target.value)} />
-        <p id={helpId}>Máximo 500 caracteres; algunas combinaciones cuentan por separado. {validation.count}/500</p>
+        <div className={styles.reason}>
+          <label htmlFor={reasonId}>Motivo del retiro <span>(opcional)</span></label>
+          <textarea id={reasonId} value={reason} aria-describedby={helpId} aria-invalid={!validation.valid}
+            disabled={busy || hasPendingRequest} onChange={event => setReason(event.target.value)} />
+          <p id={helpId}>Máximo 500 caracteres. <span>{validation.count}/500</span></p>
+        </div>
         {!validation.valid && <p role="alert" className={styles.error}>El motivo debe ser texto válido y no superar 500 caracteres.</p>}
         {busy && <p role="status">Confirmando retiro…</p>}
         {error && <p role="alert" className={styles.error}>{error}</p>}
         <div className={styles.actions}>
-          <button type="button" disabled={busy} onClick={() => dialog.current?.close()}>Cancelar</button>
-          <button type="button" disabled={busy || terminal || !validation.valid} onClick={() => void confirm()}>Confirmar retiro</button>
+          <button type="button" className={styles.cancelButton} autoFocus disabled={busy} onClick={() => dialog.current?.close()}>Cancelar</button>
+          <button type="button" className={styles.confirmButton} disabled={busy || terminal || !validation.valid} onClick={() => void confirm()}>Confirmar retiro</button>
         </div>
       </div>
     </dialog>
