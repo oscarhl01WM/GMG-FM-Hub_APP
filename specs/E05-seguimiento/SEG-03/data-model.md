@@ -11,7 +11,7 @@
 | Catálogo y tipo | Catálogo existente | Nombre de actividad y tipo se consultan de la fuente local. La consulta actual no garantiza captura histórica de nombres; no afirmar que esos nombres son históricos. |
 | Ruta vigente | `RouteAssignment` activa y `RouteVersion` | Como máximo una ruta vigente por negocio. Todas las filas del mismo negocio muestran nombre y versión vigentes; ausencia confirmada es «-», indisponibilidad es distinta. No inferir la ruta del vínculo de la actividad ni de la auditoría de retiro. |
 | Plantilla de asignación | `TemplateSnapshot` de asignación | Definiciones capturadas de campos especiales, campos locales y módulos. Validar deserialización; plantilla ausente o inválida es indisponible, no lista vacía confirmada. No reemplazar la plantilla histórica con la configuración actual. |
-| Resultado y valores especiales | Fuente propietaria futura de SEG-01, por ID de asignación | Estados explícitos: disponible con valor, ausencia confirmada, no implementado y fallo/no disponible. La primera entrega usa proveedor no implementado. No deducir datos a partir de snapshots o de valores CRM actuales. |
+| Resultado y valores especiales | SEG-01, por ID de asignación | Resultado y estado usan valores guardados y snapshot; la guardia determina disponibilidad. La lectura de valores especiales queda pendiente. No deducir datos a partir de snapshots o valores CRM actuales. |
 
 ## Campos de referencia para las tareas
 
@@ -35,9 +35,9 @@ Los nombres siguientes identifican conceptos del contrato y de la proyección de
 
 ## Identidad de los campos especiales
 
-Cada valor se consulta internamente mediante la pareja **ID de asignación + ID del campo**. El ID del campo procede de la plantilla capturada de esa asignación, tanto para las propiedades especiales como para los campos locales de actividad. El nombre capturado se usa para presentar y filtrar, nunca para encontrar o asociar un valor. Una asignación retirada y otra reasignada conservan sus propias parejas y no comparten valores aunque utilicen el mismo ID de campo.
+La lectura futura de cada valor usará la pareja **ID de asignación + ID del campo**. El ID del campo procede de la plantilla capturada de esa asignación, tanto para las propiedades especiales como para los campos locales de actividad. El nombre capturado se usa para presentar y filtrar, nunca para encontrar o asociar un valor. Una asignación retirada y otra reasignada conservan sus propias parejas y no comparten valores aunque utilicen el mismo ID de campo. La etapa actual no consulta esos valores.
 
-La fuente propietaria recibe únicamente asignaciones previamente autorizadas y devuelve, para cada pareja solicitada, valor disponible, ausencia confirmada o indisponibilidad. Una plantilla ilegible, un identificador de campo ausente o inválido, una respuesta incompleta o un valor histórico que no puede consultarse se tratan como no disponibles; no se emparejan valores por nombre ni se usa el valor actual de la actividad o del negocio. Mostrar `-` exige una ausencia confirmada para esa pareja. Los identificadores son internos y no se muestran en la tabla.
+La fuente recibe únicamente asignaciones previamente autorizadas; en esta etapa no devuelve valores de campos especiales. En su integración futura, una plantilla ilegible, un identificador ausente o inválido, una respuesta incompleta o un valor histórico que no puede consultarse se tratarán como no disponibles; no se emparejarán valores por nombre ni se usará el valor actual del negocio. Mostrar `-` exige una ausencia confirmada. Los identificadores son internos y no se muestran en la tabla.
 
 ## Proyección por fila
 

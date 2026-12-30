@@ -14,7 +14,7 @@ Parámetros opcionales; todo valor inválido produce `400` con código seguro, s
 | `coordination` | Omitido: filtro inicial según rol; `all`: todas las coordinaciones autorizadas; `ref:<token>`: referencia opaca protegida del grupo. No enviar ID de propietario de HubSpot. |
 | `route` | Omitido: todas las rutas; `none`: negocios sin ruta vigente; `ref:<guid>`: versión local de ruta vigente. Valida pertenencia a opciones autorizadas. |
 | `activityState` | Omitido o uno de `pending`, `in_progress`, `approved`, `failed`. No incluye `unavailable` como estado real. |
-| `student`, `identification`, `activity`, `result`, `specialFields` | Texto libre; eliminar espacios exteriores y buscar coincidencia parcial sin distinguir mayúsculas. `activity` compara tipo o actividad; `specialFields` compara nombres y valores visibles; `result` compara presentación disponible, sin tratar «No disponible» como resultado. |
+| `student`, `identification`, `activity`, `result`, `specialFields` | Texto libre; eliminar espacios exteriores y buscar coincidencia parcial sin distinguir mayúsculas ni acentos, conservando `ñ` como distinta de `n`. `activity` compara tipo o actividad; `specialFields` compara nombres y valores visibles; `result` compara presentación disponible, sin tratar «No disponible» como resultado. |
 
 Las opciones de coordinación se forman con grupos de propietarios presentes en negocios autorizados. Además, para una persona de Coordinación se incluye siempre la coordinación propia resuelta para la sesión desde la caché, aunque no tenga negocios en la cartera o no haya filas disponibles. La referencia de la coordinación propia es válida mientras corresponda a esa coordinación de la sesión y pueda verificarse desde la caché, sin exigir que exista un negocio asociado. Para las demás coordinaciones se comprueba que el grupo siga presente entre los negocios autorizados.
 
@@ -39,6 +39,7 @@ Forma JSON propuesta (valores ilustrativos y sintéticos):
   "items": [
     {
       "assignmentId": "0a8e405d-1c0c-46e5-a600-1abca399c589",
+      "studentId": "b49a9e0a-e8da-4c8c-bb2f-b8532d81547f",
       "retired": false,
       "student": "Ana Ejemplo",
       "identification": "ID-sintetica",
@@ -73,9 +74,9 @@ Forma JSON propuesta (valores ilustrativos y sintéticos):
 
 ## Contrato interno de valores de campos especiales
 
-La futura lectura de SEG-01 recibe las parejas `(assignmentId, fieldId)` de asignaciones ya autorizadas, donde `fieldId` pertenece a la plantilla capturada de esa misma asignación. Devuelve por pareja un valor disponible, ausencia confirmada o indisponibilidad. El nombre del campo no sirve como clave: se obtiene de la plantilla de esa asignación para mostrarlo y filtrarlo. Una respuesta que omite una pareja, una plantilla ilegible o un ID de campo ausente o inválido no confirman ausencia y se presentan como no disponibles. Una asignación retirada y su reasignación nunca intercambian valores, aunque tengan el mismo `fieldId`.
+La fuente de SEG-01 recibe asignaciones y parejas `(assignmentId, fieldId)` ya autorizadas. En esta etapa solo devuelve resultado y estado; los valores de campos especiales permanecen indisponibles. La integración posterior de campos debe usar la pareja y la plantilla capturada de cada asignación, sin inferir valores por nombre ni mezclarlos entre una asignación retirada y su reasignación.
 
-El identificador de asignación puede viajar como dato opaco en el contrato de lectura, pero no se presenta como columna ni texto de la tabla. El ID de campo se utiliza en el servidor para asociar valores y no necesita exponerse en la respuesta de la vista. La fuente real, su contrato propietario definitivo y su validación permanecen pendientes; el proveedor inicial informa indisponibilidad y no crea ni copia resultados.
+Los identificadores locales de asignación y estudiante viajan en el contrato para construir el enlace al seguimiento individual; no se presentan como columnas ni son identificadores de HubSpot. Solo se entregan para filas autorizadas y la pantalla de destino vuelve a comprobar acceso y pertenencia de la asignación al estudiante. La fuente consulta los resultados de SEG-01 y evalúa el snapshot de cada asignación con sus reglas; si la guardia compartida no está en `ClosedWithoutConfirmations`, o una fila no puede interpretarse, sus resultados y estados se consideran indisponibles. Los valores de campos especiales quedan pendientes. La validación funcional con datos reales no se deduce de las pruebas sintéticas.
 
 Con el filtro de estado activo, solo coinciden estados reales evaluados; no se interpreta `unavailable` como pendiente. El filtro de resultado compara la presentación visible, incluido `-` cuando la ausencia está confirmada, pero excluye `unavailable` y no interpreta «No disponible» como resultado. Los controles permanecen habilitados sin advertencia adicional por falta de fuente, según SEG03-D08; puede aparecer el estado habitual «sin coincidencias». Para otros filtros se usa la presentación visible. Los demás avisos de caché de HUB-01-CACHE conservan sus reglas.
 
@@ -89,4 +90,4 @@ Con el filtro de estado activo, solo coinciden estados reales evaluados; no se i
 - `409 coordination_reference_stale` o `route_reference_stale`: una opción seleccionada ya no identifica un grupo/ruta autorizada; actualizar opciones y solicitar nueva selección.
 - `503`: fuente esencial de identidades/asignaciones inaccesible, autorización no evaluable o caché necesaria sin copia utilizable. Error comprensible y reintento; no presentar lista vacía como prueba de ausencia. La falta exclusiva de la fuente de resultados no produce `503` de la tabla.
 
-No hay llamadas remotas de HubSpot para la consulta. No se envían credenciales, IDs CRM, motivos de retiro, correos ni datos ajenos a la lista. La integración posterior de SEG-01 respetará este contrato y verificará el acceso por asignación antes de devolver sus datos; su comportamiento real no se da por implementado.
+No hay llamadas remotas de HubSpot para la consulta. No se envían credenciales, IDs CRM, motivos de retiro, correos ni datos ajenos a la lista. La integración de resultado y estado lee únicamente asignaciones autorizadas; la validación funcional completa de SEG-01 permanece pendiente.

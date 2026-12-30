@@ -17,18 +17,25 @@
 .table { min-width: 76rem; }
 .table th { position: sticky; top: 0; z-index: 1; vertical-align: top; min-width: 8.5rem; background: #fff; box-shadow: inset 0 -1px #d9e4da; }
 .table tbody tr:nth-child(even) { background: #f3f8f3; }
+.activityRow { cursor: pointer; }
+.table tbody .activityRow:hover { background: #eaf6eb; }
 .table td { padding: .55rem .75rem; vertical-align: top; line-height: 1.4; }
 .table .selectionCell { width: 2.75rem; min-width: 2.75rem; text-align: center; padding: .4rem .125rem; }
 .table th.selectionCell { vertical-align: bottom; padding-bottom: .75rem; }
 .columnFilter { display: block; width: 100%; margin-top: .4rem; font-weight: 400; }
 .visuallyHidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .fieldValues { display: grid; gap: .15rem; overflow-wrap: anywhere; }
-.activityName { display: block; font-weight: 700; overflow-wrap: anywhere; }
+.activityName { display: block; color: #176b27; font-weight: 700; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: .15em; }
 .activityType { display: block; margin-top: .15rem; color: #526158; font-size: .875rem; overflow-wrap: anywhere; }
 .retired { display: block; color: #655315; font-size: .8rem; font-weight: 700; }
+.status { display: inline-flex; padding: .2rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+.statusApproved { background: #e7f5e9; color: #17632a; }
+.statusFailed { background: #fdeaea; color: #982828; }
+.statusPending { background: #eef1ee; color: #495a4e; }
+.statusInProgress { background: #e8f1fb; color: #1e4f80; }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .8rem; margin-top: 1.2rem; }
 .pagination button:disabled { opacity: .5; cursor: not-allowed; }
-.empty { padding: 1.25rem 0; }
+.table .empty { padding: 1.25rem; text-align: center; }
 .warning { margin-bottom: 1rem; padding: .75rem 1rem; border-left: .25rem solid #8b5a00; background: #fff8e8; color: #503500; }
 .warning p { margin: .25rem 0; }
 @media (max-width: 640px) { .toolbar { align-items: stretch; flex-direction: column; } .controls { align-items: stretch; flex-direction: column; } }

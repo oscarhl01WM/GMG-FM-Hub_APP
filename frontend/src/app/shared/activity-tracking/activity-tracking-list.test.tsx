@@ -1,6 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { getActivityTracking, TrackingReferenceError, type TrackingPage } from "./activity-tracking-client";
 import { ActivityTrackingList } from "./activity-tracking-list";
+import { rememberTrackingView, takeTrackingView } from "./activity-tracking-view-state";
+
+const mockPush = jest.fn();
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
 jest.mock("./activity-tracking-client", () => {
   const actual = jest.requireActual("./activity-tracking-client");
@@ -8,7 +12,7 @@ jest.mock("./activity-tracking-client", () => {
 });
 
 const page = (overrides: Partial<TrackingPage> = {}): TrackingPage => ({
-  items: [{ assignmentId: "asignacion", retired: true, student: "Ana Ejemplo", identification: "123",
+  items: [{ assignmentId: "asignacion", studentId: "estudiante", retired: true, student: "Ana Ejemplo", identification: "123",
     coordination: "Norte", activityType: "Gira", activity: "Museo",
     route: { state: "available", name: "Ruta A", version: 2 },
     activityState: { state: "unavailable", value: null }, result: { state: "unavailable", display: null },
@@ -19,7 +23,83 @@ const page = (overrides: Partial<TrackingPage> = {}): TrackingPage => ({
   cache: { partial: false, outdated: false, oldestAffectedAtUtc: null }, ...overrides,
 });
 
-afterEach(() => jest.resetAllMocks());
+afterEach(() => { takeTrackingView(); jest.resetAllMocks(); });
+
+it("restaura filtros y página al volver de una actividad y consulta resultados actualizados", async () => {
+  jest.mocked(getActivityTracking).mockImplementation(async (query, coordination) =>
+    page({ page: query.page, selectedCoordination: coordination ?? "ref:token-norte" }));
+  const first = render(<ActivityTrackingList />);
+  await screen.findByText("Ana Ejemplo");
+  fireEvent.change(screen.getByLabelText("Estado del negocio"), { target: { value: "Egresado" } });
+  fireEvent.click(screen.getByRole("checkbox", { name: "Incluir asignaciones retiradas" }));
+  fireEvent.change(screen.getByLabelText("Filtrar por coordinación"), { target: { value: "ref:token-sur" } });
+  fireEvent.change(screen.getByLabelText("Filtrar por ruta"), { target: { value: "ref:ruta" } });
+  fireEvent.change(screen.getByLabelText("Filtrar por estado de la actividad"), { target: { value: "approved" } });
+  fireEvent.change(screen.getByLabelText("Filtrar por estudiante"), { target: { value: "Ana" } });
+  fireEvent.change(screen.getByLabelText("Filtrar por actividad"), { target: { value: "Museo" } });
+  await waitFor(() => expect(jest.mocked(getActivityTracking)).toHaveBeenCalledWith(expect.objectContaining({
+    student: "Ana", activity: "Museo", route: "ref:ruta", activityState: "approved", businessState: "Egresado", includeRetired: true,
+  }), "ref:token-sur", expect.any(AbortSignal)));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Siguiente" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  await screen.findByText("Página 2 de 2");
+  fireEvent.click(screen.getByText("Ana Ejemplo"));
+  first.unmount();
+  jest.mocked(getActivityTracking).mockClear();
+  render(<ActivityTrackingList />);
+  await screen.findByText("Ana Ejemplo");
+  expect(jest.mocked(getActivityTracking)).toHaveBeenCalledTimes(1);
+  expect(jest.mocked(getActivityTracking)).toHaveBeenCalledWith(expect.objectContaining({
+    page: 2, student: "Ana", activity: "Museo", route: "ref:ruta", activityState: "approved", businessState: "Egresado", includeRetired: true,
+  }), "ref:token-sur", expect.any(AbortSignal));
+  expect(screen.getByLabelText("Filtrar por estudiante")).toHaveValue("Ana");
+  expect(screen.getByLabelText("Filtrar por actividad")).toHaveValue("Museo");
+  expect(screen.getByLabelText("Filtrar por coordinación")).toHaveValue("ref:token-sur");
+  expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+});
+
+it("conserva el texto escrito justo antes de abrir una actividad y vuelve a la primera página", async () => {
+  jest.mocked(getActivityTracking).mockImplementation(async (query, coordination) => page({ page: query.page, selectedCoordination: coordination ?? "ref:token-norte" }));
+  const first = render(<ActivityTrackingList />);
+  await screen.findByText("Ana Ejemplo");
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  await screen.findByText("Página 2 de 2");
+  fireEvent.change(screen.getByLabelText("Filtrar por actividad"), { target: { value: "Museo" } });
+  fireEvent.click(screen.getByText("Ana Ejemplo"));
+  first.unmount();
+  jest.mocked(getActivityTracking).mockClear();
+  render(<ActivityTrackingList />);
+  await screen.findByText("Ana Ejemplo");
+  expect(jest.mocked(getActivityTracking)).toHaveBeenCalledWith(expect.objectContaining({ page: 1, activity: "Museo" }), "ref:token-norte", expect.any(AbortSignal));
+  expect(screen.getByLabelText("Filtrar por actividad")).toHaveValue("Museo");
+});
+
+it("conserva la consulta al abrir el enlace accesible de una actividad", async () => {
+  jest.mocked(getActivityTracking).mockImplementation(async (query, coordination) => page({ page: query.page, selectedCoordination: coordination ?? "ref:token-norte" }));
+  const first = render(<ActivityTrackingList />);
+  await screen.findByText("Ana Ejemplo");
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  await screen.findByText("Página 2 de 2");
+  document.addEventListener("click", event => event.preventDefault(), { once: true });
+  fireEvent.click(screen.getByRole("link", { name: "Abrir seguimiento de Museo para Ana Ejemplo (retirada)" }));
+  first.unmount();
+  jest.mocked(getActivityTracking).mockClear();
+  render(<ActivityTrackingList />);
+  await screen.findByText("Ana Ejemplo");
+  expect(jest.mocked(getActivityTracking)).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }), "ref:token-norte", expect.any(AbortSignal));
+});
+
+it("al restaurar una coordinación caducada solicita otra sin perder el filtro de texto", async () => {
+  rememberTrackingView({ query: { businessState: "Activo", page: 2, includeRetired: false, route: "", activityState: "", student: "Ana", identification: "", activity: "", result: "", specialFields: "" }, coordination: "ref:caducado" });
+  jest.mocked(getActivityTracking).mockRejectedValueOnce(new TrackingReferenceError("coordination_reference_stale"))
+    .mockResolvedValueOnce(page({ selectedCoordination: "all" }));
+  render(<ActivityTrackingList />);
+  expect(await screen.findByText("Selecciona una coordinación para continuar.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Filtrar por estudiante")).toHaveValue("Ana");
+  expect(screen.queryByText("Ana Ejemplo")).not.toBeInTheDocument();
+  expect(jest.mocked(getActivityTracking)).toHaveBeenNthCalledWith(1, expect.objectContaining({ page: 2, student: "Ana" }), "ref:caducado", expect.any(AbortSignal));
+  expect(jest.mocked(getActivityTracking)).toHaveBeenNthCalledWith(2, expect.objectContaining({ page: 1, student: "Ana" }), "all", expect.any(AbortSignal));
+});
 
 it("muestra las ocho columnas, retirada y ausencia sin inventar resultados", async () => {
   jest.mocked(getActivityTracking).mockResolvedValue(page());
@@ -43,6 +123,26 @@ it("muestra las ocho columnas, retirada y ausencia sin inventar resultados", asy
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
 
+it("abre la actividad correcta al pulsar la fila y deja accesible el enlace sin interferir con la selección", async () => {
+  const item = page().items[0];
+  jest.mocked(getActivityTracking).mockResolvedValue(page({ items: [item,
+    { ...item, assignmentId: "otra asignacion", studentId: "otro estudiante", student: "Luis", activity: "Curso", retired: false }] }));
+  render(<ActivityTrackingList />);
+  const first = await screen.findByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo (retirada)" });
+  fireEvent.click(first);
+  expect(first).toBeChecked();
+  expect(mockPush).not.toHaveBeenCalled();
+  const link = screen.getByRole("link", { name: "Abrir seguimiento de Museo para Ana Ejemplo (retirada)" });
+  expect(link).toHaveAttribute("href", "/shared/students/estudiante/activity-results/asignacion?from=tracking");
+  link.focus();
+  expect(link).toHaveFocus();
+  fireEvent.click(screen.getByText("Ana Ejemplo"));
+  expect(mockPush).toHaveBeenLastCalledWith("/shared/students/estudiante/activity-results/asignacion?from=tracking");
+  fireEvent.click(screen.getByText("Luis"));
+  expect(mockPush).toHaveBeenLastCalledWith("/shared/students/otro%20estudiante/activity-results/otra%20asignacion?from=tracking");
+  expect(screen.getByRole("link", { name: "Abrir seguimiento de Curso para Luis" })).toHaveAttribute("href", "/shared/students/otro%20estudiante/activity-results/otra%20asignacion?from=tracking");
+});
+
 it("muestra un guion para valores vacíos, pero distingue fuentes indisponibles y conserva cero", async () => {
   const item = page().items[0];
   jest.mocked(getActivityTracking).mockResolvedValue(page({ items: [
@@ -59,6 +159,51 @@ it("muestra un guion para valores vacíos, pero distingue fuentes indisponibles 
   expect(screen.queryByText("Sin campos especiales")).not.toBeInTheDocument();
   expect(within(rows[2]).getByText("Precio:").parentElement).toHaveTextContent("Precio: -");
   expect(within(rows[2]).getAllByText("No disponible")).toHaveLength(2);
+});
+
+it("muestra y permite filtrar el resultado y estado disponibles", async () => {
+  const item = page().items[0];
+  jest.mocked(getActivityTracking).mockResolvedValue(page({ items: [{ ...item,
+    activityState: { state: "available", value: "approved" }, result: { state: "available", display: "85.5" } }] }));
+  render(<ActivityTrackingList />);
+  const row = (await screen.findByText("Ana Ejemplo")).closest("tr")!;
+  expect(within(row).getByText("Aprobada")).toBeInTheDocument();
+  expect(within(row).getByText("85.5")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Filtrar por estado de la actividad"), { target: { value: "approved" } });
+  fireEvent.change(screen.getByLabelText("Filtrar por resultado"), { target: { value: "85" } });
+  await waitFor(() => expect(jest.mocked(getActivityTracking)).toHaveBeenCalledWith(
+    expect.objectContaining({ activityState: "approved", result: "85" }), expect.anything(), expect.any(AbortSignal)));
+});
+
+it("distingue visualmente los estados de la actividad sin ocultar su texto", async () => {
+  const item = page().items[0];
+  jest.mocked(getActivityTracking).mockResolvedValue(page({ items: [
+    { ...item, assignmentId: "aprobada", activityState: { state: "available", value: "approved" } },
+    { ...item, assignmentId: "reprobada", activityState: { state: "available", value: "failed" } },
+    { ...item, assignmentId: "pendiente", activityState: { state: "available", value: "pending" } },
+    { ...item, assignmentId: "progreso", activityState: { state: "available", value: "in_progress" } },
+  ] }));
+  render(<ActivityTrackingList />);
+  expect(await screen.findByText("Aprobada", { selector: "span" })).toHaveClass("status", "statusApproved");
+  expect(screen.getByText("Reprobada", { selector: "span" })).toHaveClass("status", "statusFailed");
+  expect(screen.getByText("Pendiente", { selector: "span" })).toHaveClass("status", "statusPending");
+  expect(screen.getByText("En progreso", { selector: "span" })).toHaveClass("status", "statusInProgress");
+});
+
+it("vuelve a consultar el resultado al regresar a la tabla", async () => {
+  const item = page().items[0];
+  jest.mocked(getActivityTracking).mockResolvedValueOnce(page({ items: [{ ...item,
+    activityState: { state: "available", value: "pending" }, result: { state: "missing", display: null } }] }))
+    .mockResolvedValueOnce(page({ items: [{ ...item, activityState: { state: "available", value: "approved" },
+      result: { state: "available", display: "85" } }] }));
+  const first = render(<ActivityTrackingList />);
+  const row = (await screen.findByText("Ana Ejemplo")).closest("tr")!;
+  expect(within(row).getByText("Pendiente")).toBeInTheDocument();
+  first.unmount();
+  render(<ActivityTrackingList />);
+  const refreshed = (await screen.findByText("Ana Ejemplo")).closest("tr")!;
+  expect(within(refreshed).getByText("Aprobada")).toBeInTheDocument();
+  expect(within(refreshed).getByText("85")).toBeInTheDocument();
 });
 
 it("selecciona filas y la página visible, y limpia la selección al cambiar de página o filtro", async () => {

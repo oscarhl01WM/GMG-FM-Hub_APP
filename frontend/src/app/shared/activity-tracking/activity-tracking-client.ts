@@ -16,6 +16,7 @@ export type TrackingQuery = {
 export type TrackingValue = { state: "available" | "missing" | "unavailable"; display: string | null };
 export type TrackingItem = {
   assignmentId: string;
+  studentId: string;
   retired: boolean;
   student: string | null;
   identification: string | null;
