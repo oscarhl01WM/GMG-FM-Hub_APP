@@ -1,5 +1,5 @@
 import { apiRequest } from "@/shared/utils/api-client/api-client";
-import { getActivityTracking, TrackingReferenceError, type TrackingQuery } from "./activity-tracking-client";
+import { getActivityTracking, inspectBulk, previewBulk, saveBulk, BulkTrackingError, TrackingReferenceError, type TrackingQuery } from "./activity-tracking-client";
 
 jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
 const query: TrackingQuery = { businessState: "Activo", page: 1, includeRetired: false, route: "", activityState: "",
@@ -26,4 +26,22 @@ it("distingue referencias vencidas y no expone errores técnicos de red", async 
     .mockRejectedValueOnce(new Error("detalle interno"));
   await expect(getActivityTracking(query, "ref:token", new AbortController().signal)).rejects.toBeInstanceOf(TrackingReferenceError);
   await expect(getActivityTracking(query, undefined, new AbortController().signal)).rejects.toThrow("No fue posible consultar el seguimiento.");
+});
+
+it("envía el vínculo de sesión y conserva el error de selección vencida", async () => {
+  jest.mocked(apiRequest).mockResolvedValueOnce({ ok: true, json: async () => ({ binding: "nuevo", items: [] }) } as Response)
+    .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ code: "selection_session_changed" }) } as Response);
+  await expect(inspectBulk(["a"], "anterior")).resolves.toEqual({ binding: "nuevo", items: [] });
+  expect(jest.mocked(apiRequest)).toHaveBeenNthCalledWith(1, "/api/v1/activity-tracking/bulk/inspect", expect.objectContaining({
+    method: "POST", body: JSON.stringify({ assignmentIds: ["a"], binding: "anterior" }),
+  }));
+  await expect(previewBulk({ rows: [{ assignmentId: "a" }], criterionKind: "attendance", value: true, binding: "anterior" }))
+    .rejects.toMatchObject({ status: 409, code: "selection_session_changed" });
+});
+
+it("no repite automáticamente un guardado si la red falla", async () => {
+  jest.mocked(apiRequest).mockRejectedValueOnce(new TypeError("red"));
+  await expect(saveBulk({ rows: [{ assignmentId: "a", version: "none" }], criterionKind: "minimumGrade", value: 80 })).rejects.toThrow();
+  expect(jest.mocked(apiRequest)).toHaveBeenCalledTimes(1);
+  expect(new BulkTrackingError(503)).toBeInstanceOf(Error);
 });

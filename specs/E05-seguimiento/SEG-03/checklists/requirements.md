@@ -19,7 +19,7 @@
 - [x] Estado inicial de coordinación confirmado: cartera propia para Coordinación y sin filtro para Super admin.
 - [x] Alcance de métricas confirmado: excluidas de esta fase conforme a PRO-11.
 - [x] Estado individual definido según TIP-02; los cálculos agregados PRO-16 y PRO-20 quedan fuera de esta fase.
-- [ ] Fuente real de resultados y valores especiales integrada y validada: dependencia de SEG-01 / SEG-02.
+- [ ] Validación funcional completa de la fuente de resultados y de la integración de valores especiales: dependencia de SEG-01 / SEG-02. Resultado y estado ya fueron integrados; valores especiales corresponden a la tercera etapa.
 - [ ] Presentación transversal para distinguir coordinaciones homónimas definida: pendiente SEG03-PROJ-01.
 - [x] Escenarios principales, casos límite, alcance, dependencias y responsables propuestos identificados.
 - [x] Criterios de éxito medibles y verificables desde la perspectiva de uso.
@@ -27,7 +27,24 @@
 ## Preparación
 
 - [x] La primera fase está lista para planificarse con las dependencias de fuentes explícitas y el comportamiento «No disponible» aprobado.
-- [x] La segunda fase está identificada y excluida de la primera.
+- [x] Las etapas anteriores están diferenciadas de la tercera etapa.
+
+## Calidad de la especificación de la tercera etapa
+
+- [x] El alcance se limita a criterios de aprobación, lectura de campos especiales, guardado local y simulación; no habilita envío real ni edición grupal de módulos o campos especiales.
+- [x] Se documentan la excepción de nota común comunicada por el responsable, la fuente del conflicto y la gestión contractual pendiente: SEG-08 y PRO-18.
+- [x] Selección entre páginas y filtros, limpieza, retorno, elegibilidad y criterios incompatibles tienen escenarios verificables.
+- [x] Se definen los cuatro pasos, las listas, las casillas, el progreso y el resultado por fila.
+- [x] Se identifican reglas de autorización, historial, guardia, corrección protegida, concurrencia, reintentos y preservación de valores no editados.
+- [x] La lectura y el filtrado de campos especiales se basan en la identidad de asignación y campo capturado, incluidas retiradas y reasignaciones.
+- [x] Los requisitos y criterios de éxito son verificables; se conserva la comprobación constitucional y no se imponen contratos de implementación.
+- [x] Las decisiones de producto acordadas se distinguen de las dependencias aún no verificadas y no hay marcadores de aclaración abiertos.
+- [ ] El plan y las tareas de la tercera etapa están elaborados y revisados; se realizan en una fase posterior.
+- [ ] Se ejecutaron las validaciones funcionales completas, SQL aislado y accesibilidad manual de la tercera etapa; no se acreditan con esta especificación.
+
+## Preparación de la tercera etapa
+
+La especificación está lista para planificarse como borrador. La coordinación de SEG-01/RUT-05/SEG-04, la integración y sus pruebas, SEG03-PROJ-01, la validación institucional y la gestión del efecto contractual de PRO-18 permanecen abiertas según corresponda; ninguna se declara implementada o aprobada para producción.
 
 ## Notas
 

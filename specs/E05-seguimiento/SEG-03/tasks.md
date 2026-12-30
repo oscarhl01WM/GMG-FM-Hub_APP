@@ -1,8 +1,114 @@
 ---
-description: "Tareas de la primera fase de SEG-03: tabla de seguimiento"
+description: "Tareas de SEG-03: tercera etapa e historial de etapas anteriores"
 ---
 
-# Tareas: SEG-03 — vista de seguimiento de actividades
+# Tareas: SEG-03 — tercera etapa
+
+**Estado:** implementación inicial solicitada por el responsable; las tareas marcadas reflejan la evidencia disponible y las restantes siguen pendientes. No se autoriza despliegue ni uso de datos reales por haber ejecutado las pruebas. **Fuentes:** [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contrato](contracts/edicion-masiva.md) y [quickstart.md](quickstart.md#evidencia-de-la-tercera-etapa). Se conserva el historial T001–T045 después de esta sección; T046–T094 corresponden exclusivamente a la tercera etapa.
+
+**Formato:** `- [ ] Tnnn [P?] [USn?] acción y ruta`. `[P]` indica paralelismo posible solo tras completar las dependencias indicadas y con propiedad de archivos distintos. Los nombres de archivos nuevos son propuestas concretas para las tareas y deben conciliarse con el contrato acordado; no acreditan que existan. La constitución exige pruebas unitarias relevantes; las validaciones SQL y manuales son adicionales y no eligen una herramienta nueva de integración o extremo a extremo.
+
+**Ubicaciones efectivas:** los contratos de T072 están en `../GMG-FM-BackEndHub_APP/backend/src/Hub.Business/ActivityTracking/ActivityTrackingBulkContracts.cs`; la selección, evaluación y orquestación de T073, T074 y T077 se integraron en `../GMG-FM-BackEndHub_APP/backend/src/Hub.Repositories/ActivityTracking/ActivityTrackingBulkService.cs`, con pruebas de T064 y T065 en `../GMG-FM-BackEndHub_APP/backend/tests/Hub.UnitTests/ActivityTracking/ActivityTrackingBulkServiceTests.cs`, `ActivityTrackingBulkControllerTests.cs` y las pruebas de interfaz. El controlador de T080 es `../GMG-FM-BackEndHub_APP/backend/src/Hub.Api/Controllers/ActivityTrackingBulkController.cs`. T061 reutiliza el filtro existente y T062 la presentación existente, ambos cubiertos por pruebas. T066 se apoya además en las pruebas SQL sintéticas de `../GMG-FM-BackEndHub_APP/backend/tests/Hub.UnitTests/RouteAssignments/ActivityRetirementSqlTests.cs`; T071 cubre el resultado incierto sin protocolo durable en las pruebas del servicio y del diálogo. T078–T079 continúan pendientes de decisión sobre persistencia y retención; ninguna migración se agregó.
+
+## Fase 1: Preparación
+
+- [x] T046 Revisar ramas, cambios existentes y alcance en `specs/E05-seguimiento/SEG-03/plan.md`, `../GMG-FM-BackEndHub_APP/backend/` y `../GMG-FM-HubDatabase_DB/`; preservar cambios ajenos y distinguir la rama real del identificador de Spec Kit.
+- [x] T047 [P] Revisar `frontend/AGENTS.md`, `frontend/package.json` y la guía instalada aplicable en `frontend/node_modules/next/dist/docs/` antes de cualquier código de interfaz.
+- [ ] T048 [P] Revisar la procedencia de PRO-18 y registrar el seguimiento del efecto contractual en `docs/insumos/reglas-negocio-y-decisiones-tecnicas.md` y `specs/E05-seguimiento/SEG-03/plan.md`, sin modificar los insumos originales ni bloquear trabajo independiente.
+- [ ] T049 Confirmar en `specs/E05-seguimiento/SEG-03/plan.md` la propiedad de archivos compartidos y la coordinación con SEG-01, RUT-05 y SEG-04; separar los cambios de la fuente de lectura de los del flujo de guardado.
+- [x] T050 Revisar los pendientes previos T022, T033, T034, T038 y T043 y su evidencia en `specs/E05-seguimiento/SEG-03/quickstart.md`; no marcarlos completos por la planificación de la nueva etapa.
+
+## Fase 2: Fundamentos y decisiones
+
+- [x] T051 Acordar y detallar en `specs/E05-seguimiento/SEG-03/contracts/edicion-masiva.md` los contratos versionados, modelos, autorización, errores, selección revalidada, preevaluación y resultados por fila antes de editar endpoints compartidos; no asumir que el contrato individual existente admite cambios parciales.
+- [x] T052 Resolver o dejar explícitamente pendiente en `specs/E05-seguimiento/SEG-03/plan.md` y `specs/E05-seguimiento/SEG-03/contracts/edicion-masiva.md` el protocolo de identidad de operación, atribución, privacidad, retención y posible esquema; mientras no se resuelva, una respuesta incierta no se reintenta automáticamente ni se presenta como éxito. No bloquear lectura de US5 ni reintentos de omisiones conocidas.
+- [ ] T053 Acordar en `specs/E05-seguimiento/SEG-03/contracts/edicion-masiva.md` con propietarios de SEG-01 y RUT-05 la revalidación y el orden de bloqueos por fila, la protección de sincronización y el no-op; asegurar que una omisión no revierta éxitos independientes.
+- [x] T054 Registrar en `specs/E05-seguimiento/SEG-03/plan.md` la decisión sobre necesidad de migración y las dependencias de las fuentes locales y caché; si es necesaria, seguir `../GMG-FM-HubDatabase_DB/README.md` y no modificar scripts aplicados.
+
+**Punto de control:** T046, T049 y T051–T054 identifican contratos y bloqueos. US5 puede avanzar con su contrato de lectura vigente; T052 pendiente bloquea solo el mecanismo durable y el reintento automático de resultados inciertos. Las pruebas y diseño que no dependan de una decisión pueden prepararse antes del punto de control.
+
+## Fase 3: US5 — Consultar campos especiales (P1, incremento independiente)
+
+**Objetivo:** mostrar y filtrar valores locales autorizados según la configuración capturada de cada asignación.
+
+**Prueba independiente:** con dos asignaciones sintéticas de la misma actividad, una retirada y otra reasignada con valores distintos, leer y filtrar cada valor propio; comprobar ausencia, indisponibilidad, opciones históricas, cero y falso sin consultar HubSpot.
+
+### Pruebas unitarias de US5
+
+- [x] T055 [P] [US5] Ampliar `../GMG-FM-BackEndHub_APP/backend/tests/Hub.UnitTests/ActivityTracking/SqlActivityTrackingResultsSourceTests.cs` para claves autorizadas y ajenas, snapshots inválidos, guardia, valor ausente y valores reales sintéticos; sustituir la expectativa histórica de diccionario vacío.
+- [x] T056 [P] [US5] Ampliar `../GMG-FM-BackEndHub_APP/backend/tests/Hub.UnitTests/ActivityTracking/ActivityTrackingProjectionTests.cs` para identidad, retirada/reasignación, opciones capturadas, cero, falso, ausencia e indisponibilidad. La cobertura de opciones capturadas está en `../GMG-FM-BackEndHub_APP/backend/tests/Hub.UnitTests/ActivityTracking/ActivityTrackingResultsProjectionTests.cs`; cero y falso se verifican como etiquetas de presentación, sin agregar tipos de campo no aprobados.
+- [x] T057 [P] [US5] Ampliar `../GMG-FM-BackEndHub_APP/backend/tests/Hub.UnitTests/ActivityTracking/ActivityTrackingServiceTests.cs` para filtro por nombre y valor visible antes de paginar, autorización e identidades históricas.
+- [x] T058 [P] [US5] Ampliar `frontend/src/app/shared/activity-tracking/activity-tracking-list.test.tsx` para nombres, valores, ausencia e indisponibilidad de campos especiales, sin suponer que las etiquetas son identificadores.
+
+### Implementación de US5
+
+- [x] T059 [US5] Implementar en `../GMG-FM-BackEndHub_APP/backend/src/Hub.Repositories/ActivityTracking/SqlActivityTrackingResultsSource.cs` la lectura bajo guardia de las claves autorizadas, usando [data-model.md](data-model.md#campos-de-referencia-para-las-tareas-de-la-tercera-etapa): `CampoCapturado.key`, `CampoCapturado.valueState`; y [data-model.md](data-model.md#campos-de-referencia-para-las-tareas): `Asignación.Id`, `Asignación.TemplateSnapshot`, `CampoEspecial.fieldId`, `CampoEspecial.valueState`.
+- [x] T060 [US5] Actualizar `../GMG-FM-BackEndHub_APP/backend/src/Hub.Business/ActivityTracking/ActivityTrackingResultsProjection.cs` y `../GMG-FM-BackEndHub_APP/backend/src/Hub.Business/ActivityTracking/ActivityTrackingProjection.cs` para validar el snapshot y generar presentación de campos y opciones históricas según [data-model.md](data-model.md#campos-de-referencia-para-las-tareas-de-la-tercera-etapa): `CampoCapturado.key`, `CampoCapturado.valueState`; preservar tipos y resultados no disponibles.
+- [x] T061 [US5] Ajustar `../GMG-FM-BackEndHub_APP/backend/src/Hub.Business/ActivityTracking/ActivityTrackingService.cs` para filtrar el texto visible de campos sobre el conjunto autorizado antes de paginar, de acuerdo con [data-model.md](data-model.md#campos-de-referencia-para-las-tareas): `Resultado.state`, `Tabla.page`, `Tabla.pageSize`; no tratar indisponibilidad como dato real.
+- [x] T062 [US5] Integrar el resultado autorizado y sus estados en `frontend/src/app/shared/activity-tracking/activity-tracking-list.tsx` y `frontend/src/app/shared/activity-tracking/activity-tracking-client.ts`, después de T058–T061 y sin usar el nombre como identidad.
+- [x] T063 [US5] Validar los escenarios de US5 de `specs/E05-seguimiento/SEG-03/quickstart.md` con datos sintéticos y registrar evidencia y limitaciones en ese archivo; la prueba con dobles no acredita SQL real.
+
+## Fase 4: US4 — Edición grupal del criterio (P1)
+
+**Objetivo:** revisar una selección compatible entre páginas, aplicar un valor explícito, guardar por fila y simular solo las sincronizaciones permitidas.
+
+**Prueba independiente:** con tres asignaciones sintéticas de nota mínima, aplicar 80 a una aprobada completa, otra aprobada con campo faltante y otra reprobada; verificar el diálogo, la clasificación, el guardado independiente, la simulación solo marcada y el reintento de una omisión conocida. La preevaluación puede usar el flujo individual de SEG-01 independientemente de que US5 ya proyecte la tabla.
+
+### Pruebas unitarias de US4
+
+- [x] T064 [P] [US4] Crear `../GMG-FM-BackEndHub_APP/backend/tests/Hub.UnitTests/ActivityTracking/ActivityTrackingBulkSelectionTests.cs` para selección oculta, autorización por acción/negocio, retiradas, históricos, información no verificable y tipos mixtos o modulares.
+- [x] T065 [P] [US4] Crear `../GMG-FM-BackEndHub_APP/backend/tests/Hub.UnitTests/ActivityTracking/ActivityTrackingBulkEvaluationTests.cs` para nota 0–100 y precisión, mínimos distintos, asistencia, aprobado/reprobado, campos faltantes, versión, clasificación y protección.
+- [x] T066 [P] [US4] Ampliar `../GMG-FM-BackEndHub_APP/backend/tests/Hub.UnitTests/ActivityResults/ActivityResultConcurrencyTests.cs` con guardado por fila, ausencia de sobrescritura, no-op, conflicto y carrera con retiro; distinguir los escenarios que requieren SQL aislado.
+- [x] T067 [P] [US4] Ampliar `../GMG-FM-BackEndHub_APP/backend/tests/Hub.UnitTests/ActivityResults/ActivityResultAuthorizationTests.cs` para revocación, sesión, permisos por negocio, guardia y corrección protegida en el flujo grupal sin exposición de registros denegados.
+- [x] T068 [P] [US4] Crear `frontend/src/app/shared/activity-tracking/activity-tracking-bulk-dialog.test.tsx` para cuatro pasos, resumen con filas ocultas, valores explícitos, clasificaciones, casillas, corrección, progreso y reintentos.
+- [x] T069 [US4] Ampliar `frontend/src/app/shared/activity-tracking/activity-tracking-list.test.tsx` después de T058 para selección entre páginas y filtros, encabezado local, limpieza global, restauración por sesión, inelegibilidad y botón deshabilitado por criterios incompatibles.
+- [x] T070 [P] [US4] Ampliar `frontend/src/app/shared/activity-tracking/activity-tracking-client.test.ts` para contratos, cancelación, errores sanitizados, omisiones y resultado incierto sin reenvío automático.
+- [x] T071 [P] [US4] Crear `../GMG-FM-BackEndHub_APP/backend/tests/Hub.UnitTests/ActivityTracking/ActivityTrackingBulkRecoveryTests.cs` para éxitos no repetidos y respuestas inciertas; incluir repetición y aislamiento por actor del protocolo durable solo si se aprueba en T052.
+
+### Implementación de US4
+
+- [x] T072 [US4] Definir modelos de solicitud y respuesta en `../GMG-FM-BackEndHub_APP/backend/src/Hub.Business/ActivityTracking/ActivityTrackingContracts.cs` conforme a T051 y [data-model.md](data-model.md#campos-de-referencia-para-las-tareas-de-la-tercera-etapa): `Propuesta.criterionType`, `Propuesta.value`, `Propuesta.versions`, `ResultadoFila.status`, `ResultadoFila.simulationSelected` y `Operación.identity`; no exponer entidades EF ni IDs CRM.
+- [x] T073 [US4] Crear `../GMG-FM-BackEndHub_APP/backend/src/Hub.Business/ActivityTracking/ActivityTrackingBulkSelectionService.cs` para revalidar selección y compatibilidad según [data-model.md](data-model.md#campos-de-referencia-para-las-tareas-de-la-tercera-etapa): `Selección.assignmentIds`, `Propuesta.criterionType`; y [data-model.md](data-model.md#campos-de-referencia-para-las-tareas): `Negocio.StudentId`, `Negocio.businessState`, `Asignación.Id`, `Asignación.Status`.
+- [x] T074 [US4] Crear `../GMG-FM-BackEndHub_APP/backend/src/Hub.Business/ActivityTracking/ActivityTrackingBulkEvaluationService.cs` para preevaluar por snapshot sin persistir, reutilizando SEG-01 y [data-model.md](data-model.md#campos-de-referencia-para-las-tareas-de-la-tercera-etapa): `Propuesta.value`, `Propuesta.versions`, `Evaluación.classification`, `Evaluación.missingFields`; y [data-model.md](data-model.md#campos-de-referencia-para-las-tareas): `Asignación.CriterionSnapshot`, `Asignación.TemplateSnapshot`.
+- [x] T075 [US4] Añadir en `../GMG-FM-BackEndHub_APP/backend/src/Hub.Repositories/ActivityResults/ActivityResultRepository.cs` un camino de no-op para el uso acordado, con versión, autorización, guardia y protección revalidadas; preservar el comportamiento individual salvo coordinación explícita y no crear revisión de nota innecesaria.
+- [x] T076 [US4] Adaptar `../GMG-FM-BackEndHub_APP/backend/src/Hub.Repositories/ActivityResults/ActivityResultMutationAuthorizer.cs` junto con `../GMG-FM-BackEndHub_APP/backend/src/Hub.Repositories/RouteAssignments/SqlRouteAssignmentMutationAuthorizer.cs` para coordinar unidades autorizadas independientes, sesión y bloqueo en el orden compartido con RUT-05; no envolver llamadas existentes en una transacción exterior no compatible.
+- [x] T077 [US4] Crear `../GMG-FM-BackEndHub_APP/backend/src/Hub.Business/ActivityTracking/ActivityTrackingBulkMutationService.cs` después de T073–T076 para reconstruir valores completos desde servidor, aplicar solo el criterio y devolver resultados independientes según [data-model.md](data-model.md#campos-de-referencia-para-las-tareas-de-la-tercera-etapa): `Propuesta.versions`, `ResultadoFila.status`.
+- [ ] T078 [US4] Si T052 y T054 acuerdan persistencia durable y esquema, coordinar modelo y configuración en `../GMG-FM-BackEndHub_APP/backend/src/Hub.Repositories/Persistence/HubDbContext.cs`, migración EF con diseñador/snapshot y script SQL idempotente nuevo en `../GMG-FM-HubDatabase_DB/` conforme a `../GMG-FM-HubDatabase_DB/README.md`; si no aplica, documentar la decisión y mantener el caso incierto bloqueado.
+- [ ] T079 [US4] Si T052 acuerda el protocolo durable y, si aplica, termina T078, implementar en `../GMG-FM-BackEndHub_APP/backend/src/Hub.Repositories/ActivityResults/ActivityResultRepository.cs` y el adaptador acordado la atribución y recuperación atómicas según [data-model.md](data-model.md#campos-de-referencia-para-las-tareas-de-la-tercera-etapa): `Operación.identity`; sin ese acuerdo, mantener estado indeterminado y no reintentar a ciegas.
+- [x] T080 [US4] Exponer el contrato acordado tras T051 en `../GMG-FM-BackEndHub_APP/backend/src/Hub.Api/Controllers/ActivityTrackingController.cs` o el controlador propietario definido allí y coordinar el registro en `../GMG-FM-BackEndHub_APP/backend/src/Hub.Api/Program.cs`; cubrir HTTP y autorización en el archivo propuesto `../GMG-FM-BackEndHub_APP/backend/tests/Hub.UnitTests/ActivityTracking/ActivityTrackingBulkControllerTests.cs`.
+- [x] T081 [US4] Implementar tipos, cliente y manejo de errores en `frontend/src/app/shared/activity-tracking/activity-tracking-client.ts` conforme a T051 y T080, sin tratar confirmaciones simuladas como evidencia real.
+- [x] T082 [US4] Extender `frontend/src/app/shared/activity-tracking/activity-tracking-view-state.ts` según [data-model.md](data-model.md#campos-de-referencia-para-las-tareas-de-la-tercera-etapa): `Selección.actor`, `Selección.assignmentIds`; conservar solo estado temporal necesario, invalidar al cambiar sesión y revalidar al retornar.
+- [x] T083 [US4] Adaptar `frontend/src/app/shared/activity-tracking/activity-tracking-list.tsx` después de T062, T081 y T082: conservar selección oculta, encabezado solo visible, limpiar toda la selección, impedir marcar ineligibles y mostrar incompatibilidad y botón deshabilitado.
+- [x] T084 [US4] Crear `frontend/src/app/shared/activity-tracking/activity-tracking-bulk-dialog.tsx` con resumen editable, entrada explícita, secciones y resumen final conforme a `specs/E05-seguimiento/SEG-03/spec.md`, sin guardar antes de confirmar.
+- [x] T085 [US4] Incorporar estilos responsivos y estados de foco del diálogo en `frontend/src/app/shared/activity-tracking/activity-tracking.module.css`, siguiendo `docs/insumos/sistema-visual-hub/README.md` y evitando desbordamiento de página.
+- [x] T086 [US4] Integrar en `frontend/src/app/shared/activity-tracking/activity-tracking-bulk-dialog.tsx` la simulación, casillas y progreso después de T084, conforme a [data-model.md](data-model.md#campos-de-referencia-para-las-tareas-de-la-tercera-etapa): `ResultadoFila.simulationSelected`; no crear evidencia ni enviar datos a HubSpot.
+- [x] T087 [US4] Integrar en `frontend/src/app/shared/activity-tracking/activity-tracking-bulk-dialog.tsx` y `frontend/src/app/shared/activity-tracking/activity-tracking-list.tsx` el resultado, recarga, retiro de éxitos, corrección protegida y reintento de omitidas después de T083–T086; mostrar ambos valores ante conflicto e incertidumbre sin duplicar guardados.
+
+## Fase 5: Validaciones y coordinación transversal
+
+- [x] T088 Verificar los casos de simulación sin envío real, guardia, campos protegidos y ausencia de revisiones redundantes en `specs/E05-seguimiento/SEG-03/quickstart.md` y registrar resultados por escenario, sin convertir una simulación en confirmación CRM.
+- [x] T089 Reproducir la referencia de coordinación vencida y la ruta obsoleta simultáneas en `frontend/src/app/shared/activity-tracking/activity-tracking-list.test.tsx` según [data-model.md](data-model.md#campos-de-referencia-para-las-tareas): `Coordinación.selection`, `Ruta.state`; registrar evidencia y coordinar cualquier corrección en `specs/E05-seguimiento/SEG-03/plan.md`.
+- [x] T090 Ejecutar los comandos existentes de `specs/E05-seguimiento/SEG-03/quickstart.md` desde `frontend/` y `../GMG-FM-BackEndHub_APP/backend/` tras implementar; registrar resultados reales, omisiones y fallos sin usar datos reales.
+- [x] T091 Validar en SQL aislado y autorizado las carreras de escritura/retiro, no-op, permisos y, si T052 lo acuerda, recuperación idempotente y migración en `specs/E05-seguimiento/SEG-03/quickstart.md` y `../GMG-FM-HubDatabase_DB/README.md`. Se ejecutaron 22 pruebas SQL sintéticas, incluida una carrera entre guardado grupal y retiro; el mecanismo durable y su validación no aplicaron porque siguen pendientes de decisión.
+- [ ] T092 Realizar revisión manual de teclado, foco, pantalla pequeña, lector de pantalla y progreso conforme a `specs/E05-seguimiento/SEG-03/quickstart.md`; registrar evidencia y cualquier bloqueo sin marcar validado lo no observado.
+- [x] T093 Actualizar `specs/E05-seguimiento/SEG-03/plan.md`, `specs/E05-seguimiento/SEG-03/checklists/requirements.md` y `specs/E05-seguimiento/SEG-03/quickstart.md` con contratos aprobados, ejecución real, riesgos de PRO-18, SEG03-PROJ-01, SEG04-D01 y pendientes institucionales, sin declarar terminadas validaciones omitidas.
+- [x] T094 Revisar el alcance y la reversión de resultados y posibles migraciones en `specs/E05-seguimiento/SEG-03/plan.md` y `../GMG-FM-HubDatabase_DB/README.md`; no desplegar ni borrar historial o evidencia como parte de esta lista.
+
+## Dependencias, paralelismo y estrategia
+
+- Preparación T046–T050 → fundamentos T051–T054 → implementación afectada por cada contrato. T052 solo bloquea T078–T079 cuando se elige el protocolo durable; mientras tanto, implementar el comportamiento de resultado indeterminado sin reintento automático y mantener disponible la lectura US5.
+- US5 T055–T063 se puede desarrollar y validar de forma independiente de US4; US4 puede preevaluar usando SEG-01. Ambas historias se integran sobre la tabla y deben coordinar la edición compartida de `activity-tracking-list.tsx`, sus pruebas y los contratos de proyección. T062 precede T083 y T058 precede T069.
+- En US5, T055–T058 son paralelizables por archivo una vez fijadas sus entradas; T059–T061 afectan componentes distintos, pero su integración sigue el orden de datos y T062 depende de ellas. En US4, T064–T068, T070 y T071 son paralelizables por archivo; T069 espera T058. No ejecutar en paralelo T075/T079 ni T084/T086/T087, que comparten archivos.
+- T072–T080 requieren contratos acordados. T073 y T074 pueden prepararse en archivos distintos después de T072, pero T077 depende de T073–T076. T078 antecede T079 si existe migración; T080 y T081 acuerdan el mismo contrato. T083–T087 integran la interfaz. La validación de cada historia no acredita la otra.
+- **Incremento inicial propuesto:** US5 por sí sola ofrece lectura y filtro de campos especiales. US4 entrega la edición grupal cuando sus dependencias de seguridad y contratos estén satisfechas; el mecanismo durable y la retención no se consideran aprobados por elegir el incremento inicial. Las tareas T088–T094 completan validación y documentación sin implicar despliegue.
+
+---
+
+## Historial: tareas de las etapas anteriores
+
+Las siguientes tareas y autorizaciones se conservan como evidencia histórica. Sus referencias a la exclusión de edición masiva o a la selección local describen la etapa anterior; no cambian el alcance de T046–T094. Sus tareas sin marcar continúan pendientes salvo evidencia posterior explícita.
+
+# Tareas históricas: SEG-03 — vista de seguimiento de actividades
 
 **Entrada:** [especificación](spec.md), [plan](plan.md), [investigación](research.md), [modelo](data-model.md), [contrato](contracts/api.md) y [guía de validación](quickstart.md).
 

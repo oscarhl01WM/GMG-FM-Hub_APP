@@ -28,6 +28,7 @@ export type TrackingItem = {
   result: TrackingValue;
   specialFields: { state: "available" | "unavailable"; items: (TrackingValue & { name: string })[] };
 };
+export type TrackingSelectionItem = Pick<TrackingItem, "assignmentId" | "student" | "activity">;
 export type TrackingPage = {
   items: TrackingItem[];
   page: number;
@@ -44,6 +45,30 @@ export type TrackingPage = {
 export class TrackingReferenceError extends Error {
   constructor(public readonly code: string) { super("La selección ya no está disponible."); }
 }
+
+export type BulkKind = "minimumGrade" | "attendance" | "passFail" | "modules";
+export type BulkTrackingItem = { assignmentId: string; status: string; criterionKind: BulkKind | null; version: string | null;
+  activity: string | null; classification: "complete" | "partial" | "failed" | null; missingFields: string[] | null;
+  requiresCorrection: boolean; currentValue: number | boolean | null; simulated: boolean };
+export type BulkCriterionRequest = { rows: { assignmentId: string; version?: string | null; simulate?: boolean }[];
+  criterionKind: BulkKind; value: number | boolean; correctionConfirmed?: boolean; binding?: string };
+export class BulkTrackingError extends Error {
+  constructor(public readonly status: number, public readonly code?: string) { super("No fue posible completar la operación."); }
+}
+
+async function bulkRequest<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  const response = await apiRequest(`/api/v1/activity-tracking/bulk/${path}`, { method: "POST", body: JSON.stringify(body), signal });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({})) as { code?: string };
+    throw new BulkTrackingError(response.status, error.code);
+  }
+  return response.json() as Promise<T>;
+}
+export function inspectBulk(assignmentIds: string[], binding?: string, signal?: AbortSignal): Promise<{ binding: string; items: BulkTrackingItem[] }> {
+  return bulkRequest("inspect", { assignmentIds, binding }, signal);
+}
+export function previewBulk(request: BulkCriterionRequest): Promise<BulkTrackingItem[]> { return bulkRequest("preview", request); }
+export function saveBulk(request: BulkCriterionRequest): Promise<BulkTrackingItem[]> { return bulkRequest("save", request); }
 
 function waitForRetry(value: string | null, signal: AbortSignal): Promise<void> {
   const seconds = value && /^\d+$/.test(value) ? Number(value) : 2;

@@ -1,6 +1,6 @@
 # Guía de validación: SEG-03, primera fase
 
-Esta guía describe las validaciones de la primera fase. La evidencia ejecutada y sus límites se registran al final; los demás escenarios siguen pendientes. Utilizar solo datos sintéticos y una base/entorno aislados y autorizados; no usar datos reales ni iniciar despliegues. Las pruebas de integración y extremo a extremo no tienen herramienta institucional seleccionada; las comprobaciones funcionales siguientes no seleccionan una.
+Esta sección histórica describe las validaciones de la primera fase. La sección «Validación prevista de la tercera etapa» aparece después de la evidencia histórica y sustituye las expectativas anteriores de selección y campos especiales para esa etapa. Utilizar solo datos sintéticos y una base/entorno aislados y autorizados; no usar datos reales ni iniciar despliegues. Las pruebas de integración y extremo a extremo no tienen herramienta institucional seleccionada; las comprobaciones funcionales siguientes no seleccionan una.
 
 ## Preparación
 
@@ -50,3 +50,45 @@ Las pruebas unitarias cubren comportamientos de filtros, paginación, seguridad,
 - Frontend: 432 pruebas aprobadas, lint y compilación correctos. Se comprobó con datos sintéticos que al volver a montar la tabla se consulta de nuevo el resultado y estado.
 - La consulta de resultados en lote se ejecutó en SQL Server local con un ID sintético sin coincidencia y guardia disponible; no se consultaron valores personales ni se escribieron datos. La validación de un resultado guardado y la revisión completa de permisos en SQL aislado siguen pendientes.
 - Esta etapa no integra los valores de campos especiales ni la actualización masiva. La tabla sigue usando la caché CRM y las fuentes locales de asignaciones y resultados.
+# Validación prevista de la tercera etapa
+
+**Estado:** guía de planificación; estos escenarios todavía no se han ejecutado para la tercera etapa. La evidencia de etapas anteriores permanece más abajo. Usar únicamente datos sintéticos y entorno SQL aislado autorizado; no usar datos reales ni enviar a HubSpot. No se selecciona una herramienta nueva de integración o extremo a extremo.
+
+## Preparación propuesta
+
+Revisar [spec.md](spec.md), [plan.md](plan.md), [modelo](data-model.md) y [contrato propuesto](contracts/edicion-masiva.md). Tras implementar y acordar contratos, preparar negocios y permisos sintéticos, criterios de nota con mínimos distintos, asistencia, aprobado/reprobado y módulos; campos locales y especiales requeridos con valores, ausencias, cero, falso y opciones históricas; asignación retirada y reasignación con identidades distintas. Incluir suficientes filas para varias páginas y perfiles con acceso autorizado, denegado y revocado. Verificar por separado la guardia disponible e indisponible.
+
+## Escenarios de aceptación y seguridad
+
+1. Seleccionar en varias páginas, cambiar y limpiar filtros y conservar filas ocultas; la casilla superior afecta solo seleccionables visibles. Limpiar selección elimina también las ocultas. Volver de edición individual en la misma pestaña, revalidar y quitar con aviso las filas que dejaron de ser elegibles; cambiar sesión/actor no conserva selección ajena.
+2. Intentar marcar retiradas, negocios históricos y filas con datos o permisos no verificables. Mezclar criterios distintos o incluir módulos: mostrar el motivo sobre la tabla y deshabilitar edición. La falta confirmada de un campo requerido permite avance parcial.
+3. Evaluar una nota común, por ejemplo 80, en actividades con mínimos 70 y 85. Verificar aprobados, parciales por campos faltantes y reprobados; probar 0, 100, dos decimales, fuera de rango y precisión inválida, además de asistencia y aprobado/reprobado. No permitir borrar criterios ni cambiar otros valores.
+4. Revisar los cuatro pasos, quitar una fila oculta desde el resumen y verificar que la confirmación final es el primer momento con guardado. Solo completados tienen casilla de simulación predeterminada; desmarcarla conserva el guardado local. El resultado reprobado se guarda, pero no se simula.
+5. Durante el guardado, cambiar una versión, retirar una asignación o revocar permiso para una fila; comprobar revalidación y omisión por fila sin revertir éxitos. Verificar que al reintentar una omisión conocida no se repiten éxitos; ante conflicto mostrar ambos valores autorizados y pedir nueva confirmación. Una respuesta perdida debe permanecer indeterminada hasta contar con evidencia; repetir un valor no prueba autoría.
+6. Con evidencia sintética confiable de un envío previo y proveedor de prueba, verificar advertencia, confirmación explícita y omisión si falta; preservar la evidencia. Con guardia inaccesible fallar de forma segura. Un valor ya igual no crea revisión innecesaria y puede simularse si está completo y marcado. No crear confirmaciones reales ni solicitudes de envío a HubSpot.
+7. Confirmar animación y mensajes de progreso, sin porcentajes inventados; al terminar, mostrar guardados, simulados y omitidos con motivos seguros, actualizar tabla y retirar éxitos de la selección. Comprobar teclado, foco, cierre durante operación, lectores de pantalla, contraste y móvil/tableta/escritorio.
+8. Comprobar campos especiales por identidad `(asignación, campo)`, incluidas dos asignaciones de la misma actividad con valores distintos; filtrar por nombre y etiqueta/valor visible antes de paginar. Verificar cero, falso, opciones históricas, ausencia confirmada, fuente indisponible, IDs ajenos y ausencia de exposición de información no autorizada.
+9. En SQL aislado y autorizado, verificar atómicamente el no-op, la concurrencia entre escritores y el retiro. Si se acuerda persistir identidades de operación, probar confirmación seguida de pérdida de respuesta, repeticiones concurrentes, solicitud modificada, aislamiento entre actores, expiración según política aprobada y equivalencia de migración EF y SQL idempotente. No simular estas garantías solo con un proveedor en memoria.
+10. Reproducir la referencia de coordinación vencida simultáneamente con una ruta no disponible y registrar el resultado; coordinar cualquier corrección sin declarar que ya se resolvió. Mantener como pendiente SEG03-PROJ-01 hasta definición transversal.
+
+## Comandos existentes previstos
+
+- Backend, desde `../GMG-FM-BackEndHub_APP/backend/`: `dotnet test Hub.sln` y `dotnet build Hub.sln --no-restore -m:1`.
+- Frontend, desde `frontend/`: `npm run lint`, `npm run test` y `npm run build`.
+
+Estos comandos y las comprobaciones manuales se ejecutarán cuando corresponda durante la implementación; este plan no afirma que hayan pasado. Cualquier validación de migración seguirá el procedimiento de `../GMG-FM-HubDatabase_DB/README.md` y un destino autorizado.
+
+---
+
+## Evidencia de la tercera etapa
+
+- Backend: `dotnet test Hub.sln --no-restore -m:1` con conexión a un SQL Server desechable y datos sintéticos: 1.194 pruebas aprobadas y 2 omitidas de caché que requieren otra configuración SQL. Ejecuciones posteriores focalizadas aprobaron 21 pruebas de autorización y límites, 5 de proyección de seguimiento y 22 pruebas SQL de retiro y resultados. Entre estas, una carrera confirmó que un guardado grupal y un retiro concurrente conservan el resultado y su revisión; otra prueba grupal comprobó guardado de una asignación activa, omisión de una retirada y simulación; otra verificó lectura SQL de un campo capturado autorizado; y otra confirmó que el no-op no crea revisión y rechaza una versión obsoleta. No equivale a una validación funcional completa del navegador ni a validación institucional.
+- Frontend: `npm run test` pasó con 472 pruebas; tras el ajuste final de privacidad se repitieron 35 pruebas focalizadas. `npm run lint` y `npm run build` terminaron correctamente. Las pruebas cubren selección entre páginas, cambio de sesión, criterios incompatibles, cuatro pasos, reintento de conflicto y respuesta incierta. El caso simultáneo de coordinación y ruta obsoletas tiene prueba de recuperación.
+- Las migraciones existentes se aplicaron únicamente a una base desechable para pruebas; esta implementación no generó cambios de esquema ni scripts nuevos. No se ejecutó una escritura real a HubSpot ni se registraron confirmaciones de envío.
+- Pendiente: revisión manual en navegador, teclado, lector de pantalla y tamaños representativos; recuperación durable y retención; SEG03-PROJ-01, gestión del efecto contractual PRO-18 y validación institucional para datos y operación reales. Sin identidad durable, un resultado incierto no se reintenta automáticamente y la restricción se mantiene en el estado de la pestaña; una recarga completa pierde ese estado y requiere revisión individual antes de otra operación.
+
+## Evidencia del ajuste visual del diálogo
+
+- Frontend: `npm run test -- --runInBand` pasó con 476 pruebas; `npm run lint` y `tsc --noEmit --incremental false` terminaron correctamente. Las pruebas incluyen indicador de pasos, acciones, confirmación de cierre, secciones y textos de asistencia.
+- La revisión visual manual, de teclado y de tamaños de pantalla sigue pendiente: la política administrada del navegador bloqueó el acceso a `localhost:3000`. No se usó otra superficie para eludir el bloqueo ni se ejecutaron guardados.
+- Ajuste posterior: el resultado usa un diálogo compacto y «Editar» indica visualmente cuando está deshabilitado. Se ejecutaron 39 pruebas focalizadas de la tabla y el diálogo, además de lint y la comprobación de tipos; la revisión visual permanece pendiente.

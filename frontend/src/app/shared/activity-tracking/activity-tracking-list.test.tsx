@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { getActivityTracking, TrackingReferenceError, type TrackingPage } from "./activity-tracking-client";
+import { getActivityTracking, inspectBulk, BulkTrackingError, TrackingReferenceError, type TrackingPage } from "./activity-tracking-client";
 import { ActivityTrackingList } from "./activity-tracking-list";
 import { rememberTrackingView, takeTrackingView } from "./activity-tracking-view-state";
 
@@ -8,7 +8,7 @@ jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
 jest.mock("./activity-tracking-client", () => {
   const actual = jest.requireActual("./activity-tracking-client");
-  return { ...actual, getActivityTracking: jest.fn() };
+  return { ...actual, getActivityTracking: jest.fn(), inspectBulk: jest.fn() };
 });
 
 const page = (overrides: Partial<TrackingPage> = {}): TrackingPage => ({
@@ -23,6 +23,12 @@ const page = (overrides: Partial<TrackingPage> = {}): TrackingPage => ({
   cache: { partial: false, outdated: false, oldestAffectedAtUtc: null }, ...overrides,
 });
 
+beforeEach(() => {
+  jest.mocked(inspectBulk).mockImplementation(async ids => ({ binding: "sesion", items: ids.map(assignmentId => ({
+    assignmentId, status: "available", criterionKind: "minimumGrade", version: "none", activity: "Museo",
+    classification: null, missingFields: null, requiresCorrection: false, currentValue: null, simulated: false,
+  })) }));
+});
 afterEach(() => { takeTrackingView(); jest.resetAllMocks(); });
 
 it("restaura filtros y página al volver de una actividad y consulta resultados actualizados", async () => {
@@ -102,6 +108,20 @@ it("al restaurar una coordinación caducada solicita otra sin perder el filtro d
   expect(jest.mocked(getActivityTracking)).toHaveBeenNthCalledWith(2, expect.objectContaining({ page: 1, student: "Ana" }), "all", expect.any(AbortSignal));
 });
 
+it("solicita nuevamente coordinación y ruta cuando ambas referencias caducan", async () => {
+  rememberTrackingView({ query: { businessState: "Activo", page: 2, includeRetired: false, route: "ref:anterior", activityState: "",
+    student: "Ana", identification: "", activity: "", result: "", specialFields: "" }, coordination: "ref:caducado" });
+  jest.mocked(getActivityTracking).mockRejectedValueOnce(new TrackingReferenceError("coordination_reference_stale"))
+    .mockRejectedValueOnce(new TrackingReferenceError("route_reference_stale"))
+    .mockResolvedValueOnce(page({ selectedCoordination: "all" }));
+  render(<ActivityTrackingList />);
+  expect(await screen.findByText("Selecciona una coordinación para continuar.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Filtrar por ruta")).toHaveValue("__choose__");
+  expect(screen.getByLabelText("Filtrar por estudiante")).toHaveValue("Ana");
+  expect(screen.queryByText("Ana Ejemplo")).not.toBeInTheDocument();
+  expect(jest.mocked(getActivityTracking)).toHaveBeenNthCalledWith(3, expect.objectContaining({ route: "", student: "Ana" }), "all", expect.any(AbortSignal));
+});
+
 it("muestra las ocho columnas, retirada y ausencia sin inventar resultados", async () => {
   jest.mocked(getActivityTracking).mockResolvedValue(page());
   render(<ActivityTrackingList />);
@@ -113,6 +133,7 @@ it("muestra las ocho columnas, retirada y ausencia sin inventar resultados", asy
   const activityCell = screen.getByText("Museo").closest("td");
   expect(activityCell).toHaveTextContent(/Museo\s*Gira/);
   expect(screen.getByText("Retirada")).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo (retirada)" })).toBeDisabled();
   expect(screen.getByLabelText("Sin dato")).toHaveTextContent("-");
   expect(screen.getAllByText("No disponible")).toHaveLength(2);
   expect(screen.getByLabelText("Filtrar por resultado")).toBeEnabled();
@@ -122,6 +143,18 @@ it("muestra las ocho columnas, retirada y ausencia sin inventar resultados", asy
   region.focus();
   expect(region).toHaveFocus();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("muestra los valores de campos especiales recibidos para cada fila", async () => {
+  const first = page().items[0];
+  jest.mocked(getActivityTracking).mockResolvedValue(page({ items: [
+    { ...first, specialFields: { state: "available", items: [{ name: "Centro", state: "available", display: "Centro anterior" }] } },
+    { ...first, assignmentId: "nueva", student: "Luis", retired: false,
+      specialFields: { state: "available", items: [{ name: "Centro", state: "available", display: "Centro actual" }] } },
+  ] }));
+  render(<ActivityTrackingList />);
+  expect(await screen.findByText("Centro anterior")).toBeInTheDocument();
+  expect(screen.getByText("Centro actual")).toBeInTheDocument();
 });
 
 it("abre la actividad correcta al pulsar la fila y deja accesible el enlace sin interferir con la selección", async () => {
@@ -207,35 +240,83 @@ it("vuelve a consultar el resultado al regresar a la tabla", async () => {
   expect(within(refreshed).getByText("85")).toBeInTheDocument();
 });
 
-it("selecciona filas y la página visible, y limpia la selección al cambiar de página o filtro", async () => {
-  const item = page().items[0];
-  jest.mocked(getActivityTracking).mockImplementation(async query => page({ page: query.page, items: [item,
-    { ...item, assignmentId: "dos", student: "Luis", retired: false }] }));
+it("conserva la selección entre páginas y filtros y permite limpiarla", async () => {
+  const item = { ...page().items[0], retired: false };
+  jest.mocked(getActivityTracking).mockImplementation(async query => page({ page: query.page, items: query.page === 1 ? [item,
+    { ...item, assignmentId: "dos", student: "Luis" }] : [{ ...item, assignmentId: "tres", student: "Marta" }] }));
   render(<ActivityTrackingList />);
-  const first = await screen.findByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo (retirada)" });
+  const first = await screen.findByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo" });
   const second = screen.getByRole("checkbox", { name: "Seleccionar Luis · Museo" });
   const all = screen.getByRole("checkbox", { name: "Seleccionar todas las actividades de esta página" });
+  expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
+  await waitFor(() => expect(first).toBeEnabled());
   fireEvent.click(first);
   expect(first).toBeChecked();
+  await waitFor(() => expect(screen.getByRole("button", { name: "Editar" })).toBeEnabled());
   expect(all).toBePartiallyChecked();
   fireEvent.click(all);
   expect(first).toBeChecked();
   expect(second).toBeChecked();
   expect(all).toBeChecked();
-  expect(screen.queryByRole("button", { name: "Limpiar selección" })).not.toBeInTheDocument();
   expect(screen.queryByText(/actividades seleccionadas en esta página/)).not.toBeInTheDocument();
-  fireEvent.click(all);
-  expect(first).not.toBeChecked();
-  expect(second).not.toBeChecked();
-  fireEvent.click(all);
   fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
   await waitFor(() => expect(screen.getByText("Página 2 de 2")).toBeInTheDocument());
-  expect(screen.getByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo (retirada)" })).not.toBeChecked();
-  expect(all).not.toBeChecked();
-  const secondOnNextPage = screen.getByRole("checkbox", { name: "Seleccionar Luis · Museo" });
-  fireEvent.click(secondOnNextPage);
+  const third = screen.getByRole("checkbox", { name: "Seleccionar Marta · Museo" });
+  await waitFor(() => expect(third).toBeEnabled());
+  fireEvent.click(third);
+  fireEvent.click(screen.getByRole("button", { name: "Anterior" }));
+  await waitFor(() => expect(screen.getByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo" })).toBeChecked());
   fireEvent.change(screen.getByLabelText("Filtrar por actividad"), { target: { value: "Museo" } });
-  expect(screen.queryByRole("checkbox", { name: "Seleccionar Luis · Museo" })).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo" })).toBeChecked());
+  fireEvent.click(screen.getByRole("button", { name: "Limpiar selección" }));
+  expect(screen.getByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo" })).not.toBeChecked();
+  expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
+});
+
+it("revalida la selección al volver y la descarta si cambió la sesión", async () => {
+  const item = { ...page().items[0], retired: false };
+  jest.mocked(getActivityTracking).mockResolvedValue(page({ items: [item] }));
+  const first = render(<ActivityTrackingList />);
+  const checkbox = await screen.findByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo" });
+  await waitFor(() => expect(checkbox).toBeEnabled());
+  fireEvent.click(checkbox);
+  expect(checkbox).toBeChecked();
+  fireEvent.click(screen.getByText("Ana Ejemplo"));
+  const remembered = takeTrackingView();
+  expect(remembered?.selected).toHaveLength(1);
+  expect(remembered?.selected?.[0]).not.toHaveProperty("identification");
+  rememberTrackingView(remembered!);
+  first.unmount();
+  render(<ActivityTrackingList />);
+  await waitFor(() => expect(screen.getByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo" })).toBeChecked());
+  expect(jest.mocked(inspectBulk)).toHaveBeenCalledWith(["asignacion"], "sesion", expect.any(AbortSignal));
+});
+
+it("limpia una selección restaurada si el vínculo ya pertenece a otra sesión", async () => {
+  const item = { ...page().items[0], retired: false };
+  rememberTrackingView({ query: { businessState: "Activo", page: 1, includeRetired: false, route: "", activityState: "",
+    student: "", identification: "", activity: "", result: "", specialFields: "" }, coordination: undefined, selected: [item], binding: "anterior" });
+  jest.mocked(getActivityTracking).mockResolvedValue(page({ items: [item] }));
+  jest.mocked(inspectBulk).mockRejectedValueOnce(new BulkTrackingError(409, "selection_session_changed"));
+  render(<ActivityTrackingList />);
+  expect(await screen.findByText("La sesión cambió; se limpió la selección.")).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo" })).toBeEnabled());
+  expect(screen.getByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo" })).not.toBeChecked();
+});
+
+it.each(["attendance", "modules"] as const)("deshabilita la edición si la selección incluye criterio %s incompatible", async kind => {
+  const item = { ...page().items[0], retired: false };
+  jest.mocked(getActivityTracking).mockResolvedValue(page({ items: [item, { ...item, assignmentId: "dos", student: "Luis" }] }));
+  jest.mocked(inspectBulk).mockImplementation(async ids => ({ binding: "sesion", items: ids.map(id => ({ assignmentId: id,
+    status: "available", criterionKind: id === "dos" ? kind : "minimumGrade", version: "none", activity: "Museo",
+    classification: null, missingFields: null, requiresCorrection: false, currentValue: null, simulated: false })) }));
+  render(<ActivityTrackingList />);
+  const first = await screen.findByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo" });
+  await waitFor(() => expect(first).toBeEnabled());
+  fireEvent.click(first);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar Luis · Museo" }));
+  expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
+  expect(screen.getByRole("alert")).toHaveTextContent("criterios distintos");
 });
 
 it("muestra opciones generales breves en los filtros con su etiqueta accesible", async () => {
