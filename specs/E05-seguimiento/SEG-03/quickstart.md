@@ -1,5 +1,26 @@
 # Guía de validación: SEG-03, primera fase
 
+**Alcance histórico de esta guía:** los escenarios y evidencias de simulación no validan el envío real acordado en la [especificación actualizada](spec.md#sincronización-real-de-la-tercera-etapa). Los escenarios y evidencia del envío real aparecen a continuación; la implementación y sus pruebas no acreditan activación institucional.
+
+## Validación del envío grupal real
+
+Usar datos sintéticos, un proveedor de HubSpot de prueba y SQL descartable autorizado; no apuntar a un CRM real durante estas comprobaciones. El servicio recibe el criterio común y una identidad por envío seleccionado, valida la selección completa y conserva las transacciones independientes por asignación.
+
+**Cierre comunicado por el responsable:** SEG-03 se marca como completa. El responsable informó que probó varios escenarios contra HubSpot y funcionaron correctamente, y aceptó los estilos del diálogo. No se detallaron los escenarios, el conjunto de datos ni el ambiente, por lo que este registro no acredita pruebas exhaustivas ni aprobación de producción. Las verificaciones no realizadas siguen identificadas abajo y en [tasks.md](tasks.md).
+
+1. Preevaluar nota, asistencia y aprobado/reprobado, mínimos distintos, campos faltantes y capacidad SEG-04 para el valor propuesto. Solo completos elegibles muestran casilla marcada; desmarcados, parciales y reprobados se guardan localmente sin solicitud.
+2. Confirmar que un cambio completo marcado guarda y acepta en una transacción, que un valor idéntico usa la versión existente sin crear revisión y que una solicitud ya registrada no se duplica. Verificar criterios mixtos, identidades duplicadas, vínculo de sesión inválido y permisos denegados antes de mutar.
+3. Provocar un rechazo conocido de mapeo o recurso antes de aceptar: comprobar rollback y posterior guardado local con reautorización y versión. Ante conflicto, sesión inválida, respuesta perdida, cancelación o resultado indeterminado no efectuar fallback inseguro ni generar otro envío; consultar la misma identidad cuando esté disponible.
+4. Comprobar `queued`/pendiente, `confirmed`, `already_present`, `failed_not_applied` y `unknown` con dobles; el fallo de envío no borra un guardado confirmado. Verificar barreras de asignación y propiedad compartida, corrección protegida, retiro y ausencia de evidencia fabricada.
+5. Tras aceptar solicitudes, cerrar el diálogo con filas pendientes y consultar cada actividad individual. Solicitar la advertencia nativa al recargar o salir mientras haya progreso; tras recarga no recuperar el resumen grupal. Un navegador puede no mostrar su advertencia y una fila no procesada o incierta requiere revisión individual.
+6. Verificar el contenido congelado conforme a SEG-04: propiedad principal y campos especiales vinculados presentes, sin enviar campos exclusivamente locales ni agregar nota/asistencia como propiedad independiente. Ninguna casilla o aceptación constituye confirmación remota.
+
+**Evidencia automatizada:** `dotnet test Hub.sln --no-restore -m:1` pasó 1.306 pruebas y `dotnet build Hub.sln --no-restore -m:1` terminó correctamente; omitió 30 pruebas dependientes de configuración, de las cuales las 28 de SQL se ejecutaron por separado como se indica abajo. Quedan dos pruebas de caché dependientes de otra configuración. Frontend: 520 pruebas aprobadas, lint, comprobación de tipos y compilación de producción correctos; la compilación se ejecutó en una copia temporal para no afectar el servidor de desarrollo. La prueba focalizada adicional cubre estados `unknown` y operaciones anteriores. Existe una advertencia previa del analizador xUnit en `CrossPortfolioEditControllerTests.cs`.
+
+**Evidencia SQL:** en una base `HubRut05Test_*` descartable se aplicaron las migraciones existentes y se ejecutaron 28 pruebas de retiro y resultados con datos sintéticos. Incluyeron guardado y solicitud aceptados juntos sin despachar, no-op y repetición de identidad, rollback antes de fallback, barrera de propiedad compartida, campos especiales vinculados sin campos locales ni criterio adicional y carrera de guardado/retiro. La base se eliminó al terminar. No se inició un worker ni se efectuó una escritura a HubSpot durante estas pruebas. No se creó migración adicional.
+
+**Pendientes:** verificación manual de teclado y accesibilidad, casos automatizados adicionales y evaluación de carga; validación institucional de identidad, permisos, mapeos, historial, retención, conciliación de estados desconocidos y discrepancia SEG-04 RF-003/RF-014. Las pruebas automatizadas con dobles y SQL sintético no validan la escritura remota; el responsable informó por separado las pruebas reales indicadas arriba. Si el ambiente tiene SEG-04 habilitado, confirmar filas marcadas puede solicitar envíos reales.
+
 Esta sección histórica describe las validaciones de la primera fase. La sección «Validación prevista de la tercera etapa» aparece después de la evidencia histórica y sustituye las expectativas anteriores de selección y campos especiales para esa etapa. Utilizar solo datos sintéticos y una base/entorno aislados y autorizados; no usar datos reales ni iniciar despliegues. Las pruebas de integración y extremo a extremo no tienen herramienta institucional seleccionada; las comprobaciones funcionales siguientes no seleccionan una.
 
 ## Preparación
@@ -50,13 +71,13 @@ Las pruebas unitarias cubren comportamientos de filtros, paginación, seguridad,
 - Frontend: 432 pruebas aprobadas, lint y compilación correctos. Se comprobó con datos sintéticos que al volver a montar la tabla se consulta de nuevo el resultado y estado.
 - La consulta de resultados en lote se ejecutó en SQL Server local con un ID sintético sin coincidencia y guardia disponible; no se consultaron valores personales ni se escribieron datos. La validación de un resultado guardado y la revisión completa de permisos en SQL aislado siguen pendientes.
 - Esta etapa no integra los valores de campos especiales ni la actualización masiva. La tabla sigue usando la caché CRM y las fuentes locales de asignaciones y resultados.
-# Validación prevista de la tercera etapa
+# Validación histórica de la tercera etapa con simulación
 
-**Estado:** guía de planificación; estos escenarios todavía no se han ejecutado para la tercera etapa. La evidencia de etapas anteriores permanece más abajo. Usar únicamente datos sintéticos y entorno SQL aislado autorizado; no usar datos reales ni enviar a HubSpot. No se selecciona una herramienta nueva de integración o extremo a extremo.
+**Estado histórico:** guía anterior a la implementación; estos escenarios todavía no se han ejecutado para la tercera etapa. La evidencia de etapas anteriores permanece más abajo. Usar únicamente datos sintéticos y entorno SQL aislado autorizado; no usar datos reales ni enviar a HubSpot. No se selecciona una herramienta nueva de integración o extremo a extremo.
 
 ## Preparación propuesta
 
-Revisar [spec.md](spec.md), [plan.md](plan.md), [modelo](data-model.md) y [contrato propuesto](contracts/edicion-masiva.md). Tras implementar y acordar contratos, preparar negocios y permisos sintéticos, criterios de nota con mínimos distintos, asistencia, aprobado/reprobado y módulos; campos locales y especiales requeridos con valores, ausencias, cero, falso y opciones históricas; asignación retirada y reasignación con identidades distintas. Incluir suficientes filas para varias páginas y perfiles con acceso autorizado, denegado y revocado. Verificar por separado la guardia disponible e indisponible.
+Revisar [spec.md](spec.md), [plan.md](plan.md), [modelo](data-model.md) y [contrato propuesto](contracts/api.md#edicion-masiva). Tras implementar y acordar contratos, preparar negocios y permisos sintéticos, criterios de nota con mínimos distintos, asistencia, aprobado/reprobado y módulos; campos locales y especiales requeridos con valores, ausencias, cero, falso y opciones históricas; asignación retirada y reasignación con identidades distintas. Incluir suficientes filas para varias páginas y perfiles con acceso autorizado, denegado y revocado. Verificar por separado la guardia disponible e indisponible.
 
 ## Escenarios de aceptación y seguridad
 

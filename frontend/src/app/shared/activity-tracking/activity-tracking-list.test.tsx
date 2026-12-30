@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { getActivityTracking, inspectBulk, BulkTrackingError, TrackingReferenceError, type TrackingPage } from "./activity-tracking-client";
+import { getActivityTracking, inspectBulk, previewBulk, saveBulk, BulkTrackingError, TrackingReferenceError, type TrackingPage } from "./activity-tracking-client";
+import { getResultSendOperation, type SendOperation } from "../students/[id]/activity-results/activity-results-client";
 import { ActivityTrackingList } from "./activity-tracking-list";
 import { rememberTrackingView, takeTrackingView } from "./activity-tracking-view-state";
 
@@ -8,7 +9,15 @@ jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
 jest.mock("./activity-tracking-client", () => {
   const actual = jest.requireActual("./activity-tracking-client");
-  return { ...actual, getActivityTracking: jest.fn(), inspectBulk: jest.fn() };
+  return { ...actual, getActivityTracking: jest.fn(), inspectBulk: jest.fn(), previewBulk: jest.fn(), saveBulk: jest.fn() };
+});
+jest.mock("../students/[id]/activity-results/activity-results-client", () => ({
+  ...jest.requireActual("../students/[id]/activity-results/activity-results-client"), getResultSendOperation: jest.fn(),
+}));
+
+beforeAll(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", ""); } });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", { configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute("open"); } });
 });
 
 const page = (overrides: Partial<TrackingPage> = {}): TrackingPage => ({
@@ -271,6 +280,72 @@ it("conserva la selección entre páginas y filtros y permite limpiarla", async 
   fireEvent.click(screen.getByRole("button", { name: "Limpiar selección" }));
   expect(screen.getByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo" })).not.toBeChecked();
   expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
+});
+
+it("advierte al recargar tras cerrar el diálogo mientras un envío aceptado sigue pendiente", async () => {
+  const item = { ...page().items[0], retired: false };
+  jest.mocked(getActivityTracking).mockResolvedValue(page({ items: [item], totalPages: 1 }));
+  const preview = { assignmentId: item.assignmentId, status: "available", criterionKind: "minimumGrade" as const,
+    version: "none", activity: "Museo", classification: "complete" as const, missingFields: [], requiresCorrection: false,
+    currentValue: null, canRequestSend: true };
+  jest.mocked(previewBulk).mockResolvedValue([preview]);
+  jest.mocked(saveBulk).mockImplementation(async request => [{ ...preview, status: "saved", sendStatus: "queued", operationId: request.rows[0].operationId }]);
+  let finish!: (result: SendOperation) => void;
+  jest.mocked(getResultSendOperation).mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  render(<ActivityTrackingList />);
+  const checkbox = await screen.findByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo" });
+  await waitFor(() => expect(checkbox).toBeEnabled());
+  fireEvent.click(checkbox);
+  fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.change(screen.getByLabelText("Nota (0–100)"), { target: { value: "80" } });
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  await screen.findByText("Completados");
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+  await screen.findByText(/Envío pendiente/);
+  await waitFor(() => expect(getResultSendOperation).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole("button", { name: "Aceptar" }));
+  const pending = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(pending);
+  expect(pending.defaultPrevented).toBe(true);
+  const operationId = jest.mocked(getResultSendOperation).mock.calls[0][1];
+  await act(async () => finish({ operationId, state: "confirmed", resultVersion: "v1", failureCode: null, isRequester: true }));
+  await waitFor(() => {
+    const settled = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(settled);
+    expect(settled.defaultPrevented).toBe(false);
+  });
+});
+
+it("no restaura el progreso grupal después de volver a montar la página", async () => {
+  const item = { ...page().items[0], retired: false };
+  jest.mocked(getActivityTracking).mockResolvedValue(page({ items: [item], totalPages: 1 }));
+  const preview = { assignmentId: item.assignmentId, status: "available", criterionKind: "minimumGrade" as const,
+    version: "none", activity: "Museo", classification: "complete" as const, missingFields: [], requiresCorrection: false,
+    currentValue: null, canRequestSend: true };
+  jest.mocked(previewBulk).mockResolvedValue([preview]);
+  jest.mocked(saveBulk).mockImplementation(async request => [{ ...preview, status: "saved", sendStatus: "queued", operationId: request.rows[0].operationId }]);
+  jest.mocked(getResultSendOperation).mockImplementation(() => new Promise(() => {}));
+  const view = render(<ActivityTrackingList />);
+  const checkbox = await screen.findByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo" });
+  await waitFor(() => expect(checkbox).toBeEnabled());
+  fireEvent.click(checkbox);
+  fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.change(screen.getByLabelText("Nota (0–100)"), { target: { value: "80" } });
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  await screen.findByText("Completados");
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+  await screen.findByText(/Envío pendiente/);
+  view.unmount();
+  render(<ActivityTrackingList />);
+  await screen.findByText("Ana Ejemplo");
+  expect(screen.queryByText(/Resultado de la operación/)).not.toBeInTheDocument();
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(false);
 });
 
 it("revalida la selección al volver y la descarta si cambió la sesión", async () => {

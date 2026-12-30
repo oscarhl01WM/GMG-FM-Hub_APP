@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { getActivityTracking, inspectBulk, BulkTrackingError, TrackingReferenceError, type BulkTrackingItem, type TrackingItem, type TrackingSelectionItem, type TrackingPage, type TrackingQuery,
   type TrackingStatus, type TrackingValue } from "./activity-tracking-client";
 import { rememberTrackingView, takeTrackingView } from "./activity-tracking-view-state";
-import { ActivityTrackingBulkDialog } from "./activity-tracking-bulk-dialog";
+import { getResultSendOperation } from "../students/[id]/activity-results/activity-results-client";
+import { ActivityTrackingBulkDialog, type AcceptedSend } from "./activity-tracking-bulk-dialog";
 import styles from "./activity-tracking.module.css";
 
 const initialQuery = (): TrackingQuery => ({ businessState: "Activo", page: 1, includeRetired: false,
@@ -55,6 +56,8 @@ export function ActivityTrackingList() {
   const [currentBinding, setCurrentBinding] = useState<string | undefined>(undefined);
   const [uncertain, setUncertain] = useState<Set<string>>(() => new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState(false);
+  const [sendStates, setSendStates] = useState<Map<string, AcceptedSend>>(() => new Map());
   const [ready, setReady] = useState(false);
   const coordination = useRef<string | undefined>(undefined);
   const selectionBinding = useRef<string | undefined>(undefined);
@@ -62,6 +65,54 @@ export function ActivityTrackingList() {
   const selectedRef = useRef(selected);
 
   useEffect(() => { selectedRef.current = selected; }, [selected]);
+
+  useEffect(() => {
+    const pending = [...sendStates.values()].some(send => send.state === "queued" || send.state === "dispatching");
+    if (!bulkProgress && !pending) return;
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = ""; }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [bulkProgress, sendStates]);
+
+  useEffect(() => {
+    const pending = [...sendStates.values()].filter(send => send.state === "queued" || send.state === "dispatching");
+    if (!pending.length) return;
+    const controller = new AbortController();
+    let refreshing = false;
+    async function refresh() {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const updates: AcceptedSend[] = [];
+        let position = 0;
+        async function worker() {
+          while (position < pending.length && !controller.signal.aborted) {
+            const send = pending[position++];
+            try {
+              const result = await getResultSendOperation(send.assignmentId, send.operationId, controller.signal);
+              if (result.isRequester && result.operationId === send.operationId)
+                updates.push({ ...send, state: result.state, failureCode: result.failureCode });
+            } catch { /* Se conserva el estado pendiente hasta poder verificarlo. */ }
+          }
+        }
+        await Promise.all(Array.from({ length: Math.min(5, pending.length) }, worker));
+        if (controller.signal.aborted) return;
+        setSendStates(current => {
+          let next: Map<string, AcceptedSend> | undefined;
+          for (const update of updates) {
+            const previous = current.get(update.assignmentId);
+            if (previous?.operationId === update.operationId && (previous.state !== update.state || previous.failureCode !== update.failureCode)) {
+              next ??= new Map(current); next.set(update.assignmentId, update);
+            }
+          }
+          return next ?? current;
+        });
+      } finally { refreshing = false; }
+    }
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 5000);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, [sendStates]);
 
   useEffect(() => {
     const saved = takeTrackingView();
@@ -352,6 +403,8 @@ export function ActivityTrackingList() {
       </div>}
     </>}
     {bulkOpen && <ActivityTrackingBulkDialog items={[...selected.values()]} capabilities={capabilities} binding={currentBinding} onClose={() => setBulkOpen(false)}
+      onProgressChange={setBulkProgress} sendStates={sendStates}
+      onAccepted={rows => setSendStates(current => { const next = new Map(current); rows.forEach(row => next.set(row.assignmentId, row)); return next; })}
       onRemove={id => setSelected(current => { const next = new Map(current); next.delete(id); return next; })}
       onSaved={ids => { setSelected(current => { const next = new Map(current); ids.forEach(id => next.delete(id)); return next; }); setAttempt(value => value + 1); }}
       onUncertain={ids => { if (ids.length === 0) return; setUncertain(current => new Set([...current, ...ids])); setSelected(current => { const next = new Map(current); ids.forEach(id => next.delete(id)); return next; }); setNotice("Hay resultados sin confirmar. Verifica cada actividad individual antes de volver a editarla."); }} />}

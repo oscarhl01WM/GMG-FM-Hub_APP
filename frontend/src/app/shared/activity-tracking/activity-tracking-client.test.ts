@@ -45,3 +45,11 @@ it("no repite automáticamente un guardado si la red falla", async () => {
   expect(jest.mocked(apiRequest)).toHaveBeenCalledTimes(1);
   expect(new BulkTrackingError(503)).toBeInstanceOf(Error);
 });
+
+it("envía la intención real y la identidad por fila sin afirmar confirmación", async () => {
+  jest.mocked(apiRequest).mockResolvedValueOnce({ ok: true, json: async () => [{ assignmentId: "a", status: "saved", sendStatus: "queued" }] } as Response);
+  const request = { rows: [{ assignmentId: "a", version: "v1", requestSend: true, operationId: "op1" }],
+    criterionKind: "attendance" as const, value: true, binding: "vinculo" };
+  await expect(saveBulk(request)).resolves.toEqual([{ assignmentId: "a", status: "saved", sendStatus: "queued" }]);
+  expect(apiRequest).toHaveBeenCalledWith("/api/v1/activity-tracking/bulk/save", expect.objectContaining({ body: JSON.stringify(request) }));
+});

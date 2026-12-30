@@ -1,8 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ActivityTrackingBulkDialog } from "./activity-tracking-bulk-dialog";
 import { previewBulk, saveBulk, type BulkTrackingItem, type TrackingItem } from "./activity-tracking-client";
+import { getResultSendOperation } from "../students/[id]/activity-results/activity-results-client";
 
 jest.mock("./activity-tracking-client", () => ({ ...jest.requireActual("./activity-tracking-client"), previewBulk: jest.fn(), saveBulk: jest.fn() }));
+jest.mock("../students/[id]/activity-results/activity-results-client", () => ({
+  ...jest.requireActual("../students/[id]/activity-results/activity-results-client"), getResultSendOperation: jest.fn(),
+}));
 
 beforeAll(() => {
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", ""); } });
@@ -18,14 +22,14 @@ function item(id: string, student: string): TrackingItem {
 }
 function row(id: string, classification: BulkTrackingItem["classification"], missingFields: string[] = []): BulkTrackingItem {
   return { assignmentId: id, status: "available", criterionKind: "minimumGrade", version: "none", activity: "Inglés",
-    classification, missingFields, requiresCorrection: false, currentValue: null, simulated: false };
+    classification, missingFields, requiresCorrection: false, currentValue: null, simulated: false, canRequestSend: classification === "complete" };
 }
 
-it("revisa las tres categorías y solo simula las filas completas marcadas al confirmar", async () => {
+it("revisa las tres categorías y solicita envío solo para filas completas marcadas", async () => {
   const rows = [item("a", "Ana"), item("l", "Luis"), item("s", "Sofía")];
   const capabilities = new Map(rows.map(entry => [entry.assignmentId, row(entry.assignmentId, null)]));
   jest.mocked(previewBulk).mockResolvedValue([row("a", "complete"), row("l", "partial", ["Centro"]), row("s", "failed")]);
-  jest.mocked(saveBulk).mockResolvedValue([{ ...row("a", null), status: "saved", simulated: true },
+  jest.mocked(saveBulk).mockImplementation(async request => [{ ...row("a", null), status: "saved", sendStatus: "queued", operationId: request.rows[0].operationId },
     { ...row("l", null), status: "saved" }, { ...row("s", null), status: "saved" }]);
   const onSaved = jest.fn();
   render(<ActivityTrackingBulkDialog items={rows} capabilities={capabilities} onClose={jest.fn()} onRemove={jest.fn()} onSaved={onSaved} onUncertain={jest.fn()} />);
@@ -44,9 +48,9 @@ it("revisa las tres categorías y solo simula las filas completas marcadas al co
   expect(approved).not.toContainElement(failed);
   expect(screen.getByRole("heading", { name: "Aprobados", level: 3 })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Reprobados", level: 3 })).toBeInTheDocument();
-  expect(screen.getByRole("checkbox", { name: /Simular sincronización de Ana/ })).toBeChecked();
-  expect(screen.queryByRole("checkbox", { name: /Simular sincronización de Luis/ })).not.toBeInTheDocument();
-  expect(screen.queryByRole("checkbox", { name: /Simular sincronización de Sofía/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: /Enviar a HubSpot Ana/ })).toBeChecked();
+  expect(screen.queryByRole("checkbox", { name: /Enviar a HubSpot Luis/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("checkbox", { name: /Enviar a HubSpot Sofía/ })).not.toBeInTheDocument();
   expect(within(screen.getByText("Reprobados").parentElement!).getByText(/Sofía/)).toBeInTheDocument();
   expect(saveBulk).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
@@ -54,10 +58,10 @@ it("revisa las tres categorías y solo simula las filas completas marcadas al co
   fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledWith(["a", "l", "s"]));
   expect(saveBulk).toHaveBeenCalledWith(expect.objectContaining({ value: 80, rows: [
-    { assignmentId: "a", version: "none", simulate: true }, { assignmentId: "l", version: "none", simulate: false },
-    { assignmentId: "s", version: "none", simulate: false },
+    { assignmentId: "a", version: "none", requestSend: true, operationId: expect.any(String) }, { assignmentId: "l", version: "none", requestSend: false },
+    { assignmentId: "s", version: "none", requestSend: false },
   ] }));
-  expect(screen.getByText(/sincronización simulada/i)).toBeInTheDocument();
+  expect(screen.getByText(/Envío pendiente/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Aceptar" })).toBeInTheDocument();
 });
 
@@ -76,6 +80,54 @@ it("no ofrece reintento automático cuando se pierde la respuesta del guardado",
   expect(await screen.findByText(/Resultado no confirmado/)).toBeInTheDocument();
   expect(onUncertain).toHaveBeenCalledWith(["a"]);
   expect(screen.queryByRole("button", { name: "Revisar filas omitidas" })).not.toBeInTheDocument();
+});
+
+it("recupera una aceptación perdida consultando la misma operación, sin reenviar", async () => {
+  const rows = [item("a", "Ana")];
+  jest.mocked(previewBulk).mockResolvedValue([row("a", "complete")]);
+  jest.mocked(saveBulk).mockRejectedValue(new TypeError("respuesta perdida"));
+  jest.mocked(getResultSendOperation).mockImplementation(async (_id, operationId) => ({
+    operationId, state: "queued", resultVersion: "guardada", failureCode: null, isRequester: true,
+  }));
+  const onSaved = jest.fn(); const onAccepted = jest.fn(); const onUncertain = jest.fn();
+  render(<ActivityTrackingBulkDialog items={rows} capabilities={new Map([["a", row("a", null)]])} onClose={jest.fn()}
+    onRemove={jest.fn()} onSaved={onSaved} onUncertain={onUncertain} onAccepted={onAccepted} />);
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.change(screen.getByLabelText("Nota (0–100)"), { target: { value: "80" } });
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  await screen.findByText("Completados");
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+  expect(await screen.findByText(/Guardado o sin cambios · Envío pendiente/)).toBeInTheDocument();
+  const operationId = jest.mocked(saveBulk).mock.calls[0][0].rows[0].operationId;
+  expect(getResultSendOperation).toHaveBeenCalledWith("a", operationId, expect.any(AbortSignal));
+  expect(saveBulk).toHaveBeenCalledTimes(1);
+  expect(onSaved).toHaveBeenCalledWith(["a"]);
+  expect(onUncertain).toHaveBeenCalledWith([]);
+  expect(onAccepted).toHaveBeenCalledWith([expect.objectContaining({ assignmentId: "a", operationId, state: "queued" })]);
+});
+
+it("no atribuye a la persona una operación recuperada de otro solicitante", async () => {
+  const rows = [item("a", "Ana")];
+  jest.mocked(previewBulk).mockResolvedValue([row("a", "complete")]);
+  jest.mocked(saveBulk).mockRejectedValue(new TypeError("respuesta perdida"));
+  jest.mocked(getResultSendOperation).mockImplementation(async (_id, operationId) => ({
+    operationId, state: "confirmed", resultVersion: "v1", failureCode: null, isRequester: false,
+  }));
+  const onSaved = jest.fn(); const onUncertain = jest.fn();
+  render(<ActivityTrackingBulkDialog items={rows} capabilities={new Map([["a", row("a", null)]])} onClose={jest.fn()}
+    onRemove={jest.fn()} onSaved={onSaved} onUncertain={onUncertain} />);
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.change(screen.getByLabelText("Nota (0–100)"), { target: { value: "80" } });
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  await screen.findByText("Completados");
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+  expect(await screen.findByText(/Resultado no confirmado/)).toBeInTheDocument();
+  expect(screen.queryByText(/Enviado a HubSpot/)).not.toBeInTheDocument();
+  expect(onSaved).toHaveBeenCalledWith([]);
+  expect(onUncertain).toHaveBeenCalledWith(["a"]);
+  expect(saveBulk).toHaveBeenCalledTimes(1);
 });
 
 it("permite revisar un conflicto sin repetir las filas ya guardadas", async () => {
@@ -98,7 +150,7 @@ it("permite revisar un conflicto sin repetir las filas ya guardadas", async () =
   fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
   await waitFor(() => expect(saveBulk).toHaveBeenCalledTimes(2));
-  expect(jest.mocked(saveBulk).mock.calls[1][0].rows).toEqual([{ assignmentId: "l", version: "nueva", simulate: true }]);
+  expect(jest.mocked(saveBulk).mock.calls[1][0].rows).toEqual([{ assignmentId: "l", version: "nueva", requestSend: true, operationId: expect.any(String) }]);
 });
 
 it("muestra la advertencia y requiere una confirmación explícita para la corrección protegida", async () => {
@@ -127,6 +179,90 @@ it("permite quitar una fila antes de revisar", () => {
   fireEvent.click(within(entry).getByRole("button", { name: "Quitar Ana · Inglés" }));
   expect(onRemove).toHaveBeenCalledWith("a");
   expect(previewBulk).not.toHaveBeenCalled();
+});
+
+it("permite guardar localmente y explica cuándo el envío no está disponible", async () => {
+  const rows = [item("a", "Ana"), item("l", "Luis")];
+  jest.mocked(previewBulk).mockResolvedValue([row("a", "complete"), { ...row("l", "complete"), canRequestSend: false }]);
+  jest.mocked(saveBulk).mockResolvedValue(rows.map(entry => ({ ...row(entry.assignmentId, null), status: "saved" })));
+  render(<ActivityTrackingBulkDialog items={rows} capabilities={new Map(rows.map(entry => [entry.assignmentId, row(entry.assignmentId, null)]))}
+    onClose={jest.fn()} onRemove={jest.fn()} onSaved={jest.fn()} onUncertain={jest.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.change(screen.getByLabelText("Nota (0–100)"), { target: { value: "80" } });
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  const checkbox = await screen.findByRole("checkbox", { name: /Enviar a HubSpot Ana/ });
+  fireEvent.click(checkbox);
+  expect(screen.queryByRole("checkbox", { name: /Enviar a HubSpot Luis/ })).not.toBeInTheDocument();
+  expect(screen.getByText(/Envío no disponible/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+  await waitFor(() => expect(saveBulk).toHaveBeenCalled());
+  expect(jest.mocked(saveBulk).mock.calls[0][0].rows).toEqual([
+    { assignmentId: "a", version: "none", requestSend: false }, { assignmentId: "l", version: "none", requestSend: false },
+  ]);
+});
+
+it("distingue el contenido ya sincronizado de un envío no disponible", async () => {
+  const rows = [item("a", "Ana"), item("l", "Luis")];
+  jest.mocked(previewBulk).mockResolvedValue([
+    { ...row("a", "complete"), canRequestSend: false, sendStatus: "already_synced" },
+    { ...row("l", "complete"), canRequestSend: false, sendStatus: "unavailable" },
+  ]);
+  render(<ActivityTrackingBulkDialog items={rows} capabilities={new Map(rows.map(entry => [entry.assignmentId, row(entry.assignmentId, null)]))}
+    onClose={jest.fn()} onRemove={jest.fn()} onSaved={jest.fn()} onUncertain={jest.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.change(screen.getByLabelText("Nota (0–100)"), { target: { value: "80" } });
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  expect(await screen.findByText("Ya sincronizada con HubSpot")).toBeInTheDocument();
+  expect(screen.getByText("Envío no disponible para esta actividad.")).toBeInTheDocument();
+  expect(screen.queryByRole("checkbox", { name: /Enviar a HubSpot/ })).not.toBeInTheDocument();
+});
+
+it("no atribuye un envío anterior al guardar localmente la misma actividad", async () => {
+  const rows = [item("a", "Ana")];
+  jest.mocked(previewBulk).mockResolvedValue([row("a", "complete")]);
+  jest.mocked(saveBulk).mockResolvedValue([{ ...row("a", null), status: "saved" }]);
+  render(<ActivityTrackingBulkDialog items={rows} capabilities={new Map([["a", row("a", null)]])}
+    onClose={jest.fn()} onRemove={jest.fn()} onSaved={jest.fn()} onUncertain={jest.fn()}
+    sendStates={new Map([["a", { assignmentId: "a", operationId: "anterior", state: "confirmed" }]])} />);
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.change(screen.getByLabelText("Nota (0–100)"), { target: { value: "80" } });
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.click(await screen.findByRole("checkbox", { name: /Enviar a HubSpot Ana/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+  expect(await screen.findByText("Guardado")).toBeInTheDocument();
+  expect(screen.queryByText(/Enviado a HubSpot/)).not.toBeInTheDocument();
+});
+
+it("muestra un fallo remoto posterior sin perder el guardado confirmado", async () => {
+  const rows = [item("a", "Ana")];
+  jest.mocked(previewBulk).mockResolvedValue([row("a", "complete")]);
+  jest.mocked(saveBulk).mockImplementation(async request => [{ ...row("a", null), status: "saved", sendStatus: "queued", operationId: request.rows[0].operationId }]);
+  const props = { items: rows, capabilities: new Map([["a", row("a", null)]]), onClose: jest.fn(),
+    onRemove: jest.fn(), onSaved: jest.fn(), onUncertain: jest.fn() };
+  const view = render(<ActivityTrackingBulkDialog {...props} />);
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.change(screen.getByLabelText("Nota (0–100)"), { target: { value: "80" } });
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  await screen.findByText("Completados");
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+  await screen.findByText(/Guardado · Envío pendiente/);
+  const operationId = jest.mocked(saveBulk).mock.calls[0][0].rows[0].operationId!;
+  view.rerender(<ActivityTrackingBulkDialog {...props} sendStates={new Map([["a", {
+    assignmentId: "a", operationId, state: "failed_not_applied", failureCode: "permission_denied",
+  }]])} />);
+  expect(screen.getByText(/Guardado · No se pudo enviar a HubSpot por falta de permisos/)).toBeInTheDocument();
+  view.rerender(<ActivityTrackingBulkDialog {...props} sendStates={new Map([["a", {
+    assignmentId: "a", operationId, state: "unknown",
+  }]])} />);
+  expect(screen.getByText(/Guardado · Resultado de envío desconocido/)).toBeInTheDocument();
+  view.rerender(<ActivityTrackingBulkDialog {...props} sendStates={new Map([["a", {
+    assignmentId: "a", operationId: "otra-operacion", state: "confirmed",
+  }]])} />);
+  expect(screen.getByText(/Guardado · Envío pendiente/)).toBeInTheDocument();
+  expect(screen.queryByText(/Enviado a HubSpot/)).not.toBeInTheDocument();
 });
 
 it("mantiene el diálogo abierto y muestra progreso mientras se guarda", async () => {

@@ -1,14 +1,19 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { getResultSendOperation } from "../students/[id]/activity-results/activity-results-client";
 import { BulkTrackingError, previewBulk, saveBulk, type BulkCriterionRequest, type BulkKind, type BulkTrackingItem, type TrackingSelectionItem } from "./activity-tracking-client";
 import styles from "./activity-tracking.module.css";
 
 type Props = { items: TrackingSelectionItem[]; capabilities: Map<string, BulkTrackingItem>; binding?: string; onClose: () => void;
-  onRemove: (id: string) => void; onSaved: (ids: string[]) => void; onUncertain: (ids: string[]) => void };
+  onRemove: (id: string) => void; onSaved: (ids: string[]) => void; onUncertain: (ids: string[]) => void;
+  onProgressChange?: (active: boolean) => void; onAccepted?: (rows: AcceptedSend[]) => void;
+  sendStates?: ReadonlyMap<string, AcceptedSend> };
+export type AcceptedSend = { assignmentId: string; operationId: string; state: string; failureCode?: string | null };
 
-/** Revisa y guarda un único criterio sin escribir en HubSpot. */
-export function ActivityTrackingBulkDialog({ items, capabilities, binding, onClose, onRemove, onSaved, onUncertain }: Props) {
+/** Revisa el criterio y solicita los envíos explícitos al confirmar. */
+export function ActivityTrackingBulkDialog({ items, capabilities, binding, onClose, onRemove, onSaved, onUncertain,
+  onProgressChange, onAccepted, sendStates }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const [original] = useState(items);
@@ -16,7 +21,7 @@ export function ActivityTrackingBulkDialog({ items, capabilities, binding, onClo
   const [step, setStep] = useState(1);
   const [entry, setEntry] = useState("");
   const [preview, setPreview] = useState<BulkTrackingItem[]>([]);
-  const [simulate, setSimulate] = useState<Set<string>>(() => new Set());
+  const [sendSelected, setSendSelected] = useState<Set<string>>(() => new Set());
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -39,6 +44,7 @@ export function ActivityTrackingBulkDialog({ items, capabilities, binding, onClo
     switch (status) {
       case "saved": return "Guardado";
       case "unchanged": return "Sin cambios";
+      case "local_confirmed": return "Guardado o sin cambios";
       case "indeterminate": return "Resultado no confirmado";
       case "assignment_retired": return "Omitido: la asignación fue retirada";
       case "session_invalid": return "Omitido: la sesión ya no es válida";
@@ -49,6 +55,31 @@ export function ActivityTrackingBulkDialog({ items, capabilities, binding, onClo
       case "invalid_input": return "Omitido: el valor no es válido";
       default: return "Omitido: no se pudo verificar o guardar";
     }
+  }
+  function sendOutcome(status?: string | null, failure?: string | null) {
+    switch (status) {
+      case "queued": case "dispatching": return "Envío pendiente";
+      case "confirmed": return "Enviado a HubSpot";
+      case "already_present": return "Ya estaba en HubSpot";
+      case "unknown": return "Resultado de envío desconocido; verifica la actividad";
+      case "acceptance_unknown": return "No se confirmó la aceptación del envío; verifica la actividad";
+      case "failed_not_applied":
+        return failure === "permission_denied" ? "No se pudo enviar a HubSpot por falta de permisos" :
+          failure === "property_changed" ? "Las propiedades vinculadas cambiaron" : "No se pudo enviar a HubSpot";
+      case "rejected":
+        if (failure === "send_already_recorded") return "Ya existe un registro de sincronización";
+        if (failure === "mapping_changed") return "Las propiedades vinculadas no están disponibles o cambiaron";
+        if (failure === "send_resource_busy" || failure === "send_in_progress") return "Hay otro envío en curso para esta actividad o propiedad";
+        if (failure === "send_not_ready") return "La actividad aún no está lista para enviar";
+        return "No se pudo solicitar el envío a HubSpot";
+      case "cancelled": return "Envío cancelado";
+      default: return "";
+    }
+  }
+  function resultSendOutcome(row: BulkTrackingItem) {
+    const observed = row.operationId ? sendStates?.get(row.assignmentId) : undefined;
+    const matching = observed?.operationId === row.operationId ? observed : undefined;
+    return sendOutcome(matching?.state ?? row.sendStatus, matching?.failureCode ?? row.sendFailureCode);
   }
   function value(): number | boolean | null {
     if (kind === "minimumGrade") {
@@ -69,28 +100,66 @@ export function ActivityTrackingBulkDialog({ items, capabilities, binding, onClo
     try {
       const result = await previewBulk(proposal);
       setPreview(result);
-      setSimulate(new Set(result.filter(row => row.status === "available" && row.classification === "complete").map(row => row.assignmentId)));
+      setSendSelected(new Set(result.filter(row => row.status === "available" && row.classification === "complete" && row.canRequestSend).map(row => row.assignmentId)));
       setConfirmed(false); setRetrying(isRetry); setResults(null); setStep(3);
     } catch { setError("No fue posible revisar las actividades. Inténtalo de nuevo."); }
     finally { setBusy(""); }
   }
   async function confirm() {
     const eligible = preview.filter(row => row.status === "available" && row.version);
-    const proposal = request(eligible.map(row => ({ assignmentId: row.assignmentId, version: row.version, simulate: simulate.has(row.assignmentId) })));
+    let proposal: BulkCriterionRequest | null;
+    try {
+      proposal = request(eligible.map(row => sendSelected.has(row.assignmentId)
+        ? { assignmentId: row.assignmentId, version: row.version, requestSend: true, operationId: crypto.randomUUID() }
+        : { assignmentId: row.assignmentId, version: row.version, requestSend: false }));
+    } catch { setError("No fue posible preparar los identificadores de envío. Inténtalo en una conexión segura."); return; }
     if (!proposal || eligible.length === 0) { setError("No hay actividades disponibles para guardar."); return; }
-    setError(""); setBusy("Guardando los cambios y simulando la sincronización…");
+    const operationIds = new Map(proposal.rows.map(row => [row.assignmentId, row.operationId]));
+    setError(""); setBusy("Guardando los cambios y solicitando los envíos…"); onProgressChange?.(true);
+    async function recover(rows: BulkTrackingItem[]): Promise<BulkTrackingItem[]> {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 5000);
+      try {
+        const recovered: BulkTrackingItem[] = [];
+        for (const row of rows) {
+          const operationId = operationIds.get(row.assignmentId);
+          if (row.status !== "indeterminate" || !operationId) { recovered.push(row); continue; }
+          let result = { ...row, sendStatus: "acceptance_unknown", operationId };
+          try {
+            const operation = await getResultSendOperation(row.assignmentId, operationId, controller.signal);
+            if (operation.isRequester && operation.operationId === operationId)
+              result = { ...row, status: "local_confirmed", sendStatus: operation.state, sendFailureCode: operation.failureCode, operationId };
+          } catch { /* La ausencia de respuesta no demuestra que la solicitud no exista. */ }
+          recovered.push(result);
+        }
+        return recovered;
+      } finally { window.clearTimeout(timer); }
+    }
+    function showResults(rows: BulkTrackingItem[]) {
+      setResults(rows);
+      onAccepted?.(rows.filter(row => row.operationId && row.sendStatus && row.sendStatus !== "acceptance_unknown").map(row => ({
+        assignmentId: row.assignmentId, operationId: row.operationId!, state: row.sendStatus!, failureCode: row.sendFailureCode,
+      })));
+      onSaved(rows.filter(row => ["saved", "unchanged", "local_confirmed"].includes(row.status)).map(row => row.assignmentId));
+      onUncertain(rows.filter(row => row.status === "indeterminate").map(row => row.assignmentId));
+    }
     try {
       const saved = await saveBulk(proposal);
+      const expected = new Set(eligible.map(row => row.assignmentId));
+      if (saved.length !== expected.size || new Set(saved.map(row => row.assignmentId)).size !== expected.size ||
+          saved.some(row => !expected.has(row.assignmentId) || (row.operationId && row.operationId !== operationIds.get(row.assignmentId))))
+        throw new Error("Respuesta de guardado incompleta.");
       const omitted = preview.filter(row => row.status !== "available");
-      setResults([...saved, ...omitted]);
-      onSaved(saved.filter(row => row.status === "saved" || row.status === "unchanged").map(row => row.assignmentId));
-      onUncertain(saved.filter(row => row.status === "indeterminate").map(row => row.assignmentId));
+      showResults([...(await recover(saved)), ...omitted]);
     } catch (reason) {
       const uncertain = !(reason instanceof BulkTrackingError) || reason.status >= 500;
-      setResults(eligible.map(row => ({ ...row, status: uncertain ? "indeterminate" : "invalid", simulated: false })));
-      if (uncertain) onUncertain(eligible.map(row => row.assignmentId));
-      setError(uncertain ? "No se pudo confirmar el resultado. No vuelvas a intentar estas filas hasta verificar su estado." : "No fue posible guardar las actividades.");
-    } finally { setBusy(""); }
+      const rows = eligible.map(row => ({ ...row, status: uncertain ? "indeterminate" : "invalid", sendStatus: null }));
+      const result = uncertain ? await recover(rows) : rows;
+      showResults(result);
+      setError(uncertain ? result.some(row => row.status === "indeterminate")
+        ? "No se pudo confirmar el resultado de algunas filas. Verifica cada actividad antes de volver a intentarlo."
+        : "Se recuperó el estado de las solicitudes aceptadas." : "No fue posible guardar las actividades.");
+    } finally { setBusy(""); onProgressChange?.(false); }
   }
   function requestClose() {
     if (busy) return;
@@ -107,7 +176,7 @@ export function ActivityTrackingBulkDialog({ items, capabilities, binding, onClo
     return String(result);
   }
   function retry() {
-    const rows = (results ?? []).filter(row => !["saved", "unchanged", "indeterminate"].includes(row.status))
+    const rows = (results ?? []).filter(row => !["saved", "unchanged", "local_confirmed", "indeterminate"].includes(row.status))
       .map(row => ({ assignmentId: row.assignmentId }));
     if (rows.length) void review(rows, true);
   }
@@ -122,8 +191,9 @@ export function ActivityTrackingBulkDialog({ items, capabilities, binding, onClo
     return <section className={failed ? `${styles.bulkReviewGroup} ${styles.bulkReviewGroupFailed}` : styles.bulkPanel} key={section.name} aria-label={section.name}>
       {failed ? <h3 className={styles.bulkGroupHeading}>{section.name}</h3> : <h4>{section.name}</h4>}{rows.length === 0 ? <p className={styles.bulkEmpty}>No hay actividades en esta sección.</p> :
         <ul className={styles.bulkPanelList}>{rows.map(row => <li className={styles.bulkPanelRow} key={row.assignmentId}>
-          {section.classification === "complete" && <input className={styles.checkbox} type="checkbox" aria-label={`Simular sincronización de ${label(row.assignmentId)}`} checked={simulate.has(row.assignmentId)} onChange={event => setSimulate(current => { const next = new Set(current); if (event.target.checked) next.add(row.assignmentId); else next.delete(row.assignmentId); return next; })} />}
+          {section.classification === "complete" && row.canRequestSend && <input className={styles.checkbox} type="checkbox" aria-label={`Enviar a HubSpot ${label(row.assignmentId)}`} checked={sendSelected.has(row.assignmentId)} onChange={event => setSendSelected(current => { const next = new Set(current); if (event.target.checked) next.add(row.assignmentId); else next.delete(row.assignmentId); return next; })} />}
           <span className={styles.bulkRowText}><strong>{label(row.assignmentId)}</strong>
+            {section.classification === "complete" && !row.canRequestSend && <span>{row.sendStatus === "already_synced" ? "Ya sincronizada con HubSpot" : "Envío no disponible para esta actividad."}</span>}
             {row.missingFields?.map(field => <span key={field}>Falta el valor para {field}</span>)}
             {row.classification === "failed" && <span>{kind === "minimumGrade" ? "No alcanza la nota mínima" : kind === "attendance" ? "No asistió" : "No aprobó"}</span>}
             {row.requiresCorrection && <span>Requiere confirmar la corrección</span>}
@@ -151,8 +221,8 @@ export function ActivityTrackingBulkDialog({ items, capabilities, binding, onClo
           <div className={styles.bulkSectionTitle}><h3>Resultado de la operación</h3><p>Revisa el resultado de cada actividad.</p></div>
           <ul className={styles.bulkList}>{results.map(row => <li className={styles.bulkRow} key={row.assignmentId}>
             <span className={styles.bulkRowText}><strong>{row.status === "unavailable" ? "Actividad no disponible" : label(row.assignmentId)}</strong>
-              <span>{outcome(row.status)}{row.simulated ? " · Sincronización simulada" : ""}</span></span></li>)}</ul>
-          {results.some(row => !["saved", "unchanged", "indeterminate"].includes(row.status)) && <button className={styles.bulkInlineAction} type="button" onClick={retry}>Revisar filas omitidas</button>}
+              <span>{outcome(row.status)}{resultSendOutcome(row) ? ` · ${resultSendOutcome(row)}` : ""}</span></span></li>)}</ul>
+          {results.some(row => !["saved", "unchanged", "local_confirmed", "indeterminate"].includes(row.status)) && <button className={styles.bulkInlineAction} type="button" onClick={retry}>Revisar filas omitidas</button>}
         </> : <>
           {step === 1 && <><div className={styles.bulkSectionTitle}><h3>Estudiantes y actividades</h3><p>Revisa las actividades seleccionadas antes de continuar.</p></div>
             <ul className={styles.bulkList}>{items.map(item => <li className={styles.bulkRow} key={item.assignmentId}>
@@ -165,7 +235,7 @@ export function ActivityTrackingBulkDialog({ items, capabilities, binding, onClo
               <label className={styles.bulkInputLabel}>{kind === "attendance" ? "Asistencia" : "Aprobación"}<select value={entry} onChange={event => setEntry(event.target.value)}>
                 <option value="">Selecciona un valor</option><option value="true">{kind === "attendance" ? "Asistió" : "Aprobó"}</option><option value="false">{kind === "attendance" ? "No asistió" : "No aprobó"}</option></select></label>}</div></>}
           {step === 3 && <><div className={styles.bulkSectionTitle}><h3>Revisión de actividades</h3>
-            <p>Marca las actividades completadas que deseas incluir en la sincronización simulada al guardar.</p></div>
+            <p>Marca las actividades completadas que deseas enviar a HubSpot al guardar.</p></div>
             {retrying && <p className={styles.bulkNotice}>Revisa el valor actual y el propuesto antes de confirmar el reintento.</p>}
             <div className={styles.bulkPanels}>
               <section className={styles.bulkReviewGroup} aria-label="Aprobados"><h3 className={styles.bulkGroupHeading}>Aprobados</h3>
@@ -178,7 +248,7 @@ export function ActivityTrackingBulkDialog({ items, capabilities, binding, onClo
             {preview.some(row => row.requiresCorrection) && <label className={styles.bulkConfirmation}><input className={styles.checkbox} type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} /> Confirmo la corrección de las actividades con envío confirmado previo.</label>}</>}
           {step === 4 && <><div className={styles.bulkSectionTitle}><h3>Confirmar cambios</h3><p>Se guardará el criterio <strong>{formatCriterion(value())}</strong> en las actividades elegibles.</p></div>
             <ul className={styles.bulkList}>{preview.filter(row => row.status === "available").map(row => <li className={styles.bulkRow} key={row.assignmentId}>
-              <span className={styles.bulkRowText}><strong>{label(row.assignmentId)}</strong><span>{simulate.has(row.assignmentId) ? "Sincronización simulada" : "Solo guardado local"}</span></span></li>)}</ul></>}
+              <span className={styles.bulkRowText}><strong>{label(row.assignmentId)}</strong><span>{sendSelected.has(row.assignmentId) ? "Enviar a HubSpot" : "Solo guardado local"}</span></span></li>)}</ul></>}
         </>}
       </div>
       {!busy && <footer className={styles.bulkActions}>

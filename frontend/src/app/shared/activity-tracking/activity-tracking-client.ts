@@ -49,8 +49,9 @@ export class TrackingReferenceError extends Error {
 export type BulkKind = "minimumGrade" | "attendance" | "passFail" | "modules";
 export type BulkTrackingItem = { assignmentId: string; status: string; criterionKind: BulkKind | null; version: string | null;
   activity: string | null; classification: "complete" | "partial" | "failed" | null; missingFields: string[] | null;
-  requiresCorrection: boolean; currentValue: number | boolean | null; simulated: boolean };
-export type BulkCriterionRequest = { rows: { assignmentId: string; version?: string | null; simulate?: boolean }[];
+  requiresCorrection: boolean; currentValue: number | boolean | null; simulated?: boolean; canRequestSend?: boolean;
+  sendStatus?: string | null; sendFailureCode?: string | null; operationId?: string | null };
+export type BulkCriterionRequest = { rows: { assignmentId: string; version?: string | null; requestSend?: boolean; operationId?: string }[];
   criterionKind: BulkKind; value: number | boolean; correctionConfirmed?: boolean; binding?: string };
 export class BulkTrackingError extends Error {
   constructor(public readonly status: number, public readonly code?: string) { super("No fue posible completar la operación."); }

@@ -1,6 +1,6 @@
-# Contrato propuesto: consulta de seguimiento SEG-03
+# Contrato de API: seguimiento y edición masiva SEG-03
 
-**Estado:** diseño para implementación; no afirma que el endpoint ni la fuente real de resultados existan. Una sola operación de lectura; el frontend utiliza `credentials: include`, la sesión existente y el cliente común. La autorización se aplica en el servidor a la acción y cada negocio en cada solicitud, antes de exponer opciones, filas o totales.
+**Estado:** SEG-03 se registró como completa por decisión del responsable; las verificaciones y decisiones pendientes constan en [quickstart.md](../quickstart.md) y [tasks.md](../tasks.md). El frontend utiliza `credentials: include`, la sesión existente y el cliente común. La autorización se aplica en el servidor por acción y negocio, antes de exponer opciones, filas o totales.
 
 ## `GET /api/v1/activity-tracking`
 
@@ -32,7 +32,7 @@ El selector de ruta usa ID local de versión, revalidado entre las rutas vigente
 
 ## Respuesta `200`
 
-Forma JSON propuesta (valores ilustrativos y sintéticos):
+Forma JSON ilustrativa (valores sintéticos):
 
 ```json
 {
@@ -74,9 +74,9 @@ Forma JSON propuesta (valores ilustrativos y sintéticos):
 
 ## Contrato interno de valores de campos especiales
 
-La fuente de SEG-01 recibe asignaciones y parejas `(assignmentId, fieldId)` ya autorizadas. En esta etapa solo devuelve resultado y estado; los valores de campos especiales permanecen indisponibles. La integración posterior de campos debe usar la pareja y la plantilla capturada de cada asignación, sin inferir valores por nombre ni mezclarlos entre una asignación retirada y su reasignación.
+La fuente de SEG-01 recibe asignaciones y parejas `(assignmentId, fieldId)` ya autorizadas y devuelve resultado, estado y valores de campos especiales disponibles. La lectura usa la pareja y la plantilla capturada de cada asignación, sin inferir valores por nombre ni mezclarlos entre una asignación retirada y su reasignación.
 
-Los identificadores locales de asignación y estudiante viajan en el contrato para construir el enlace al seguimiento individual; no se presentan como columnas ni son identificadores de HubSpot. Solo se entregan para filas autorizadas y la pantalla de destino vuelve a comprobar acceso y pertenencia de la asignación al estudiante. La fuente consulta los resultados de SEG-01 y evalúa el snapshot de cada asignación con sus reglas; si la guardia compartida no está en `ClosedWithoutConfirmations`, o una fila no puede interpretarse, sus resultados y estados se consideran indisponibles. Los valores de campos especiales quedan pendientes. La validación funcional con datos reales no se deduce de las pruebas sintéticas.
+Los identificadores locales de asignación y estudiante viajan en el contrato para construir el enlace al seguimiento individual; no se presentan como columnas ni son identificadores de HubSpot. Solo se entregan para filas autorizadas y la pantalla de destino vuelve a comprobar acceso y pertenencia de la asignación al estudiante. La fuente consulta los resultados de SEG-01 y evalúa el snapshot de cada asignación con sus reglas. Si la guardia compartida no está en `ClosedWithoutConfirmations`, `SendingEnabled` o `ConfirmationsImported`, la evidencia no puede verificarse o una fila no puede interpretarse, sus valores se consideran indisponibles. Las pruebas reales informadas por el responsable y sus límites constan en [quickstart.md](../quickstart.md).
 
 Con el filtro de estado activo, solo coinciden estados reales evaluados; no se interpreta `unavailable` como pendiente. El filtro de resultado compara la presentación visible, incluido `-` cuando la ausencia está confirmada, pero excluye `unavailable` y no interpreta «No disponible» como resultado. Los controles permanecen habilitados sin advertencia adicional por falta de fuente, según SEG03-D08; puede aparecer el estado habitual «sin coincidencias». Para otros filtros se usa la presentación visible. Los demás avisos de caché de HUB-01-CACHE conservan sus reglas.
 
@@ -90,4 +90,64 @@ Con el filtro de estado activo, solo coinciden estados reales evaluados; no se i
 - `409 coordination_reference_stale` o `route_reference_stale`: una opción seleccionada ya no identifica un grupo/ruta autorizada; actualizar opciones y solicitar nueva selección.
 - `503`: fuente esencial de identidades/asignaciones inaccesible, autorización no evaluable o caché necesaria sin copia utilizable. Error comprensible y reintento; no presentar lista vacía como prueba de ausencia. La falta exclusiva de la fuente de resultados no produce `503` de la tabla.
 
-No hay llamadas remotas de HubSpot para la consulta. No se envían credenciales, IDs CRM, motivos de retiro, correos ni datos ajenos a la lista. La integración de resultado y estado lee únicamente asignaciones autorizadas; la validación funcional completa de SEG-01 permanece pendiente.
+No hay llamadas remotas de HubSpot para la consulta. No se envían credenciales, IDs CRM, motivos de retiro, correos ni datos ajenos a la lista. La integración de resultados, estado y campos especiales lee únicamente asignaciones autorizadas; las verificaciones pendientes constan en [quickstart.md](../quickstart.md).
+
+
+---
+
+<a id="edicion-masiva"></a>
+
+## Edición masiva
+
+**Contrato implementado:** se conserva el lote y el `binding` de sesión; el servidor valida todas las identidades y criterios antes de mutar y procesa cada fila con una transacción independiente. El cliente proporciona por fila `requestSend` y, cuando es verdadero, un `operationId` único generado antes de confirmar. No envía destino, valores adicionales ni evidencia. La preevaluación devuelve `canRequestSend` para el valor propuesto; la respuesta de confirmación distingue `status` local, `sendStatus`, `sendFailureCode` y `operationId`. `queued` es aceptación, no confirmación remota. Las pruebas y limitaciones están en [quickstart.md](../quickstart.md).
+
+El envío marcado utiliza SEG-04: valor idéntico y versión existente usan `saved`; un cambio usa `saveAndSend`. Un rechazo tipado de envío anterior al commit y devuelto tras la reversión permite reautorizar y guardar localmente en otro contexto con la misma versión; `503`, cancelación y excepciones no clasificadas son indeterminadas y no permiten fallback automático. La respuesta perdida no se atribuye a partir de una nota coincidente y nunca genera otra identidad automáticamente. La selección, grupo y sus resultados permanecen en memoria y no se restauran tras recarga; las solicitudes aceptadas usan la persistencia individual existente de SEG-04. En un ambiente que ya tenga el envío habilitado, confirmar filas marcadas puede generar escrituras reales conforme a la cola de SEG-04; este cambio no modifica la configuración de ese ambiente.
+
+Las verificaciones y decisiones pendientes constan en [quickstart.md](../quickstart.md) y [tasks.md](../tasks.md). Ver también la [especificación](../spec.md), el [plan](../plan.md) y el [contrato individual de SEG-01](../../SEG-01/contracts/resultados.md).
+
+Las operaciones usan autenticación del Hub y JSON; no aceptan entidades internas ni contactan HubSpot directamente. La autorización y guardia de SEG-01 se comprueban por cada asignación; las solicitudes aceptadas se procesan posteriormente mediante SEG-04.
+
+| Operación | Entrada | Respuesta |
+|-----------|---------|-----------|
+| `POST /api/v1/activity-tracking/bulk/inspect` | `assignmentIds` y `binding` protegido opcional al recuperar selección. | `binding` protegido para la sesión e `items` con `assignmentId`, `status`, criterio, versión y actividad solo cuando la fila es editable. Una fila no verificable devuelve `unavailable` sin datos de terceros. |
+| `POST /api/v1/activity-tracking/bulk/preview` | `binding`, `criterionKind`, `value`, y `rows` con `assignmentId` y versión opcional. | Evaluación por fila, versión, categoría, campos faltantes, corrección y `canRequestSend` para el valor propuesto; `sendStatus: already_synced` indica que el contenido equivale a un envío confirmado o ya presente con evidencia válida. No guarda. |
+| `POST /api/v1/activity-tracking/bulk/save` | Igual que preevaluación, con versión, `requestSend` y `operationId` único por fila marcada, más `correctionConfirmed`. | `status` local `saved`, `unchanged`, omisión conocida o `indeterminate`; `sendStatus`, `sendFailureCode` y `operationId` cuando procedan. `queued` indica aceptación pendiente. El `simulate: true` anterior se rechaza. |
+
+El `binding` está ligado mediante Data Protection al actor y a la sesión, se valida en cada preevaluación o guardado y no concede autorización. Sesión cambiada o vínculo inválido produce `409 selection_session_changed`. Identidades o `operationId` duplicados, criterio mixto o valor inválido producen `400` antes del guardado; sesión inválida produce `401`. La indisponibilidad de una fila no expone sus datos. La pérdida de respuesta o un `503` puede dejar resultados inciertos: el cliente consulta la identidad individual que conserva en memoria, sin repetir solicitudes, y muestra como indeterminados los resultados no recuperados. No hay identidad durable del guardado puramente local ni recuperación del resumen tras recarga; verificar individualmente antes de una operación posterior.
+
+La operación de guardado vuelve a leer cada resultado autorizado, compara la versión observada, construye el documento completo en el servidor y usa una transacción autorizada por fila. El mismo valor se identifica bajo bloqueo tras validar versión y guardia, sin crear otra revisión. Las filas sin envío seleccionado no crean cola ni solicitud remota. Los errores y revisiones se siguen evaluando según SEG-01; los campos no editados se preservan.
+
+---
+
+<a id="antecedentes-historicos-de-la-edicion-masiva"></a>
+
+## Antecedentes históricos de la edición masiva
+
+Esta propuesta anterior describe la simulación y no representa el contrato vigente de envío real. Se conserva para la trazabilidad de decisiones y pendientes.
+
+### Principios compartidos
+
+- La unidad es la identidad local de asignación y su negocio; el nombre visible no es identidad ni prueba de acceso. El servidor autentica y reautoriza por acción y registro, incluidas filas ocultas, la recuperación del estado y cada reintento. No incluir identificadores CRM ni revelar información de registros denegados.
+- El cliente conserva identidades de selección temporales; no envía estados calculados, permisos ni configuraciones como autoridad. La lectura y la preevaluación se basan en el snapshot y valores de cada asignación y la guardia de SEG-01.
+- Distinguir ausencia confirmada de resultado o campo de configuración inválida, datos no disponibles y permiso no verificable. Una ausencia confirmada de un campo requerido puede ser avance parcial; una dependencia inaccesible impide afirmar que la fila está lista o modificarla.
+
+### Capacidades propuestas
+
+| Capacidad | Entrada conceptual | Salida conceptual y límites |
+|-----------|--------------------|-----------------------------|
+| Revalidar selección | Identidades de asignaciones elegidas, incluidas las que no están en la página actual. | Por identidad autorizada: resumen mínimo, elegibilidad, tipo de criterio y datos suficientes para operación; omisiones con motivo seguro. La lectura y edición pueden tener permisos distintos. |
+| Preevaluar | Identidades, tipo de criterio y valor explícito; no se aceptan campos especiales ni valores de módulos como mutaciones. | Por fila: versión opaca del resultado o ausencia, criterio evaluado, requeridos faltantes, completitud, protección y motivo seguro. Rechazar mezcla de tipos y completitud de módulos; no persistir cambios. |
+| Confirmar | Referencia de la operación o selección, tipo y valor, versión por fila, intención de simulación por fila y confirmación explícita de corrección protegida cuando corresponda. | Resultados independientes por fila: guardado, mismo valor sin cambio, omitida con motivo o indeterminada; no exponer información de terceros. Cada fila confirma con su propia autorización y transacción. El servidor revalida tipo, permisos, snapshot, guardia, versión y completitud. |
+| Consultar estado / reintentar | Identidad de operación y fila, o datos autorizados para revisar una omisión conocida. | Resultado inequívoco si existe evidencia suficiente; en conflicto mostrar el valor actual y propuesto solo tras autorizar. No reprocesar éxitos confirmados; no tratar un valor actual coincidente como prueba de que la operación anterior se aplicó. |
+
+El servidor construye el documento completo requerido por SEG-01 a partir de valores vigentes protegidos y cambia solo el criterio; no confía en documentos parciales enviados por el navegador. Debe existir una vía sin nueva revisión para un valor idéntico que preserve las mismas verificaciones. La intención de simulación se procesa solo tras confirmar guardado o no-op autorizado; no crea confirmación, dato de envío, cola ni solicitud a HubSpot.
+
+**Ejemplo conceptual, no formato definitivo:** la propuesta incluye una nota `80` y dos identidades autorizadas, cada una con su versión. La primera tiene mínimo 70 y campos requeridos presentes: la evaluación la clasifica en Completados y permite marcar simulación. La segunda tiene mínimo 85: la clasifica en Reprobados sin casilla. Al confirmar, ambas se guardan si siguen siendo elegibles; solo la primera se simula si permanece marcada. Si la segunda cambió de versión, se omite con motivo de conflicto y la primera puede guardarse. No se devuelve el detalle de una identidad cuya lectura no esté autorizada.
+
+### Concurrencia, errores y recuperación
+
+- Las versiones obsoletas, retiros, denegaciones, dependencia indisponible, validación y confirmación protegida ausente se reflejan por fila cuando sea seguro; cada una puede omitirse sin revertir éxitos independientes. La forma HTTP y códigos concretos se acordarán con SEG-01 y OpenAPI.
+- Solicitudes duplicadas de la misma asignación o una mezcla de tipos no deben provocar escrituras ambiguas. La regla exacta de validación de la solicitud se acuerda en el contrato definitivo.
+- Se propone identidad de operación por actor y fila con resultado atómico y recuperable para atribuir una respuesta perdida y evitar duplicados, incluida la operación sin cambio. La persistencia, igualdad de solicitudes, confidencialidad, retención, expiración y esquema se deben diseñar y aprobar antes de su implementación; RUT-05 aporta un patrón, no una garantía aplicable automáticamente.
+- Hasta contar con atribución inequívoca, un resultado incierto permanece como tal: consultar el estado autorizado, no afirmar éxito ni repetir a ciegas. Una omisión conocida puede reintentarse tras volver a verificar y, en caso de conflicto, mostrar ambos valores para nueva confirmación.
+- El progreso puede ser indeterminado; ninguna etapa se presenta como terminada hasta obtener evidencia correspondiente. La simulación se identifica expresamente como simulación.

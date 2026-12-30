@@ -1,5 +1,7 @@
 # Investigación: SEG-03, tabla de seguimiento
 
+**Actualización de envío real:** la implementación inicial mantiene la validación de la selección completa y procesa filas independientemente con el servicio y las tablas de SEG-04. El no-op usa la versión guardada; un rechazo tipado anterior al commit permite volver a autorizar el guardado local, mientras un fallo incierto no provoca fallback. El estado de grupo se pierde al recargar y no se agregó esquema. Los detalles y límites de validación constan en [quickstart.md](quickstart.md); la investigación histórica siguiente conserva observaciones anteriores.
+
 **Fecha:** 2026-12-29. **Fuentes:** [especificación](spec.md), constitución 4.3.0 y código local de los repositorios. Esta investigación histórica es lectura estática; no acredita pruebas ni disponibilidad en ambientes. La sección de investigación para la tercera etapa se encuentra al final y actualiza su alcance.
 
 ## Caché y autorización

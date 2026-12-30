@@ -1,5 +1,7 @@
 # Modelo de datos: SEG-03, primera fase
 
+**Actualización de envío real:** la implementación inicial conserva la selección y progreso grupal en memoria y reutiliza solicitudes, barreras y evidencia individuales de SEG-04; no añade tablas ni migraciones. Una aceptación usa una identidad individual durable, pero un guardado exclusivamente local o un resumen grupal perdido no tienen identidad durable adicional: consultar individualmente y no reintentar resultados inciertos sin evidencia. Las decisiones institucionales de retención y activación continúan pendientes. El modelo histórico siguiente no describe esta integración.
+
 **Alcance histórico:** proyección de lectura de la primera fase. La sección «Tercera etapa: modelo propuesto» al final amplía este modelo y no descarta un posible cambio de esquema para las operaciones de esa etapa. Las identidades locales y los datos autorizados se obtienen de las fuentes existentes.
 
 ## Entidades y relaciones
@@ -62,7 +64,7 @@ La distinción visual entre coordinaciones homónimas es el pendiente transversa
 - Una ampliación de caché, si se identifica, requiere revisar esquema, refresco, no regresión, migraciones y consumidores; las instantáneas no se reescriben. El diseño físico se acuerda antes de cualquier migración y se acompaña de script SQL idempotente en el repositorio de base de datos.
 # Tercera etapa: modelo propuesto
 
-**Estado:** diseño conceptual para revisión; no acredita entidades o migraciones nuevas. Las identidades y políticas históricas se conservan en las secciones anteriores. Ver [spec.md](spec.md) y [contrato propuesto](contracts/edicion-masiva.md).
+**Estado:** diseño conceptual para revisión; no acredita entidades o migraciones nuevas. Las identidades y políticas históricas se conservan en las secciones anteriores. Ver [spec.md](spec.md) y [contrato propuesto](contracts/api.md#edicion-masiva).
 
 | Concepto | Identidad y datos mínimos | Reglas y transiciones |
 |----------|---------------------------|-----------------------|

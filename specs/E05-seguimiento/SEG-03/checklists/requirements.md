@@ -31,21 +31,23 @@
 
 ## Calidad de la especificación de la tercera etapa
 
-- [x] El alcance se limita a criterios de aprobación, lectura de campos especiales, guardado local y simulación; no habilita envío real ni edición grupal de módulos o campos especiales.
+- [x] El alcance actualizado conserva edición exclusiva del criterio y lectura de campos especiales; sustituye la simulación por solicitudes de envío real según SEG-04 sin habilitar edición grupal de módulos o campos especiales.
 - [x] Se documentan la excepción de nota común comunicada por el responsable, la fuente del conflicto y la gestión contractual pendiente: SEG-08 y PRO-18.
 - [x] Selección entre páginas y filtros, limpieza, retorno, elegibilidad y criterios incompatibles tienen escenarios verificables.
 - [x] Se definen los cuatro pasos, las listas, las casillas, el progreso y el resultado por fila.
 - [x] Se identifican reglas de autorización, historial, guardia, corrección protegida, concurrencia, reintentos y preservación de valores no editados.
 - [x] La lectura y el filtrado de campos especiales se basan en la identidad de asignación y campo capturado, incluidas retiradas y reasignaciones.
 - [x] Los requisitos y criterios de éxito son verificables; se conserva la comprobación constitucional y no se imponen contratos de implementación.
-- [x] Las decisiones de producto acordadas se distinguen de las dependencias aún no verificadas y no hay marcadores de aclaración abiertos.
-- [ ] El plan y las tareas de la tercera etapa están elaborados y revisados; se realizan en una fase posterior.
+- [x] Las decisiones de producto acordadas se distinguen de la implementación actual, las dependencias aún no verificadas y las aprobaciones para activar efectos reales.
+- [x] El plan y las tareas para el envío real se redactaron como borradores; las tareas anteriores describen la implementación con simulación.
+- [ ] Acordar y revisar el contrato grupal definitivo y la coordinación con SEG-04 antes de la implementación correspondiente.
+- [x] La aceptación, los estados individuales, advertencia de recarga, pérdida de progreso grupal y tratamiento de respuestas inciertas están especificados sin afirmar una garantía del navegador.
 - [ ] Se ejecutaron las validaciones funcionales completas, SQL aislado y accesibilidad manual de la tercera etapa; no se acreditan con esta especificación.
 
 ## Preparación de la tercera etapa
 
-La especificación está lista para planificarse como borrador. La coordinación de SEG-01/RUT-05/SEG-04, la integración y sus pruebas, SEG03-PROJ-01, la validación institucional y la gestión del efecto contractual de PRO-18 permanecen abiertas según corresponda; ninguna se declara implementada o aprobada para producción.
+SEG-03 se registra como completa por decisión del responsable. La integración grupal con SEG-04 está implementada y el responsable informó pruebas satisfactorias de varios escenarios reales y aceptación de los estilos. Los puntos sin marcar siguen abiertos: no se declara realizada una comprobación no documentada ni se infiere aprobación de producción. SEG03-PROJ-01, la validación institucional y la gestión del efecto contractual de PRO-18 permanecen pendientes según corresponda.
 
 ## Notas
 
-Las decisiones pendientes se conservaron explícitas en la especificación sin convertir observaciones del prototipo en reglas aprobadas. No se ha validado la experiencia con usuarios ni la integración con fuentes reales.
+Las decisiones pendientes se conservan explícitas. La prueba real comunicada por el responsable no detalla los escenarios ni sustituye la revisión integral de accesibilidad, carga o las validaciones institucionales pendientes.
