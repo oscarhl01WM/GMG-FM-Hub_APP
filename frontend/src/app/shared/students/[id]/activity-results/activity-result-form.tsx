@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { evaluateResult, getActivityResult, GradeHistoryError, saveResult, type ActivityResultDetail,
-  type ActivityResultValues, type Criterion, type ResultEvaluation as Evaluation, type ResultFieldValue, type SnapshotField } from "./activity-results-client";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { evaluateResult, getActivityResult, getResultSendOperation, GradeHistoryError, requestResultSend, saveResult, type ActivityResultDetail,
+  type ActivityResultValues, type Criterion, type ResultEvaluation as Evaluation, type ResultFieldValue, type SendResultProposal, type SnapshotField } from "./activity-results-client";
 import { ResultCorrection } from "./result-correction";
+import { SendResultButton } from "./send-result-button";
+import { parseNumericValue } from "./numeric-value";
 import styles from "./activity-results.module.css";
 import { ResultEvaluation } from "./result-evaluation";
 
@@ -42,12 +44,40 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
   const [notice, setNotice] = useState("");
   const [conflict, setConflict] = useState(false);
   const [latest, setLatest] = useState<ActivityResultDetail | null>(null);
-  const protectedCriterion = detail.hasConfirmedSync && !correcting;
+  const [invalidNumericFields, setInvalidNumericFields] = useState<Set<string>>(() => new Set());
+  const protectedCriterion = !!detail.hasTemporarySendProtection || (detail.hasConfirmedSync && !correcting);
   const fields = [...detail.template.specialProperties, ...detail.template.localFields];
+  const operationStorageKey = `seg04:send:${detail.assignmentId}`;
+  const fieldIsProtected = (id: string) => (!!detail.hasTemporarySendProtection && !!detail.pendingProtectedFieldIds?.includes(id)) ||
+    (detail.hasConfirmedSync && !correcting && detail.protectedFieldIds.includes(id));
+  const invalidEditableNumber = Array.from(invalidNumericFields).some(id => !fieldIsProtected(id));
+  const dirty = invalidNumericFields.size > 0 || JSON.stringify(values) !== JSON.stringify(detail.values);
   const proposal = () => ({ version: detail.version, values, correctionConfirmed: correcting });
   const missingNames = (evaluation: Evaluation) => evaluation.missingRequiredFieldIds.map(id => fields.find(field => field.id === id)?.name ?? "Campo requerido");
 
+  useEffect(() => {
+    if (!detail.hasTemporarySendProtection) return;
+    const controller = new AbortController();
+    let active = true;
+    const timer = setInterval(() => {
+      void getActivityResult(detail.assignmentId, controller.signal).then(refreshed => {
+        if (active && refreshed.assignmentId.toLowerCase() === detail.assignmentId.toLowerCase() &&
+            refreshed.studentId.toLowerCase() === detail.studentId.toLowerCase()) setDetail(refreshed);
+      }).catch(() => {});
+    }, 5000);
+    return () => { active = false; controller.abort(); clearInterval(timer); };
+  }, [detail.assignmentId, detail.studentId, detail.hasTemporarySendProtection]);
+
   function changeValues(next: ActivityResultValues) { setValues(next); setPreview(null); setNotice(""); }
+  function setNumericValidity(id: string, valid: boolean) {
+    if (!valid) setPreview(null);
+    setInvalidNumericFields(previous => {
+      if (previous.has(id) === !valid) return previous;
+      const next = new Set(previous);
+      if (valid) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
   function showError(reason: unknown) {
     setConflict(reason instanceof GradeHistoryError && reason.status === 409);
     setError(reason instanceof GradeHistoryError && reason.status === 409
@@ -89,6 +119,7 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
     finally { setBusy(false); }
   }
   async function review() {
+    if (invalidEditableNumber) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const evaluated = await evaluateResult(detail.assignmentId, proposal());
@@ -98,8 +129,85 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
     finally { setBusy(false); }
   }
 
+  async function send(mode: "saved" | "saveAndSend") {
+    if (busy || invalidEditableNumber || (mode === "saved" && (dirty || !detail.canRequestSend || !detail.evaluation.wouldComplete)) || (mode === "saveAndSend" && !preview?.canRequestSend)) return;
+    const content = mode === "saved" ? { mode, version: detail.version } : { mode, ...proposal() };
+    setBusy(true); setError(""); setNotice("");
+    let operationId: string;
+    try {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(content)));
+      const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      const raw = sessionStorage.getItem(operationStorageKey);
+      const stored = raw ? JSON.parse(raw) as { operationId?: unknown; mode?: unknown; version?: unknown; fingerprint?: unknown } : null;
+      if (stored && (typeof stored.operationId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(stored.operationId) ||
+          (stored.mode !== "saved" && stored.mode !== "saveAndSend") || typeof stored.version !== "string" ||
+          typeof stored.fingerprint !== "string" || !/^[0-9a-f]{64}$/i.test(stored.fingerprint))) throw new Error("Recuperación inválida");
+      if (stored && (stored.mode !== mode || stored.version !== detail.version || stored.fingerprint !== fingerprint)) {
+        const previous = await getResultSendOperation(detail.assignmentId, stored.operationId as string);
+        if (previous.operationId.toLowerCase() !== (stored.operationId as string).toLowerCase() ||
+            !["confirmed", "already_present", "failed_not_applied", "cancelled"].includes(previous.state))
+          throw new Error("Solicitud anterior sin resolver");
+        sessionStorage.removeItem(operationStorageKey);
+        operationId = crypto.randomUUID();
+      } else operationId = stored ? stored.operationId as string : crypto.randomUUID();
+      sessionStorage.setItem(operationStorageKey, JSON.stringify({ operationId, mode, version: detail.version, fingerprint }));
+    } catch {
+      setError("No fue posible verificar una solicitud anterior o conservar su identificador. Consulta el estado antes de volver a enviar.");
+      setBusy(false);
+      return;
+    }
+    const request: SendResultProposal = { ...content, operationId };
+    const validResponse = (result: { operationId: string; state: string; resultVersion: string }) =>
+      typeof result.operationId === "string" && result.operationId.toLowerCase() === request.operationId.toLowerCase() &&
+      ["queued", "dispatching", "confirmed", "already_present", "failed_not_applied", "unknown", "cancelled"].includes(result.state) &&
+      typeof result.resultVersion === "string" && !!result.resultVersion;
+    try {
+      const accepted = await requestResultSend(detail.assignmentId, request);
+      if (!validResponse(accepted)) throw new Error("Respuesta de envío inválida");
+    } catch (failure) {
+      if (failure instanceof GradeHistoryError && failure.status >= 400 && failure.status < 500) {
+        setError(failure.code === "mapping_changed"
+          ? "Las propiedades vinculadas de la actividad cambiaron. Revisa su configuración antes de enviar."
+          : "No se pudo aceptar la solicitud. Consulta el estado de la actividad antes de volver a enviar.");
+        setBusy(false);
+        return;
+      }
+      try {
+        const recovered = await getResultSendOperation(detail.assignmentId, operationId);
+        if (!validResponse(recovered) || !recovered.isRequester) throw new Error("Estado de envío inválido");
+      } catch {
+        setError("No fue posible confirmar la solicitud de envío. Tu captura se conserva; puedes volver a intentar la misma solicitud.");
+        setBusy(false);
+        return;
+      }
+    }
+    setPreview(null); setNotice("Solicitud de envío a HubSpot aceptada. Consulta su estado antes de volver a enviar.");
+    try {
+      const refreshed = await getActivityResult(detail.assignmentId);
+      if (refreshed.assignmentId.toLowerCase() !== detail.assignmentId.toLowerCase() ||
+          refreshed.studentId.toLowerCase() !== detail.studentId.toLowerCase()) throw new Error("Identidad incorrecta");
+      setDetail(refreshed); setValues(refreshed.values); setCorrecting(false);
+      try { sessionStorage.removeItem(operationStorageKey); } catch { /* Se mantiene la referencia para recuperación. */ }
+    } catch {
+      setDetail(previous => ({ ...previous, canEdit: false }));
+      setNotice("La solicitud fue aceptada, pero no fue posible actualizar su estado. Vuelve a abrir la actividad para consultarlo.");
+    } finally { setBusy(false); }
+  }
+
   return <section className={styles.form} aria-label={`Seguimiento de ${detail.activityName}`}>
     <h3>{detail.activityName}</h3>
+    <SendResultButton ready={!!detail.canRequestSend && detail.canEdit && detail.evaluation.wouldComplete} dirty={dirty} busy={busy}
+      status={detail.syncStatus ?? (detail.hasTemporarySendProtection ? detail.temporarySendState === "unknown" ? "unknown" : "pending" : detail.hasConfirmedSync ? "confirmed" : "not_requested")}
+      onSend={() => void send("saved")} />
+    {dirty && detail.canRequestSend && <p>Guarda los cambios antes de enviar a HubSpot.</p>}
+    {detail.hasTemporarySendProtection && <p role="status">{detail.temporarySendState === "unknown"
+      ? "Resultado del envío no confirmado. Los campos enviados permanecerán protegidos hasta resolverlo."
+      : "Envío pendiente a HubSpot. Los campos enviados permanecerán protegidos hasta que se resuelva."}</p>}
+    {detail.syncStatus === "failed_not_applied" && <p role="alert">{detail.sendFailureCode === "permission_denied"
+      ? "No se pudo enviar a HubSpot por falta de permisos. El resultado permanece guardado en el Hub."
+      : detail.sendFailureCode === "property_changed"
+        ? "No se pudo enviar a HubSpot. Una propiedad vinculada o sus opciones cambiaron, no existen o rechazaron el valor. Revisa su configuración; el resultado permanece guardado en el Hub."
+        : "No se pudo completar el envío a HubSpot. El resultado permanece guardado en el Hub."}</p>}
     {detail.hasConfirmedSync && <ResultCorrection confirmedAt={detail.lastConfirmedAt} correcting={correcting} disabled={!detail.canEdit || busy} onCorrect={() => setCorrecting(true)} />}
     {!detail.canEdit && <p>Esta actividad está disponible solo para consulta.</p>}
     <p>{detail.version === "none" ? "Evaluación inicial" : "Última evaluación guardada"}: {detail.evaluation.criterionState === "passed" ? "criterio aprobado" : detail.evaluation.criterionState === "failed" ? "criterio no aprobado" : detail.evaluation.criterionState === "in_progress" ? "criterio en progreso" : "criterio pendiente"}; {detail.evaluation.wouldComplete ? "actividad completada" : "actividad sin completar"}.</p>
@@ -115,7 +223,7 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
         onChange={next => changeValues({ ...values, criterionValue: next })} />}
       {fields.map(field => <FieldInput key={field.id} field={field}
         value={values.fields.find(item => item.fieldId === field.id)?.value ?? null}
-        disabled={detail.hasConfirmedSync && !correcting && detail.protectedFieldIds.includes(field.id)}
+        disabled={fieldIsProtected(field.id)} onValidityChange={valid => setNumericValidity(field.id, valid)}
         onChange={next => changeValues({ ...values, fields: values.fields.map(item => item.fieldId === field.id ? { ...item, value: next } : item) })} />)}
     </fieldset>
     {latest && <section aria-label="Versión actual guardada">
@@ -128,11 +236,12 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
           <dd>{displayValue(latest.values.fields.find(item => item.fieldId === field.id)?.value ?? null, field)}</dd></div>)}
       </dl>
     </section>}
-    {error && <p role="alert">{error}</p>}
+    {error && !preview && <p role="alert">{error}</p>}
     {conflict && <button type="button" disabled={busy} onClick={() => void compareLatest()}>Comparar con la versión actual</button>}
     {notice && <p role="status">{notice}</p>}
-    {detail.canEdit && <button ref={saveButton} className="action-button" type="button" disabled={busy} onClick={() => void review()}>Guardar avance</button>}
-    {detail.canEdit && preview && <ResultEvaluation saving={busy} onCancel={() => { setPreview(null); saveButton.current?.focus(); }} onSaveLocal={() => void persist()} />}
+    {detail.canEdit && <button ref={saveButton} className="action-button" type="button" disabled={busy || invalidEditableNumber} onClick={() => void review()}>Guardar avance</button>}
+    {detail.canEdit && preview && <ResultEvaluation saving={busy} canSend={!!preview.canRequestSend} error={error}
+      onSaveAndSend={() => void send("saveAndSend")} onCancel={() => { setPreview(null); saveButton.current?.focus(); }} onSaveLocal={() => void persist()} />}
   </section>;
 }
 
@@ -148,8 +257,8 @@ function CriterionInput({ name, criterion, value, disabled, onChange }: { name: 
   </select></label>;
 }
 
-function FieldInput({ field, value, disabled, onChange }: { field: SnapshotField; value: ResultFieldValue;
-  disabled: boolean; onChange: (value: ResultFieldValue) => void }) {
+function FieldInput({ field, value, disabled, onChange, onValidityChange }: { field: SnapshotField; value: ResultFieldValue;
+  disabled: boolean; onChange: (value: ResultFieldValue) => void; onValidityChange: (valid: boolean) => void }) {
   const label = <>{field.name}{field.isRequiredForCompletion && " (requerido para completar)"}</>;
   if (field.propertyType === "select") {
     const selected = typeof value === "string" ? value : null;
@@ -167,10 +276,33 @@ function FieldInput({ field, value, disabled, onChange }: { field: SnapshotField
         <option key={option.value} value={option.value}>{option.label}</option>)}
     </select></label>;
   }
+  if (field.propertyType === "number") return <NumericFieldInput label={label} value={value} disabled={disabled}
+    onChange={onChange} onValidityChange={onValidityChange} />;
   if (field.propertyType === "textarea") return <label>{label}<textarea value={typeof value === "string" ? value : ""} disabled={disabled}
     onChange={event => onChange(event.currentTarget.value)} /></label>;
   return <label>{label}<input type={field.propertyType === "phoneNumber" ? "tel" : "text"} value={typeof value === "string" ? value : ""} disabled={disabled}
     onChange={event => onChange(event.currentTarget.value)} /></label>;
+}
+
+function NumericFieldInput({ label, value, disabled, onChange, onValidityChange }: {
+  label: ReactNode; value: ResultFieldValue; disabled: boolean;
+  onChange: (value: ResultFieldValue) => void; onValidityChange: (valid: boolean) => void;
+}) {
+  const errorId = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [focused, setFocused] = useState(false);
+  const [invalid, setInvalid] = useState(false);
+  useEffect(() => { if (!focused && !invalid && input.current) input.current.value = typeof value === "number" ? String(value) : ""; }, [value, focused, invalid]);
+  return <label>{label}<input ref={input} type="text" inputMode="decimal" defaultValue={typeof value === "number" ? String(value) : ""} disabled={disabled} aria-invalid={invalid}
+    aria-describedby={invalid ? errorId : undefined} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    onChange={event => {
+      const next = event.currentTarget.value;
+      const parsed = parseNumericValue(next);
+      setInvalid(!parsed.valid); onValidityChange(parsed.valid);
+      if (parsed.valid) onChange(parsed.value);
+    }} />
+    {invalid && <span id={errorId} role="alert">No se puede conservar este número con precisión. Revisa el valor.</span>}
+  </label>;
 }
 function displayValue(value: ResultFieldValue, field?: SnapshotField): string {
   if (value === null) return "Sin capturar";
