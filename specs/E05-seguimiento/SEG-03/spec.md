@@ -17,6 +17,7 @@
 - Para la etapa actual el responsable confirmó únicamente la navegación individual y la actualización de Resultado y Estado; la actualización masiva queda fuera de alcance y la integración de valores de campos especiales se mantiene pendiente.
 - La tabla muestra el nombre de la actividad destacado y el tipo en una línea secundaria; el filtro sigue buscando ambos. Las opciones generales de coordinación, estado y ruta emplean etiquetas breves con el contexto de la columna. Los encabezados y filtros permanecen visibles al desplazarse dentro de la tabla. No se muestran un contador ni un botón adicional para limpiar la selección.
 - Los estados Aprobada, Reprobada, Pendiente y En progreso se muestran como etiquetas con fondo verde, rojo, gris y azul, respectivamente, conservando siempre el texto del estado.
+- Al cambiar filtros o página, la tabla conserva los controles visibles y muestra un estado de carga en lugar de las filas y la paginación anteriores, hasta recibir los resultados correspondientes. Durante la espera no es posible abrir una actividad de la consulta anterior.
 
 ### Session 2026-12-29
 

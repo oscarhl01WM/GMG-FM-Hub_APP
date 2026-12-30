@@ -58,14 +58,15 @@ it("restaura filtros y página al volver de una actividad y consulta resultados 
   expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
 });
 
-it("conserva el texto escrito justo antes de abrir una actividad y vuelve a la primera página", async () => {
+it("espera los resultados del filtro antes de abrir una actividad y conserva la primera página al volver", async () => {
   jest.mocked(getActivityTracking).mockImplementation(async (query, coordination) => page({ page: query.page, selectedCoordination: coordination ?? "ref:token-norte" }));
   const first = render(<ActivityTrackingList />);
   await screen.findByText("Ana Ejemplo");
   fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
   await screen.findByText("Página 2 de 2");
   fireEvent.change(screen.getByLabelText("Filtrar por actividad"), { target: { value: "Museo" } });
-  fireEvent.click(screen.getByText("Ana Ejemplo"));
+  expect(screen.queryByText("Ana Ejemplo")).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByText("Ana Ejemplo"));
   first.unmount();
   jest.mocked(getActivityTracking).mockClear();
   render(<ActivityTrackingList />);
@@ -229,11 +230,12 @@ it("selecciona filas y la página visible, y limpia la selección al cambiar de 
   fireEvent.click(all);
   fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
   await waitFor(() => expect(screen.getByText("Página 2 de 2")).toBeInTheDocument());
-  expect(first).not.toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo (retirada)" })).not.toBeChecked();
   expect(all).not.toBeChecked();
-  fireEvent.click(second);
+  const secondOnNextPage = screen.getByRole("checkbox", { name: "Seleccionar Luis · Museo" });
+  fireEvent.click(secondOnNextPage);
   fireEvent.change(screen.getByLabelText("Filtrar por actividad"), { target: { value: "Museo" } });
-  expect(second).not.toBeChecked();
+  expect(screen.queryByRole("checkbox", { name: "Seleccionar Luis · Museo" })).not.toBeInTheDocument();
 });
 
 it("muestra opciones generales breves en los filtros con su etiqueta accesible", async () => {
@@ -261,11 +263,86 @@ it("incluye asignaciones retiradas al activar el filtro y lo restablece al limpi
   fireEvent.click(row);
   fireEvent.click(filter);
   expect(filter).toBeChecked();
-  expect(row).not.toBeChecked();
+  expect(screen.queryByRole("checkbox", { name: "Seleccionar Ana Ejemplo · Museo (retirada)" })).not.toBeInTheDocument();
   await waitFor(() => expect(jest.mocked(getActivityTracking)).toHaveBeenCalledWith(expect.objectContaining({ includeRetired: true, page: 1 }), expect.anything(), expect.any(AbortSignal)));
   fireEvent.click(screen.getByRole("button", { name: "Limpiar filtros" }));
   expect(filter).not.toBeChecked();
   await waitFor(() => expect(jest.mocked(getActivityTracking)).toHaveBeenCalledWith(expect.objectContaining({ includeRetired: false }), undefined, expect.any(AbortSignal)));
+});
+
+it("oculta las filas y la paginación anteriores mientras aplica el estado del negocio", async () => {
+  let resolveNew: (value: TrackingPage) => void = () => {};
+  const newResponse = new Promise<TrackingPage>(resolve => { resolveNew = resolve; });
+  jest.mocked(getActivityTracking).mockImplementation(query => query.businessState === "Egresado" ? newResponse : Promise.resolve(page()));
+  render(<ActivityTrackingList />);
+  await screen.findByText("Ana Ejemplo");
+  fireEvent.change(screen.getByLabelText("Estado del negocio"), { target: { value: "Egresado" } });
+  expect(screen.getByLabelText("Estado del negocio")).toHaveValue("Egresado");
+  expect(screen.getByLabelText("Filtrar por estudiante")).toBeEnabled();
+  expect(screen.getByRole("region", { name: "Tabla de seguimiento" })).toHaveAttribute("aria-busy", "true");
+  expect(screen.getByRole("status")).toHaveTextContent("Cargando seguimiento…");
+  expect(screen.queryByText("Ana Ejemplo")).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Abrir seguimiento/ })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Paginación de actividades")).not.toBeInTheDocument();
+  expect(mockPush).not.toHaveBeenCalled();
+  await act(async () => { resolveNew(page({ items: [{ ...page().items[0], student: "Luis Egresado" }] })); await newResponse; });
+  expect(await screen.findByText("Luis Egresado")).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Tabla de seguimiento" })).toHaveAttribute("aria-busy", "false");
+  expect(screen.getByLabelText("Paginación de actividades")).toBeInTheDocument();
+});
+
+it("mantiene ocultas las filas al escribir aunque termine una respuesta anterior durante la espera", async () => {
+  let resolveOld: (value: TrackingPage) => void = () => {};
+  const oldResponse = new Promise<TrackingPage>(resolve => { resolveOld = resolve; });
+  jest.mocked(getActivityTracking).mockImplementation(query => {
+    if (query.businessState === "Egresado" && query.student === "") return oldResponse;
+    return Promise.resolve(page({ items: [{ ...page().items[0], student: query.student || "Ana Ejemplo" }] }));
+  });
+  render(<ActivityTrackingList />);
+  await screen.findByText("Ana Ejemplo");
+  fireEvent.change(screen.getByLabelText("Estado del negocio"), { target: { value: "Egresado" } });
+  const filter = screen.getByLabelText("Filtrar por estudiante");
+  filter.focus();
+  fireEvent.change(filter, { target: { value: "María" } });
+  expect(filter).toHaveFocus();
+  expect(screen.queryByText("Ana Ejemplo")).not.toBeInTheDocument();
+  await act(async () => { resolveOld(page({ items: [{ ...page().items[0], student: "Respuesta anterior" }] })); await oldResponse; });
+  expect(screen.queryByText("Respuesta anterior")).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("Cargando seguimiento…");
+  expect(await screen.findByText("María")).toBeInTheDocument();
+  expect(screen.queryByText("Respuesta anterior")).not.toBeInTheDocument();
+  expect(filter).toHaveFocus();
+});
+
+it("oculta la página anterior hasta recibir la página solicitada", async () => {
+  let resolvePage: (value: TrackingPage) => void = () => {};
+  const nextPage = new Promise<TrackingPage>(resolve => { resolvePage = resolve; });
+  jest.mocked(getActivityTracking).mockImplementation(query => query.page === 2 ? nextPage : Promise.resolve(page()));
+  render(<ActivityTrackingList />);
+  await screen.findByText("Ana Ejemplo");
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  expect(screen.queryByText("Ana Ejemplo")).not.toBeInTheDocument();
+  expect(screen.queryByText("Página 1 de 2")).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("Cargando seguimiento…");
+  await act(async () => { resolvePage(page({ page: 2, items: [{ ...page().items[0], student: "Segunda página" }] })); await nextPage; });
+  expect(await screen.findByText("Segunda página")).toBeInTheDocument();
+  expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+});
+
+it("muestra la nueva coordinación mientras espera su respuesta", async () => {
+  let resolveNew: (value: TrackingPage) => void = () => {};
+  const newResponse = new Promise<TrackingPage>(resolve => { resolveNew = resolve; });
+  jest.mocked(getActivityTracking).mockImplementation((_query, coordination) =>
+    coordination === "ref:token-sur" ? newResponse : Promise.resolve(page()));
+  render(<ActivityTrackingList />);
+  await screen.findByText("Ana Ejemplo");
+  const coordination = screen.getByLabelText("Filtrar por coordinación");
+  fireEvent.change(coordination, { target: { value: "ref:token-sur" } });
+  expect(coordination).toHaveValue("ref:token-sur");
+  expect(screen.queryByText("Ana Ejemplo")).not.toBeInTheDocument();
+  await act(async () => { resolveNew(page({ selectedCoordination: "ref:token-sur" })); await newResponse; });
+  expect(await screen.findByText("Ana Ejemplo")).toBeInTheDocument();
+  expect(coordination).toHaveValue("ref:token-sur");
 });
 
 it("conserva la coordinación lógica cuando se renueva su referencia al cambiar página", async () => {

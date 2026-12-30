@@ -41,6 +41,7 @@ export function ActivityTrackingList() {
   const [query, setQuery] = useState<TrackingQuery>(initialQuery);
   const [textFilters, setTextFilters] = useState<Pick<TrackingQuery, TextKey>>(initialTextFilters);
   const [result, setResult] = useState<TrackingPage | null>(null);
+  const [resultQuery, setResultQuery] = useState<TrackingQuery | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
@@ -80,6 +81,7 @@ export function ActivityTrackingList() {
       setNeedsCoordination(false);
       setNeedsRoute(false);
       setResult(data);
+      setResultQuery(query);
       setError("");
       setLoading(false);
       if (data.pageAdjusted) setNotice("La página solicitada ya no está disponible; se muestra la última página.");
@@ -90,6 +92,7 @@ export function ActivityTrackingList() {
           const options = await getActivityTracking({ ...query, page: 1 }, "all", controller.signal);
           if (!active) return;
           setResult(options);
+          setResultQuery(query);
           setNeedsCoordination(true);
           setError("");
           setLoading(false);
@@ -102,6 +105,7 @@ export function ActivityTrackingList() {
           if (!active) return;
           coordination.current = options.selectedCoordination;
           setResult(options);
+          setResultQuery(query);
           setNeedsRoute(true);
           setNotice("La ruta seleccionada ya no está disponible. Selecciona una ruta actual.");
           setError("");
@@ -138,14 +142,15 @@ export function ActivityTrackingList() {
     setQuery(initialQuery());
   }
   const filtersPending = textKeys.some(key => query[key] !== textFilters[key]);
+  const resultsPending = loading || filtersPending || (result !== null && resultQuery !== query);
   function rememberView() {
     const page = filtersPending ? 1 : loading ? query.page : result?.page ?? query.page;
     rememberTrackingView({ query: { ...query, ...textFilters, page }, coordination: coordination.current });
   }
-  const visibleItems = result && !needsCoordination && !needsRoute ? result.items : [];
+  const visibleItems = result && !resultsPending && !needsCoordination && !needsRoute ? result.items : [];
   const selectedVisibleCount = visibleItems.filter(item => selected.has(item.assignmentId)).length;
   const allVisibleSelected = visibleItems.length > 0 && selectedVisibleCount === visibleItems.length;
-  const selectionDisabled = loading || filtersPending || visibleItems.length === 0;
+  const selectionDisabled = resultsPending || visibleItems.length === 0;
   function togglePage(checked: boolean) {
     setSelected(checked ? new Set(visibleItems.map(item => item.assignmentId)) : new Set());
   }
@@ -180,15 +185,15 @@ export function ActivityTrackingList() {
         <button className="action-button" type="button" onClick={clearFilters}>Limpiar filtros</button>
       </div>
     </div>
-    {(loading || filtersPending) && <p role="status">Cargando seguimiento…</p>}
+    {!error && !result && resultsPending && <p role="status">Cargando seguimiento…</p>}
     {error && <div role="alert"><p>{error}</p><button className="action-button" type="button" onClick={() => { setError(""); setAttempt(x => x + 1); }}>Reintentar</button></div>}
     {notice && <p role="status">{notice}</p>}
     {!error && result && <>
-      {(result.cache.partial || result.cache.outdated) && <div role="alert" className={styles.warning}>
+      {!resultsPending && (result.cache.partial || result.cache.outdated) && <div role="alert" className={styles.warning}>
         {result.cache.partial && <p>La lista, los filtros y los totales son parciales porque algunos datos no están disponibles.</p>}
         {result.cache.outdated && <p>Algunos datos no se pudieron actualizar desde HubSpot y tienen más de 24 horas de antigüedad.</p>}
       </div>}
-      <div className={`table-scroll ${styles.tableScroll}`} role="region" aria-label="Tabla de seguimiento" tabIndex={0} aria-busy={loading || filtersPending}><table className={styles.table}>
+      <div className={`table-scroll ${styles.tableScroll}`} role="region" aria-label="Tabla de seguimiento" tabIndex={0} aria-busy={resultsPending}><table className={styles.table}>
         <thead><tr>
           <th scope="col" className={styles.selectionCell}><label className={styles.checkboxTarget}><input className={styles.checkbox} type="checkbox" aria-label="Seleccionar todas las actividades de esta página"
             ref={element => { if (element) element.indeterminate = selectedVisibleCount > 0 && !allVisibleSelected; }}
@@ -198,8 +203,9 @@ export function ActivityTrackingList() {
           <th scope="col">Coordinación
             <label className={styles.visuallyHidden} htmlFor="tracking-coordination">Filtrar por coordinación</label>
             <select id="tracking-coordination" className={styles.columnFilter}
-              value={needsCoordination ? "" : result.selectedCoordination} onChange={event => chooseCoordination(event.target.value)}>
+              value={needsCoordination ? "" : resultsPending ? coordination.current ?? "" : result.selectedCoordination} onChange={event => chooseCoordination(event.target.value)}>
               {needsCoordination && <option value="">Selecciona una coordinación</option>}
+              {!needsCoordination && resultsPending && !coordination.current && <option value="">Cargando coordinación…</option>}
               <option value="all">Todas</option>
               {result.coordinationOptions.map(option => <option key={option.ref} value={`ref:${option.ref}`}>{option.label}</option>)}
             </select>
@@ -223,7 +229,8 @@ export function ActivityTrackingList() {
           <th scope="col">Resultado{input("result", "resultado")}</th>
           <th scope="col">Campos especiales{input("specialFields", "campos especiales")}</th>
         </tr></thead>
-        <tbody>{needsCoordination ? <tr><td className={styles.empty} colSpan={9}>Selecciona una coordinación para continuar.</td></tr>
+        <tbody>{resultsPending ? <tr><td className={styles.empty} colSpan={9}><span role="status">Cargando seguimiento…</span></td></tr>
+          : needsCoordination ? <tr><td className={styles.empty} colSpan={9}>Selecciona una coordinación para continuar.</td></tr>
           : needsRoute ? <tr><td className={styles.empty} colSpan={9}>Selecciona una ruta para continuar.</td></tr>
           : result.items.length === 0 ? <tr><td className={styles.empty} colSpan={9}>No hay actividades para los filtros seleccionados.</td></tr>
           : result.items.map(item => {
@@ -249,10 +256,10 @@ export function ActivityTrackingList() {
                 <div key={`${field.name}-${index}`}><strong>{field.name}:</strong> <Value value={field} /></div>)}</div>}</td>
           </tr>; })}</tbody>
       </table></div>
-      {!needsCoordination && !needsRoute && result.totalPages > 1 && <div className={styles.pagination} aria-label="Paginación de actividades">
-        <button className="action-button" type="button" disabled={loading || filtersPending || result.page <= 1} onClick={() => change("page", result.page - 1)}>Anterior</button>
+      {!resultsPending && !needsCoordination && !needsRoute && result.totalPages > 1 && <div className={styles.pagination} aria-label="Paginación de actividades">
+        <button className="action-button" type="button" disabled={result.page <= 1} onClick={() => change("page", result.page - 1)}>Anterior</button>
         <span>Página {result.page} de {result.totalPages}</span>
-        <button className="action-button" type="button" disabled={loading || filtersPending || result.page >= result.totalPages} onClick={() => change("page", result.page + 1)}>Siguiente</button>
+        <button className="action-button" type="button" disabled={result.page >= result.totalPages} onClick={() => change("page", result.page + 1)}>Siguiente</button>
       </div>}
     </>}
   </section>;
