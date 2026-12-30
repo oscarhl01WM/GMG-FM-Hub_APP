@@ -95,14 +95,16 @@ export function ActivityRetirement({ actorId, assignmentId, activityName, activi
       const known = failure instanceof ActivityRetirementClientError && failure.code !== "response_unknown";
       const canCorrectReason = known && failure.code === "idempotency_conflict" && recoveryKey !== null;
       const alreadyRetired = known && failure.code === "assignment_already_retired";
+      const waitingForSend = known && failure.code === "send_in_progress";
       if (canCorrectReason) { pendingRequest.current = null; setHasPendingRequest(false); }
       if (alreadyRetired) {
         pendingRequest.current = null; setHasPendingRequest(false); setOpenedKey(null);
         try { sessionStorage.removeItem(storageKey); } catch { /* No se confirmó un retiro con esta operación. */ }
       }
-      setTerminal(known && !canCorrectReason);
+      setTerminal(known && !canCorrectReason && !waitingForSend);
       setError(canCorrectReason ? "El motivo no coincide con el intento anterior. Escríbelo de nuevo exactamente como lo enviaste."
         : alreadyRetired ? "Esta actividad ya fue retirada. Actualiza la ficha para ver su estado actual."
+        : waitingForSend ? "Espera a que se resuelva el envío a HubSpot antes de retirar la actividad."
         : known ? "No se pudo completar el retiro. Actualiza la ficha para revisar el estado y tus permisos."
         : "No se pudo confirmar el retiro. Puedes reintentar la misma solicitud.");
       return;

@@ -1,6 +1,8 @@
 # Contrato propuesto: resultados individuales
 
-Borrador para coordinación entre frontend, backend, BD y SEG-04; no acredita que estos endpoints existan. Usar autenticación del Hub, rutas versionadas `/api/v1`, respuestas JSON y errores sanitizados. Los IDs son locales; todas las operaciones reautorizan y rechazan acceso no permitido. Lectura ordinaria usa caché CRM común; sin datos suficientes de estado/autorización se falla cerrado.
+Los endpoints individuales descritos están implementados en código; su habilitación y validaciones de ambiente se coordinan con SEG-04. Usar autenticación del Hub, rutas versionadas `/api/v1`, respuestas JSON y errores sanitizados. Los IDs son locales; todas las operaciones reautorizan y rechazan acceso no permitido. Lectura ordinaria usa caché CRM común; sin datos suficientes de estado/autorización se falla cerrado.
+
+La proyección también incluye `syncStatus`, `canRequestSend`, `hasTemporarySendProtection`, `temporarySendState` y `pendingProtectedFieldIds`. La protección temporal impide cambios al criterio y a los campos congelados mientras la operación está pendiente o incierta, incluso con `correctionConfirmed=true`; la protección histórica de envíos confirmados se conserva. El contrato del envío individual y sus condiciones de activación se detallan en [SEG-04](../../SEG-04/contracts/resultados-y-envios.md).
 
 ## Localizar asignaciones
 

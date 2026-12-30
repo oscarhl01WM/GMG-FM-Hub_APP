@@ -33,6 +33,15 @@ describe("diálogo para guardar la actividad", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("permite guardar y enviar solo cuando el servidor informa elegibilidad", () => {
+    const send = jest.fn();
+    render(<ResultEvaluation onSaveLocal={jest.fn()} onCancel={jest.fn()} canSend onSaveAndSend={send} />);
+    const button = screen.getByRole("button", { name: "Guardar y enviar a HubSpot" });
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it("no permite cancelar o volver a guardar mientras el guardado está en curso", () => {
     const save = jest.fn(); const cancel = jest.fn();
     render(<ResultEvaluation onSaveLocal={save} onCancel={cancel} saving />);
