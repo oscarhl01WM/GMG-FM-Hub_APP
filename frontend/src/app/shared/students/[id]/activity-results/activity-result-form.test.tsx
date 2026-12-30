@@ -216,6 +216,18 @@ it("comunica un rechazo de permisos sin afirmar un envío confirmado", async () 
   expect(screen.queryByRole("img", { name: "Último envío confirmado" })).not.toBeInTheDocument();
 });
 
+it("no ofrece el envío si el servidor indica que la actividad no está lista", async () => {
+  const evaluation: ActivityResultDetail["evaluation"] = { criterionState: "passed", missingRequiredFieldIds: [], wouldComplete: true, canRequestSend: false };
+  jest.mocked(getActivityResult).mockResolvedValue({ ...detail, evaluation, canRequestSend: false });
+  jest.mocked(evaluateResult).mockResolvedValue(evaluation);
+  render(<ActivityResultForm assignmentId="asignacion" />);
+  await screen.findByRole("button", { name: "Guardar avance" });
+  expect(screen.queryByRole("button", { name: "Enviar a HubSpot" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Guardar avance" }));
+  expect(await screen.findByRole("button", { name: "Guardar y enviar a HubSpot" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Guardar solo en el Hub" })).toBeEnabled();
+});
+
 it("explica cuando HubSpot rechaza una propiedad vinculada o sus opciones", async () => {
   jest.mocked(getActivityResult).mockResolvedValue({ ...detail, syncStatus: "failed_not_applied", sendFailureCode: "property_changed" });
   render(<ActivityResultForm assignmentId="asignacion" />);

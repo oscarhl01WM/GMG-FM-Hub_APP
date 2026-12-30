@@ -12,10 +12,12 @@ Para desactivar nuevos despachos, poner `Enabled = false`; mantener `HistoryVeri
 
 `HistoryVerified` es una declaración operativa, no una comprobación automática: solo establecerla después de verificar, con las fuentes autoritativas, el historial previo y cualquier vía de envío o importación. Antes de habilitar también deben verificarse la política de retención de valores congelados, la identidad ante fusiones de HubSpot, los permisos reales y el procedimiento para resolver `unknown`. Coordinar el reemplazo de lectores antiguos y probar migraciones y carreras en una base SQL descartable autorizada. La habilitación y cualquier prueba que escriba en HubSpot requieren el procedimiento y ambiente autorizado de la Fundación.
 
+El lector de evidencia exige `HistoryVerified = true` incluso cuando la capacidad está en `State = 1`; la inicialización de la fila no demuestra que no haya confirmaciones anteriores. Sin esa verificación, la lectura y edición de resultados fallan cerradas y el seguimiento no presenta una ausencia como confirmada. La lista general de estudiantes se valida por separado. Si el origen de la propiedad principal no puede verificarse, no se ofrece el envío; si otras propiedades remotas cambiaron o dejaron de existir, se informa al intentar enviarlas.
+
 ## Resultados de verificación de la implementación individual
 
-- Backend: 1.208 pruebas unitarias aprobadas y 20 omitidas por el entorno; se usó una configuración de compilación separada para no detener la API durante las pruebas.
-- Frontend: 73 suites y 447 pruebas aprobadas; `tsc --noEmit` y lint finalizaron correctamente.
+- Backend: 1.274 pruebas unitarias aprobadas y 21 omitidas por el entorno; se usó una configuración de compilación separada para no detener la API durante las pruebas. La regresión SQL sobre historial y origen principal se probó por separado con una transacción local revertida.
+- Frontend: 77 suites y 492 pruebas aprobadas; `tsc --noEmit` y lint finalizaron correctamente.
 - EF confirmó que el snapshot coincide con el modelo. Los scripts `020` y `021` se aplicaron en orden a la base local `HubFM` de `.\SQLEXPRESS` y se ejecutaron una segunda vez sin errores; el singleton existente conservó `State = 1`. La prueba de carreras sigue pendiente.
 - En el ambiente local autorizado se registraron dos envíos confirmados y se verificó posteriormente en lectura que sus valores coincidían con HubSpot. Permanecen pendientes las pruebas SQL de migración en una base descartable y de carreras, la validación funcional más amplia, la resolución operativa de resultados inciertos y la prueba de accesibilidad con personas.
 - Se consultó el negocio de una asignación local completa en el ambiente HubSpot configurado: estaba activo, pertenecía al pipeline configurado y la opción de su actividad existía en la propiedad vinculada. La prueba de escritura y de permisos aún no se había ejecutado durante esa comprobación.
