@@ -13,7 +13,7 @@ Lista paginada de negocios de SoyCambio sincronizados. Requiere sesión válida 
 |---|---|---|
 | `state` | texto | Opcional; `Activo` por omisión. Valores admitidos: `Activo`, `Egresado`, `Excluido`, `Retiro voluntario`. Es el filtro en la sección separada de la tabla. |
 | `page` | entero | Opcional; inicia en `1`. Tamaño actual: 20 filas. |
-| `filters[{column}]` | mapa de texto | Opcional. Un filtro independiente por columna textual visible, por ejemplo `filters[name]`, `filters[identification]` y `filters[specialty]`. Cada valor se busca parcialmente y sin distinguir mayúsculas/minúsculas. Los filtros informados se combinan con AND antes de paginar. |
+| `filters[{column}]` | mapa de texto | Opcional. Un filtro independiente por columna textual visible, por ejemplo `filters[name]`, `filters[identification]` y `filters[specialty]`. Cada valor se busca parcialmente sin distinguir mayúsculas ni acentos, conservando `ñ` como letra distinta de `n`. Los filtros informados se combinan con AND antes de paginar. |
 | `coordination` | texto | Opcional; etiqueta visible elegida en el encabezado de la columna de coordinación. La API traduce la etiqueta a owner(s) dentro del servidor. No representa una regla de autorización. |
 
 Los filtros de texto incluyen las columnas visibles nombre y apellido (`name`), cédula (`identification`) y especialidad (`specialty`). Al agregar una columna textual visible, se admite la clave camelCase de su propiedad; las claves que no correspondan a columnas visibles se rechazan con `400 Bad Request`. Coordinación conserva el selector por etiqueta y no se agrega un filtro de texto para esa columna. Los valores vacíos se ignoran.

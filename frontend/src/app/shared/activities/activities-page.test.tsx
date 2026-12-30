@@ -59,6 +59,21 @@ it("combina el filtro de tipo con la búsqueda por nombre sin distinguir mayúsc
   expect(screen.getByRole("rowheader", { name: "Curso de prueba" })).toBeInTheDocument();
 });
 
+it("busca actividades sin distinguir tildes y mantiene ñ como letra distinta", () => {
+  const options: ActivitySummary[] = [
+    { ...items[0], name: "Formación para niños" },
+    { ...items[1], name: "Formacion para ninos" },
+  ];
+  render(<ActivitiesPage items={options} />);
+  const search = screen.getByRole("searchbox", { name: "Buscar por nombre" });
+  fireEvent.change(search, { target: { value: "FORMACION" } });
+  expect(screen.getByRole("rowheader", { name: "Formación para niños" })).toBeInTheDocument();
+  expect(screen.getByRole("rowheader", { name: "Formacion para ninos" })).toBeInTheDocument();
+  fireEvent.change(search, { target: { value: "niños" } });
+  expect(screen.getByRole("rowheader", { name: "Formación para niños" })).toBeInTheDocument();
+  expect(screen.queryByRole("rowheader", { name: "Formacion para ninos" })).not.toBeInTheDocument();
+});
+
 it("ofrece un enlace a la página de configuración de cada actividad", () => {
   render(<ActivitiesPage items={items} onSynchronize={jest.fn()} />);
   expect(screen.getByRole("link", { name: "Configurar Curso de prueba" }))

@@ -65,6 +65,18 @@ it("combina búsqueda sin tildes ni mayúsculas con el filtro por tipo", () => {
   expect(screen.getByRole("button", { name: "Quitar Formación laboral" })).toBeInTheDocument();
 });
 
+it("distingue ñ de n al buscar actividades", () => {
+  const options = [
+    { ...activity, id: "ninos", name: "Actividad para niños" },
+    { ...activity, id: "ninos-sin-tilde", name: "Actividad para ninos" },
+  ];
+  render(<RouteCreateForm activities={options} types={types} onSave={jest.fn()} onCancel={jest.fn()} />);
+  openActivities();
+  fireEvent.change(screen.getByLabelText("Buscar actividad"), { target: { value: "ninos" } });
+  expect(screen.getByRole("button", { name: "Seleccionar Actividad para ninos — Tipo" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Seleccionar Actividad para niños — Tipo" })).not.toBeInTheDocument();
+});
+
 it("permite buscar por nombre y quitar una actividad para volver a agregarla", () => {
   render(<RouteCreateForm activities={[{ ...activity, isPlaceholder: false }]} types={types} onSave={jest.fn()} onCancel={jest.fn()} />);
   openActivities();

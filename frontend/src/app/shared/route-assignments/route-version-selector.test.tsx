@@ -39,3 +39,10 @@ it("conserva la ruta seleccionada aunque el filtro la oculte temporalmente", () 
   fireEvent.change(screen.getByRole("searchbox", { name: "Buscar ruta" }), { target: { value: "" } });
   expect(screen.getByRole("radio", { name: /Ruta inicial.*Versión 1/ })).toBeChecked();
 });
+
+it("encuentra rutas sin importar tildes", () => {
+  const accented = [{ ...versions[0], name: "Formación técnica" }];
+  render(<RouteVersionSelector versions={accented} selectedVersionId="" onSelect={jest.fn()} />);
+  fireEvent.change(screen.getByRole("searchbox", { name: "Buscar ruta" }), { target: { value: "FORMACION TECNICA" } });
+  expect(screen.getByRole("radio", { name: /Formación técnica/ })).toBeInTheDocument();
+});

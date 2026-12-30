@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { containsSearch } from "@/shared/utils/text-search/text-search";
 import styles from "./activities-page.module.css";
 
 export type ActivitySummary = {
@@ -38,9 +39,8 @@ export function ActivitiesPage({
   const types = Array.from(new Map((items ?? []).map(item => [item.typeId, item.typeName])))
     .sort((left, right) => left[1].localeCompare(right[1], "es"));
   const selectedType = types.some(([id]) => id === typeFilter) ? typeFilter : "";
-  const query = search.trim().toLocaleLowerCase("es");
   const filteredItems = (items ?? []).filter(item =>
-    (!selectedType || item.typeId === selectedType) && item.name.toLocaleLowerCase("es").includes(query));
+    (!selectedType || item.typeId === selectedType) && containsSearch(item.name, search));
 
   return (
     <section className={`panel ${styles.catalog}`} aria-labelledby="activities-title">
