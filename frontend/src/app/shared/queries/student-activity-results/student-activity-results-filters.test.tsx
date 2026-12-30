@@ -44,3 +44,19 @@ it("ante coordinación vencida solicita nueva selección sin mostrar la consulta
   fireEvent.change(screen.getByRole("combobox", { name: "Coordinación" }), { target: { value: "ref:two" } });
   await waitFor(() => expect(jest.mocked(getStudentActivityResults).mock.calls.some(call => call[3]?.coordination === "ref:two")).toBe(true));
 });
+
+it("permite corregir un período que dejó de estar disponible sin mostrar resultados anteriores", async () => {
+  jest.mocked(getStudentActivityResults).mockResolvedValueOnce(page)
+    .mockRejectedValueOnce(new Error("No fue posible consultar el reporte."))
+    .mockResolvedValueOnce(page);
+  render(<StudentActivityResultsScreen />);
+  const period = await screen.findByRole("combobox", { name: "Período de permanencia" });
+  fireEvent.change(period, { target: { value: "2024" } });
+  expect(await screen.findByRole("alert")).toHaveTextContent("No fue posible consultar");
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  const recovery = screen.getByRole("combobox", { name: "Período de permanencia" });
+  expect(recovery).toHaveValue("2024");
+  fireEvent.change(recovery, { target: { value: "" } });
+  await waitFor(() => expect(jest.mocked(getStudentActivityResults).mock.calls.at(-1)?.[3]?.period).toBe(""));
+  expect(await screen.findByRole("table")).toBeInTheDocument();
+});

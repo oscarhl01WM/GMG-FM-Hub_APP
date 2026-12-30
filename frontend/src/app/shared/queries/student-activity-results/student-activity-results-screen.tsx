@@ -81,23 +81,29 @@ export function StudentActivityResultsScreen() {
         {[10, 25, 50].map(size => <option key={size} value={size}>{size}</option>)}
       </select></label>
     </div>
-    {data && <div className={styles.filters}>
+    {(data || error) && <div className={styles.filters}>
       <label>Estado del negocio<select value={filters.businessState} onChange={event => changeFilter("businessState", event.target.value)}>
         {["Activo", "Egresado", "Excluido", "Retiro voluntario"].map(state => <option key={state} value={state}>{state}</option>)}
         <option value="all">Todos los estados</option>
       </select></label>
       <label>Período de permanencia<select value={filters.period} onChange={event => changeFilter("period", event.target.value)}>
-        <option value="">Todos los períodos</option>{data.filters.periods.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+        <option value="">Todos los períodos</option>
+        {filters.period && !data?.filters.periods.some(option => option.value === filters.period) && <option value={filters.period}>{filters.period}</option>}
+        {data?.filters.periods.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select></label>
       <label>Ruta<select value={needsRoute ? "__select__" : filters.route} onChange={event => changeFilter("route", event.target.value)}>
         {needsRoute && <option value="__select__">Selecciona una ruta</option>}
         <option value="">Todas las rutas</option><option value="none">Sin ruta</option>
-        {data.filters.routes.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+        {filters.route && filters.route !== "none" && !data?.filters.routes.some(option => option.value === filters.route) &&
+          <option value={filters.route}>Ruta seleccionada</option>}
+        {data?.filters.routes.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select></label>
       <label>Coordinación<select value={needsCoordination ? "__select__" : selectedCoordination} onChange={event => changeCoordination(event.target.value)}>
         {needsCoordination && <option value="__select__">Selecciona una coordinación</option>}
         <option value="all">Todas las coordinaciones</option>
-        {data.filters.coordinations.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+        {selectedCoordination !== "all" && !data?.filters.coordinations.some(option => option.value === selectedCoordination) &&
+          <option value={selectedCoordination}>Coordinación seleccionada</option>}
+        {data?.filters.coordinations.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select></label>
       <label>Actividad<input type="search" value={filters.activity} onChange={event => changeFilter("activity", event.target.value)} /></label>
       <button className="action-button" type="button" onClick={clearFilters}>Limpiar filtros</button>
