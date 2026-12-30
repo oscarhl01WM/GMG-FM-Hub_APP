@@ -1,0 +1,21 @@
+.report { padding: clamp(.75rem, 1.5vw, 1.25rem); }
+.toolbar { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+.toolbar p { margin: 0; }
+.pageSize { display: grid; gap: .4rem; font-weight: 700; }
+.pageSize select { min-height: 2.75rem; border: 1px solid #87938a; border-radius: .4rem; padding: .55rem; background: white; color: #1b2920; font: inherit; }
+.tableScroll { overflow: auto; }
+.table { min-width: 48rem; width: 100%; }
+.table th { text-align: left; }
+.table td, .table th { padding: .75rem; }
+.table tbody tr:nth-child(even) { background: #f3f8f3; }
+.table .empty { padding: 1.25rem; text-align: center; }
+.warning { margin-bottom: 1rem; padding: .75rem 1rem; border-left: .25rem solid #8b5a00; background: #fff8e8; color: #503500; }
+.warning p { margin: .25rem 0; }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .8rem; margin-top: 1.2rem; }
+.pagination button:disabled { opacity: .5; cursor: not-allowed; }
+.visuallyHidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 640px) { .toolbar { align-items: stretch; flex-direction: column; } }
+
+.filters { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+.filters label { display: grid; gap: .4rem; min-width: 12rem; flex: 1 1 12rem; font-weight: 700; }
+.filters select { min-height: 2.75rem; border: 1px solid #87938a; border-radius: .4rem; padding: .55rem; background: white; color: #1b2920; font: inherit; }
