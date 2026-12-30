@@ -1,6 +1,6 @@
 # Investigación y alternativas: RUT-06
 
-**Estado**: decisiones funcionales aprobadas e implementación realizada; la evidencia y los límites de validación se registran en [quickstart.md](quickstart.md). Siguen pendientes la coordinación institucional y las carreras no cubiertas.
+**Estado del artefacto**: completado. Las decisiones y la implementación están documentadas; la evidencia y los límites de validación se registran en [quickstart.md](quickstart.md). Siguen pendientes la coordinación institucional y los casos no cubiertos.
 
 ## Evidencia relevante
 
@@ -8,7 +8,7 @@
 2. `ActivityResultEvaluator.EvaluateCriterion` prioriza un módulo fallido, pero `Evaluate` e `IsComplete` exigen además todos los campos requeridos. El primer comportamiento se alinea con el estado modular confirmado; el segundo no representa la nueva regla de Avance RUT06-D03. El plan debe coordinar todos los consumidores en lugar de cambiar ese indicador sin analizar su efecto en SEG-01 y SEG-04.
 3. `RouteAssignment` tiene estados activa e histórica y `RouteUnitLink` contiene identidad de asignación de ruta y unidad. `StudentActivityAssignmentQuery` comprueba la existencia de algún vínculo; esa comprobación por sí misma no prueba que la relación sea con la ruta vigente. El cálculo debe verificar la relación concreta.
 4. La interfaz implementa Avance y Estado de seguimiento; por una instrucción posterior de la persona usuaria, el filtro de Estado es desplegable y sus etiquetas nombran los rangos y el detalle porcentual está disponible como descripción. La API conserva compatibilidad con el filtro textual previo.
-5. `SqlActivityTrackingResultsSource` adquiere una lectura bloqueada de la guardia antes de proyectar resultados y `ActivityResultRepository` bloquea negocio y asignación antes de consultar la evidencia. Hay órdenes distintos entre rutas de lectura y escritura; no se ha acreditado que una proyección nueva pueda ignorar la guardia ni que la estrategia candidata evite interbloqueos. Verificar ambos protocolos y las carreras con SEG-01/SEG-03 antes de integrar.
+5. `SqlActivityTrackingResultsSource` adquiere una lectura bloqueada de la guardia antes de proyectar resultados y `ActivityResultRepository` bloquea negocio y asignación antes de consultar la evidencia. Hay órdenes distintos entre rutas de lectura y escritura; la proyección conserva la guardia. Se probaron carreras controladas, pero la revisión del orden de bloqueos con todos los escritores y la habilitación institucional siguen pendientes.
 6. SEG-03 usa «Completados» y «Avance parcial» para su revisión y simulación. Esas categorías consideran campos requeridos para preparar el envío, mientras la aprobación basta para la unidad de ruta en RUT-06. No intercambiar ambas semánticas ni activar sincronización; las notas de conciliación no cambian código o contratos existentes.
 
 ## Alternativas pendientes

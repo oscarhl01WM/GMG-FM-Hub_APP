@@ -1,6 +1,6 @@
 # Conciliación pendiente con otras funcionalidades
 
-**Estado**: registro de coordinación de RUT-06; las decisiones funcionales indicadas fueron confirmadas por la persona usuaria, pero las integraciones, pruebas y actualización de documentos ajenos a RUT-06 siguen pendientes. Este archivo no modifica ni sustituye por sí mismo los contratos de otras funcionalidades, ni acredita implementación o validación.
+**Estado del artefacto**: completado como registro de conciliación. La persona usuaria confirmó la coordinación con HUB-02; la actualización de documentos ajenos a RUT-06 y la coordinación de otras funcionalidades siguen pendientes. Las pruebas y la validación reportada por la persona usuaria están registradas en [quickstart.md](quickstart.md); este archivo no modifica ni sustituye por sí mismo los contratos de otras funcionalidades.
 
 Por instrucción de la persona usuaria, los cambios documentales de este trabajo se mantienen dentro de `specs/E04-rutas-y-asignaciones/RUT-06/`. Los documentos ajenos a esa carpeta son fuentes y puntos de coordinación: cualquier cambio posterior fuera de RUT-06 requiere una instrucción nueva que lo autorice. Se conservan los cambios previos que ya existían en SEG-03 y los demás archivos del espacio de trabajo.
 
@@ -15,7 +15,7 @@ Por instrucción de la persona usuaria, los cambios documentales de este trabajo
 
 | Documento existente | Conciliación necesaria | Estado |
 |---|---|---|
-| [HUB-02 — contrato de lista](../../E03-acceso-y-estudiantes/HUB-02/contracts/students-list.md) | Añadir, cuando se autorice su actualización, la referencia a las columnas y filtros de RUT-06, los campos de respuesta y las banderas de parcialidad de ambos filtros. Conservar autenticación, caché común, coordinación, compatibilidad y paginación. Coordinar nombres, errores y OpenAPI según [el contrato propuesto](contracts/estudiantes.md). | Pendiente de coordinación técnica y futura actualización autorizada. |
+| [HUB-02 — contrato de lista](../../E03-acceso-y-estudiantes/HUB-02/contracts/students-list.md) | Añadir, cuando se autorice su actualización, la referencia a las columnas y filtros de RUT-06, los campos de respuesta y las banderas de parcialidad de ambos filtros. Conservar autenticación, caché común, coordinación, compatibilidad y paginación. Revisar nombres, errores y OpenAPI según [el contrato de RUT-06](contracts/estudiantes.md). | Coordinación confirmada por la persona usuaria; actualización del documento externo y comprobación de OpenAPI no acreditadas. |
 | [RUT-03 — integraciones](../RUT-03/contracts/integraciones.md) | Precisar que RUT-06 consume aprobación del criterio por asignación y snapshot, en lugar de usar la completitud histórica que exigía `isRequiredForCompletion`. Preservar ruta y vínculos vigentes, reglas de retiro, historial, autorización y guardia. | Decisión funcional confirmada; contrato y validación compartida pendientes. |
 | [TIP-02 — especificación](../TIP-02/spec.md) | Conciliar su descripción de evaluación y Q4: la falta de campos de sincronización no cambia la aprobación; para RUT-06 una actividad aprobada cuenta en Avance. Conservar la regla modular: un módulo fallido reprueba la actividad. | Decisión funcional confirmada; actualización y pruebas pendientes. |
 | [SEG-01/SEG-02 — especificación](../../E05-seguimiento/SEG-01/spec.md) | Documentar la decisión posterior RUT06-D03 frente a SEG01-D02 y revisar el uso de completitud en la ficha, flujos de guardado y consumidores. Los campos faltantes siguen condicionando la preparación de sincronización; preservar resultados e historial. | Conflicto conocido; conciliación de semántica e integración pendiente. |
@@ -26,7 +26,7 @@ Por instrucción de la persona usuaria, los cambios documentales de este trabajo
 
 ## Criterios para cerrar la conciliación
 
-1. Acordar el contrato técnico de lista y cómo se autorizan y leen resultados por negocio, sin omitir la caché CRM ni la guardia aplicable.
+1. La persona usuaria confirmó la coordinación con HUB-02 y el funcionamiento general. La actualización documental externa y la comprobación de OpenAPI no se acreditan como realizadas; mantener caché CRM y guardia aplicable.
 2. Validar que una actividad aprobada con campos faltantes aumente Avance, pero no se presente como sincronizada ni como lista para sincronización si no cumple sus requisitos.
 3. Validar que un módulo reprobado con otros pendientes afecte de inmediato el estado agregado; que actividades adicionales o históricas no lo alteren; y que la revisión de SEG-03 conserve sus controles propios.
 4. Probar ambos filtros con indicadores no disponibles, candidatos indeterminados y totales parciales, incluidos permisos no verificables. Registrar pruebas y resultados reales en [quickstart.md](quickstart.md).
@@ -34,4 +34,4 @@ Por instrucción de la persona usuaria, los cambios documentales de este trabajo
 
 ## Cambio posterior del filtro de Estado
 
-La persona usuaria solicitó sustituir el filtro de texto por un desplegable y aprobó los nombres «Adecuado», «Atención», «Prioridad alta» y «Crítico» para los rangos existentes. RUT-06 implementa selección exacta por código y conserva compatibilidad en la API con búsquedas textuales anteriores. La conciliación documental con HUB-02 sigue pendiente y no se modifica su especificación en este trabajo.
+La persona usuaria solicitó sustituir el filtro de texto por un desplegable y aprobó los nombres «Adecuado», «Atención», «Prioridad alta» y «Crítico» para los rangos existentes. RUT-06 implementa selección exacta por código y conserva compatibilidad en la API con búsquedas textuales anteriores. La persona usuaria confirmó la coordinación con HUB-02; la actualización de su especificación sigue pendiente y no se modifica en este trabajo.

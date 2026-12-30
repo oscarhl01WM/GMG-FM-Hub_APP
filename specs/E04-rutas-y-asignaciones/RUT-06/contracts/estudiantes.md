@@ -1,6 +1,6 @@
-# Contrato técnico propuesto: indicadores en Estudiantes
+# Contrato técnico: indicadores en Estudiantes
 
-**Estado**: contrato implementado para RUT-06; la coordinación de contratos externos con HUB-02, SEG-01/SEG-02, SEG-03 y RUT-03 y la validación institucional de seguridad y concurrencia siguen pendientes. Base: [contrato de HUB-02](../../../E03-acceso-y-estudiantes/HUB-02/contracts/students-list.md).
+**Estado del artefacto**: completado. El contrato está implementado para RUT-06; la coordinación con HUB-02 fue confirmada por la persona usuaria. La actualización de documentos externos, la coordinación con SEG-01/SEG-02, SEG-03 y RUT-03 y la validación institucional de seguridad y concurrencia siguen pendientes. Base: [contrato de HUB-02](../../../E03-acceso-y-estudiantes/HUB-02/contracts/students-list.md).
 
 ## Solicitud: `GET /api/v1/students`
 
@@ -84,4 +84,4 @@ No se consultan datos CRM directamente en la lista ni se envían o modifican dat
 | `SqlRouteProgressSource` y calculador | Revalidar acceso, leer las fuentes y calcular agregados sin exponer resultados individuales. |
 | `students-api.ts` y `students-list.tsx` | Enviar filtros, presentar columnas y advertencias sin cambiar filtros previos. |
 
-Los parámetros son opcionales y los campos nuevos no eliminan campos previos. La revisión con los propietarios de HUB-02 sigue pendiente; no se modifica aquí su contrato documental.
+Los parámetros son opcionales y los campos nuevos no eliminan campos previos. La persona usuaria confirmó la coordinación con HUB-02; no se modifica aquí su contrato documental y la comprobación de OpenAPI no se acredita como realizada.

@@ -1,6 +1,6 @@
 # Plan de implementación: RUT-06 — avance y estado de seguimiento
 
-**Estado**: plan aprobado e implementación autorizada por la persona usuaria. El código y las pruebas de RUT-06 están implementados; las validaciones y coordinaciones pendientes se detallan en [tasks.md](tasks.md) y [quickstart.md](quickstart.md).  
+**Estado del artefacto**: completado. El plan fue aprobado y la implementación realizada; la persona usuaria confirmó el funcionamiento general de las tres columnas y la coordinación con HUB-02. Las tareas y coordinaciones pendientes se detallan en [tasks.md](tasks.md) y [quickstart.md](quickstart.md).
 **Especificación**: [spec.md](spec.md). **Conciliación entre funcionalidades**: [conciliacion.md](conciliacion.md).  
 **Entrada**: decisiones de la persona usuaria y requisitos RF-001–RF-013 de RUT-06. La autorización posterior cubre código y pruebas necesarios; no implica despliegue ni modificaciones documentales de otras funcionalidades.
 
@@ -50,7 +50,7 @@ El detalle y ejemplos están en [data-model.md](data-model.md). Para cada negoci
 
 La fuente del resultado debe identificarse por asignación y snapshot; no se consultan configuraciones actuales para reevaluar asignaciones históricas. Deben evitarse lecturas N+1 que amplifiquen por fila la carga o los bloqueos de `StudentActivityAssignmentQuery`; medir con datos sintéticos representativos. La implementación usa `SERIALIZABLE`, bloqueos ordenados de negocio y lectura bloqueada de guardia. Se probaron ambos órdenes de guardado, retiro, desvinculación, reemplazo y revocación en SQL sintético con `SNAPSHOT` deshabilitado; la medición puntual y sus límites constan en quickstart. Las lecturas de negocio y contacto siguen pasando por la caché existente.
 
-El [contrato de estudiantes](contracts/estudiantes.md) registra el enfoque funcional aprobado y una propuesta concreta de parámetros, campos, códigos y parcialidad para coordinación con HUB-02. Mantener la autorización por negocio, no incluir notas individuales ni exponer identificadores o detalles innecesarios de otras asignaciones; distinguir una fuente no disponible de una ausencia confirmada. Las reglas finales de acceso a indicadores agregados y las garantías aplicables a la guardia de sincronización requieren verificación con los equipos propietarios.
+El [contrato de estudiantes](contracts/estudiantes.md) registra el enfoque funcional aprobado y los parámetros, campos, códigos y parcialidad implementados; la persona usuaria confirmó la coordinación con HUB-02. Mantener la autorización por negocio, no incluir notas individuales ni exponer identificadores o detalles innecesarios de otras asignaciones; distinguir una fuente no disponible de una ausencia confirmada. Las reglas finales de acceso a indicadores agregados y las garantías aplicables a la guardia de sincronización requieren verificación con los equipos propietarios.
 
 ## Chequeo de constitución
 
@@ -74,7 +74,7 @@ El [contrato de estudiantes](contracts/estudiantes.md) registra el enfoque funci
 | PRO-20, RUT06-D02 y RUT06-D06 | Universo y mensajes confirmados: ningún valor capturado es «Sin resultados»; algún valor sin criterio elegible es «Sin resultados suficientes». | Validar vínculo a ruta vigente, fuentes y presencia de valores, incluidos `0` y `false`. | Modelar escenarios y preparar UI con datos sintéticos. |
 | RUT06-D01 | Dos decimales, empate hacia arriba y comparación exacta; si se muestra tasa de fallos redondeada sobre un límite, explicar aproximación. | Probar límites, UI y contrato sin usar el valor formateado para comparar. | Diseñar proporciones y escenarios de frontera. |
 | PRO-13 | «No disponible» confirmado para ruta vacía; gestión operativa de inconsistencia no definida. | Distinguir ausencia, inconsistencia e indisponibilidad y acordar diagnóstico sin datos sensibles. | Calcular rutas válidas. |
-| HUB-02, RF-010 y RUT06-D04–D07 | Filtro desplegable propio para Estado y advertencia de lista/total parcial cuando no se puede evaluar un filtro activo de Avance o Estado: decisiones confirmadas. | Revisar compatibilidad del contrato propuesto y comprobar filtros combinados antes de paginar, totales parciales, ausencia de coincidencias confirmadas y permisos. | Diseñar fórmula y pruebas independientes. |
+| HUB-02, RF-010 y RUT06-D04–D07 | La persona usuaria confirmó la coordinación con HUB-02 y el funcionamiento general de las tres columnas; la lista advierte datos parciales. | La actualización del documento externo y la comprobación de OpenAPI no se acreditan como realizadas. | Mantener el registro de coordinación en [conciliacion.md](conciliacion.md). |
 | AUTH-02, RUT-03, SEG-01 y guardia de sincronización | Las fuentes y permisos existen parcialmente en código; el acceso agregado, guardia y datos reales no están validados para esta integración. | Verificar la autorización y configuración aplicables, lectura consistente y validación institucional correspondiente; no inferir habilitación de producción. | Diseño, unitarias y datos sintéticos. |
 | SEG04-D01 / P-07 | Mapeo, permisos y envío real; algunas validaciones de resultados siguen pendientes. | SEG-04 requiere sus decisiones propias para enviar; RUT-06 no habilita esa capacidad. | Avance/estado sobre resultados evaluables ya autorizados, sujeto a las demás dependencias. |
 
@@ -85,7 +85,7 @@ El [contrato de estudiantes](contracts/estudiantes.md) registra el enfoque funci
 3. Implementar la proyección y el cálculo en las capas correspondientes, con validación de datos y errores explícitos; preservar snapshots y criterios por asignación.
 4. Integrar filtro y paginación en servidor, manteniendo totales correctos y compatibilidad del cliente; incorporar columnas y controles en la tabla con etiquetas accesibles.
 5. Actualizar y ejecutar las pruebas y verificaciones descritas en [quickstart.md](quickstart.md); registrar evidencia real y límites. Gestionar conciliación de documentación externa a `specs` en un trabajo autorizado posterior, sin modificarla en esta solicitud.
-6. La persona usuaria autorizó posteriormente la implementación y las pruebas. La coordinación institucional, las pruebas manuales y los casos de concurrencia restantes siguen pendientes.
+6. La persona usuaria autorizó posteriormente la implementación y las pruebas. La persona usuaria confirmó una revisión visual y funcional general; la coordinación institucional y las verificaciones no cubiertas siguen pendientes.
 
 ## Validación prevista y riesgos
 
@@ -95,6 +95,6 @@ Riesgos principales: resultados distintos entre lista y ficha por la antigua `Is
 
 ## Alternativas y reversión
 
-Calcular en el cliente solo los indicadores de la página se descarta como solución completa porque infringe el filtrado previo a paginar. Se implementó lectura por lotes con `SERIALIZABLE`, bloqueos por negocio y guardia; quedan pendientes las mediciones de costo y carreras adicionales. No cambiar el sistema conserva la tabla actual y deja sin resolver RUT-06.
+Calcular en el cliente solo los indicadores de la página se descarta como solución completa porque infringe el filtrado previo a paginar. Se implementó lectura por lotes con `SERIALIZABLE`, bloqueos por negocio y guardia; se midió el costo en un conjunto sintético y se probaron carreras controladas; la evaluación operativa y los casos no cubiertos siguen pendientes. No cambiar el sistema conserva la tabla actual y deja sin resolver RUT-06.
 
 La funcionalidad propuesta es de lectura y no requiere una modificación de datos ya aprobada. La estrategia de retirada o reversión de una versión y cualquier migración eventual se acordarán con TI antes del despliegue; no se promete reversión automática ni se autoriza despliegue en este plan.

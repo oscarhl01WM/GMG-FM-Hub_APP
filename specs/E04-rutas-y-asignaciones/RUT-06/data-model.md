@@ -1,10 +1,10 @@
-# Modelo funcional propuesto: RUT-06
+# Modelo funcional: RUT-06
 
-**Estado**: borrador para revisión. No crea tablas, migraciones ni cambia datos.
+**Estado del artefacto**: completado. Documenta el modelo funcional implementado; los pendientes de pruebas y coordinación se registran en [tasks.md](tasks.md). No crea tablas ni migraciones.
 
 ## Identidad y entradas
 
-| Concepto | Fuente existente por verificar | Condición para el cálculo |
+| Concepto | Fuente existente | Condición para el cálculo |
 |---|---|---|
 | Negocio | Identidad local de Estudiantes y autorización por negocio. | Usar únicamente el negocio que corresponde a la fila y para el que el actor tenga acceso. |
 | Ruta asignada | `RouteAssignment`, activa o histórica, con `StudentId` y `RouteVersionId`. | Seleccionar la ruta vigente del negocio; ausencia confirmada es distinta de fuente inaccesible o inconsistente. |
@@ -12,7 +12,9 @@
 | Vínculo | `RouteUnitLink`: ruta asignada, unidad, clase y asignación. | Verificar ruta vigente, pertenencia, clase, mismo negocio, asignación activa y unicidad; no contar vínculos históricos. |
 | Resultado | Resultado por identidad de asignación y su criterio/plantilla capturados. | Distinguir ausencia confirmada, datos parciales, criterio `passed`/`failed` y fuente no disponible. No usar campos de captura como criterio de aprobación. |
 
-La proyección no debe inferir inexistencia de resultados a partir de una consulta fallida, no autorizada o con guardia no verificada. Tratar datos mal formados, duplicidad o relaciones inconsistentes como indisponibilidad o inconsistencia, con diagnóstico seguro; definir los códigos durante el acuerdo del contrato. Una ruta asignada vacía se muestra «No disponible» y no se interpreta como ausencia de ruta.
+La proyección no debe inferir inexistencia de resultados a partir de una consulta fallida, no autorizada o con guardia no verificada. Tratar datos mal formados, duplicidad o relaciones inconsistentes como indisponibilidad o inconsistencia, con diagnóstico seguro; consultar los códigos y el tratamiento de disponibilidad en el [contrato](contracts/estudiantes.md). Una ruta asignada vacía se muestra «No disponible» y no se interpreta como ausencia de ruta.
+
+La columna «RUTA» muestra el nombre y la versión asignada. Su filtro usa la identidad de la versión o «Sin ruta» antes de paginar; las opciones y los resultados parciales se describen en el [contrato](contracts/estudiantes.md).
 
 ## Avance
 
@@ -20,7 +22,7 @@ Para ruta válida de `U > 0` unidades, `C` = unidades con vínculo válido a asi
 
 Ejemplo: una concreta aprobada, un espacio pendiente y un espacio vinculado a actividad reprobada equivalen a `1/3`; se presenta `33,33 %`. Si se retira la concreta, su unidad permanece y Avance pasa a `0/3` sin reemplazo automático.
 
-Sin ruta confirmada: Avance `0 %`, Estado «Sin ruta». La forma de mostrar conteos no existentes y su representación de transporte se fijan en el contrato; no representar una ruta vacía con `0/0`. Las comparaciones con el filtro inclusivo usan `C/U` exacto, sin comparar el texto de presentación. Sin ruta representa 0 % para el filtro, según EST-03.
+Sin ruta confirmada: Avance `0 %`, Estado «Sin ruta». El contrato usa conteos `null` para la ausencia confirmada; una ruta vacía no se representa con `0/0`. Las comparaciones con el filtro inclusivo usan `C/U` exacto, sin comparar el texto de presentación. Sin ruta representa 0 % para el filtro, según EST-03.
 
 ## Estado de seguimiento
 

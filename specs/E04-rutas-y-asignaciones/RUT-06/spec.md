@@ -1,6 +1,6 @@
 # Especificación: RUT-06 — avance de ruta y estado de seguimiento
 
-**Estado**: decisiones funcionales confirmadas e implementación autorizada; conciliación institucional y validaciones pendientes registradas en [tasks.md](tasks.md) y [quickstart.md](quickstart.md).  
+**Estado del artefacto**: completado. La funcionalidad está implementada y la persona usuaria confirmó el funcionamiento general de la tabla y de RUTA, Avance y Estado, además de la coordinación con HUB-02. Las tareas y coordinaciones no cerradas se detallan en [tasks.md](tasks.md) y [quickstart.md](quickstart.md).
 **Entrada**: historia RUT-06 y criterios AC01–AC03 del backlog; solicitud de conciliar su alcance.  
 **Fuentes**: [reglas de negocio](../../../docs/insumos/reglas-negocio-y-decisiones-tecnicas.md), [RUT-03](../RUT-03/spec.md), [contrato de integraciones de RUT-03](../RUT-03/contracts/integraciones.md), [SEG-01/SEG-02](../../E05-seguimiento/SEG-01/spec.md) y [TIP-02](../TIP-02/spec.md). El identificador RUT-06 de la historia es distinto de la regla homónima de cumplimiento.
 

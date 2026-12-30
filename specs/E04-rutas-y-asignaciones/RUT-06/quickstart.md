@@ -1,6 +1,6 @@
-# Validación prevista: RUT-06
+# Validación: RUT-06
 
-**Estado**: validación automatizada ejecutada con las limitaciones indicadas abajo. Usar datos sintéticos y registrar resultados, entorno y limitaciones al ejecutar. No realizar escrituras de HubSpot ni usar datos reales sin la autorización correspondiente.
+**Estado del artefacto**: completado como registro de validación. La persona usuaria confirmó una revisión visual y funcional general; las pruebas automatizadas y sus límites constan abajo. No realizar escrituras de HubSpot ni usar datos reales sin la autorización correspondiente.
 
 ## Escenarios funcionales y límites
 
@@ -28,12 +28,14 @@ Las pruebas de SQL aislado con datos sintéticos, si se acuerdan para el protoco
 - Antes del cambio final de etiquetas, frontend: `npm test -- --runInBand`: **82 suites y 521 pruebas aprobadas**. `npm run lint` y `npm run build` aprobaron. Se verificaron las siete opciones seleccionables, sus etiquetas, la coincidencia exacta, la limpieza del filtro y la compatibilidad de la API.
 - En SQL Server sintético con `ALLOW_SNAPSHOT_ISOLATION` deshabilitado, se verificó `SERIALIZABLE`: lectura concurrente con guardado de resultados, retiro, desvinculación y reemplazo de ruta en ambos órdenes; guardia desconocida y cambio de guardia bloqueado; revocación real de sesión y cuenta en ambos órdenes; exclusión de actividad adicional y ausencia de ruta. No se observaron interbloqueos en los escenarios controlados. Estas pruebas no demuestran la ausencia de interbloqueos para todas las cargas o escritores posibles. No se escribieron datos ni configuración en la base de desarrollo.
 - Medición sintética: 50 negocios, cada uno con una ruta y un resultado vinculado, generaron **309 comandos SQL y 50 bloqueos de negocio**; una ejecución local tardó 249 ms. Antes de agrupar la revalidación del actor se observaron 358 comandos para el mismo tamaño de lote. Es una medición puntual en un contenedor local, no un objetivo ni una predicción de producción: la evidencia de sincronización todavía requiere consultas por asignación y el costo o la contención pueden crecer con el volumen.
-- La persona usuaria realizará las pruebas visuales y funcionales manuales. Continúan pendientes la coordinación institucional de los contratos de HUB-02 y seguimiento, y la evaluación operativa de carga y bloqueos en el ambiente de despliegue. La evidencia sintética no sustituye esas decisiones ni autoriza despliegue o sincronización.
+- La persona usuaria confirmó en esta conversación que revisó y encontró satisfactorios el rediseño de la tabla y la funcionalidad de Avance y Estado. No especificó una matriz de navegadores, móvil, accesibilidad o casos límite. La persona usuaria confirmó la coordinación con HUB-02 y el funcionamiento general de las tres columnas; siguen pendientes la coordinación con las demás funcionalidades y la evaluación operativa de carga y bloqueos en el ambiente de despliegue. La evidencia sintética no sustituye esas decisiones ni autoriza despliegue o sincronización.
 
 - Tras cambiar las etiquetas, las pruebas dirigidas aprobaron: 43 de backend y 23 de frontend, además de lint; se verificaron también las cuatro opciones nuevas y la compatibilidad con etiquetas anteriores.
 
-- En la actualización visual de Estudiantes se ejecutaron 24 pruebas dirigidas de tabla, filtros y caché, además de lint y compilación del frontend. La comprobación visual en escritorio y móvil queda a cargo de la persona usuaria.
+- En la actualización visual de Estudiantes se ejecutaron 24 pruebas dirigidas de tabla, filtros y caché, además de lint y compilación del frontend. Posteriormente, la persona usuaria confirmó una revisión visual y funcional general; no indicó una revisión específica en móvil.
 
 - Para la columna «RUTA» se verificaron nombre vigente, ausencia y fuente indisponible, incluido reemplazo de ruta concurrente en ambos órdenes y nombre disponible con indicadores indisponibles. Backend: 1396 pruebas aprobadas y 21 omitidas de otras suites SQL que requieren bases separadas; frontend: 526 pruebas aprobadas, lint y compilación correctos. Las seis pruebas SQL específicas de RUT-06 se ejecutaron con una base sintética aislada.
 
 - Para el desplegable de RUTA se comprobó selección por versión y «Sin ruta», filtrado antes de paginar, combinación con otros filtros y avisos por opciones o resultados parciales. La suite completa aprobó 1401 pruebas backend (21 omitidas de suites SQL separadas) y 529 frontend; las pruebas SQL de RUT-06, lint y compilación también aprobaron. Los casos añadidos posteriormente aprobaron en ejecución dirigida.
+
+- La persona usuaria indicó que las ocho tareas de pruebas adicionales T005, T011, T012, T014, T017, T018, T021 y T023 no son necesarias en este punto. Se cierran por dispensa; esta decisión no acredita ejecución ni cobertura de los casos restantes.
