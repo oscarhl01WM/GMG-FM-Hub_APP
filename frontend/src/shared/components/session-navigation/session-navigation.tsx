@@ -11,10 +11,12 @@ export function SessionNavigation() {
   const [session, setSession] = useState<Session | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [adminOverride, setAdminOverride] = useState<{ pathname: string; open: boolean } | null>(null);
+  const [queriesOverride, setQueriesOverride] = useState<{ pathname: string; open: boolean } | null>(null);
   const [error, setError] = useState("");
   const accountButton = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const adminMenuId = useId();
+  const queriesMenuId = useId();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -59,6 +61,8 @@ export function SessionNavigation() {
   const activityTypesActive = pathname === "/admin/activity-types" || pathname.startsWith("/admin/activity-types/");
   const synchronizationActive = pathname === "/admin/synchronization" || pathname.startsWith("/admin/synchronization/");
   const adminOpen = adminOverride?.pathname === pathname ? adminOverride.open : activityTypesActive || synchronizationActive || activitiesActive || routesActive;
+  const reportActive = pathname === "/shared/queries/activity-tracking" || pathname.startsWith("/shared/queries/activity-tracking/");
+  const queriesOpen = queriesOverride?.pathname === pathname ? queriesOverride.open : reportActive;
   const coverageActive = pathname === "/coverage" || pathname.startsWith("/coverage/");
   return <>
     <div className="nav-primary">
@@ -69,6 +73,17 @@ export function SessionNavigation() {
         <Link className="nav-link" href="/shared/activity-tracking" aria-current={trackingActive ? "page" : undefined}>Seguimiento de actividades</Link>}
       {session && !session.mustChangePassword && (session.role === "SuperAdmin" || session.role === "Coordination") &&
         <Link className="nav-link" href="/shared/assign-students" aria-current={assignmentsActive ? "page" : undefined}>Asignar estudiantes</Link>}
+      {session && !session.mustChangePassword && (session.role === "SuperAdmin" || session.role === "Coordination") &&
+        <div className="nav-section">
+          <button className="nav-link nav-toggle" type="button" aria-expanded={queriesOpen} aria-controls={queriesMenuId}
+            onClick={() => setQueriesOverride({ pathname, open: !queriesOpen })}>
+            Consultas <span aria-hidden="true">{queriesOpen ? "−" : "+"}</span>
+          </button>
+          <div className="nav-submenu" id={queriesMenuId} hidden={!queriesOpen}>
+            <Link className="nav-link" href="/shared/queries/activity-tracking"
+              aria-current={reportActive ? "page" : undefined}>Seguimiento agregado</Link>
+          </div>
+        </div>}
       {session && !session.mustChangePassword && session.role === "Coordination" &&
         <Link className="nav-link" href="/coverage" aria-current={coverageActive ? "page" : undefined}>Cobertura temporal</Link>}
       {session && !session.mustChangePassword && session.role === "SuperAdmin" &&
