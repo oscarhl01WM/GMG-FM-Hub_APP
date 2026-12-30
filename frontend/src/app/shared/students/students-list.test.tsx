@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { getStudents, type StudentFilters, type StudentPage } from "@/shared/utils/students-api/students-api";
 import { StudentsList } from "./students-list";
 
@@ -13,8 +13,11 @@ const example = {
   identification: "ID de prueba",
   specialty: "Gestión de prueba",
   coordination: "Coordinadora de prueba",
+  currentRoute: { status: "available" as const, name: "Ruta de prueba" },
+  routeProgress: { status: "available" as const, completed: 1, total: 3, percentage: 33.33 },
+  trackingStatus: "green" as const,
 };
-const noTextFilters: StudentFilters = { name: "", identification: "", specialty: "" };
+const noTextFilters: StudentFilters = { name: "", identification: "", specialty: "", trackingStatus: "" };
 
 function result(overrides: Partial<StudentPage> = {}): StudentPage {
   return {
@@ -51,8 +54,8 @@ it("mantiene el estado separado y la coordinación seleccionada al cambiar de p�
   render(<StudentsList />);
 
   expect(await screen.findByLabelText("Filtrar por coordinación")).toHaveValue("Coordinadora de prueba");
-  expect(screen.queryByRole("option", { name: "Todas las coordinaciones" })).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "Egresado" } });
+  expect(within(screen.getByLabelText("Filtrar por coordinación")).queryByRole("option", { name: "Todas" })).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Estado del negocio"), { target: { value: "Egresado" } });
 
   await waitFor(() => expect(getStudents).toHaveBeenCalledWith("Egresado", 1, noTextFilters, undefined, expect.any(AbortSignal)));
   fireEvent.change(await screen.findByLabelText("Filtrar por coordinación"), { target: { value: "Otra coordinación" } });
@@ -67,7 +70,7 @@ it("permite elegir otra coordinación y volver a todas cuando no hay filtro inic
 
   const filter = await screen.findByLabelText("Filtrar por coordinación");
   expect(screen.getByText("No hay estudiantes para los filtros seleccionados.")).toBeInTheDocument();
-  expect(screen.getByRole("option", { name: "Todas las coordinaciones" })).toBeInTheDocument();
+  expect(within(filter).getByRole("option", { name: "Todas" })).toBeInTheDocument();
   fireEvent.change(filter, { target: { value: "Otra coordinación" } });
   await waitFor(() => expect(getStudents).toHaveBeenCalledWith("Activo", 1, noTextFilters, "Otra coordinación", expect.any(AbortSignal)));
   fireEvent.change(await screen.findByLabelText("Filtrar por coordinación"), { target: { value: "" } });
@@ -96,7 +99,7 @@ it("limpia todos los filtros y restaura valores iniciales", async () => {
   await waitFor(() => expect(getStudents).toHaveBeenCalledWith(
     "Activo", 1, { ...noTextFilters, identification: "ID de prueba" }, undefined, expect.any(AbortSignal),
   ));
-  fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "Egresado" } });
+  fireEvent.change(screen.getByLabelText("Estado del negocio"), { target: { value: "Egresado" } });
   await waitFor(() => expect(getStudents).toHaveBeenCalledWith(
     "Egresado", 1, { ...noTextFilters, identification: "ID de prueba" }, undefined, expect.any(AbortSignal),
   ));
@@ -108,7 +111,7 @@ it("limpia todos los filtros y restaura valores iniciales", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Limpiar filtros" }));
 
   await waitFor(() => expect(getStudents).toHaveBeenCalledWith("Activo", 1, noTextFilters, undefined, expect.any(AbortSignal)));
-  expect(screen.getByLabelText("Estado")).toHaveValue("Activo");
+  expect(screen.getByLabelText("Estado del negocio")).toHaveValue("Activo");
   expect(screen.getByLabelText("Filtrar por cédula")).toHaveValue("");
 });
 

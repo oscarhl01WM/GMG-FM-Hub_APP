@@ -1,14 +1,30 @@
 import { apiRequest } from "@/shared/utils/api-client/api-client";
 
 export type StudentStatus = "Activo" | "Egresado" | "Excluido" | "Retiro voluntario";
+export type StudentRouteProgress = {
+  status: "available" | "no_route" | "unavailable";
+  completed: number | null;
+  total: number | null;
+  percentage: number | null;
+};
+export type StudentTrackingStatus = "green" | "yellow" | "orange" | "red" | "no_results" |
+  "insufficient_results" | "no_route" | "unavailable";
+export type StudentProgressRange = { minimum: string; maximum: string };
+export type StudentCurrentRoute = { status: "available" | "no_route" | "unavailable"; name: string | null;
+  versionId?: string | null; versionNumber?: number | null };
+export type StudentRouteOption = { ref: string; name: string; version: number };
 export type Student = {
   id: string;
   name: string | null;
   identification: string | null;
   specialty: string | null;
   coordination: string | null;
+  currentRoute?: StudentCurrentRoute | null;
+  routeProgress?: StudentRouteProgress | null;
+  trackingStatus?: StudentTrackingStatus | null;
 };
-export type StudentDataStatus = { partial?: boolean; hubspotOutdated: boolean; oldestFetchedAtUtc: string | null };
+export type StudentDataStatus = { partial?: boolean; hubspotOutdated: boolean; oldestFetchedAtUtc: string | null;
+  progressFilterPartial?: boolean; trackingFilterPartial?: boolean; routeFilterPartial?: boolean; routeOptionsPartial?: boolean };
 export type StudentProfile = Student & { email: string | null; phone: string | null; dataStatus?: StudentDataStatus };
 export type StudentFilters = Record<string, string>;
 export type StudentPage = {
@@ -18,6 +34,7 @@ export type StudentPage = {
   total: number;
   coordinationOptions: string[];
   selectedCoordination: string | null;
+  routeOptions?: StudentRouteOption[] | null;
   dataStatus?: StudentDataStatus;
 };
 
@@ -34,12 +51,15 @@ export async function getStudents(
   filters?: StudentFilters,
   coordination?: string,
   signal?: AbortSignal,
+  progress?: StudentProgressRange,
 ): Promise<StudentPage> {
   const query = new URLSearchParams({ state, page: String(page) });
   for (const [column, value] of Object.entries(filters ?? {})) {
     if (value.trim()) query.set(`filters[${column}]`, value.trim());
   }
   if (coordination?.trim()) query.set("coordination", coordination.trim());
+  if (progress?.minimum) query.set("progressMin", progress.minimum);
+  if (progress?.maximum) query.set("progressMax", progress.maximum);
   const path = `/api/v1/students?${query}`;
   for (;;) {
     if (signal?.aborted) throw new DOMException("Consulta cancelada.", "AbortError");
