@@ -147,3 +147,38 @@ it.each(["SuperAdmin", "Coordination"])("muestra Seguimiento de actividades al r
   render(<SessionNavigation />);
   expect(await screen.findByRole("link", { name: "Seguimiento de actividades" })).toHaveAttribute("aria-current", "page");
 });
+
+
+it.each(["SuperAdmin", "Coordination"])("muestra Consultas y permite desplegar el reporte para %s", async role => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role, email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  const button = await screen.findByRole("button", { name: /Consultas/ });
+  expect(button).toHaveAttribute("aria-expanded", "false");
+  button.focus();
+  expect(button).toHaveFocus();
+  fireEvent.click(button);
+  expect(button).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("link", { name: "Seguimiento agregado" })).toHaveAttribute("href", "/shared/queries/activity-tracking");
+  fireEvent.click(button);
+  expect(button).toHaveAttribute("aria-expanded", "false");
+});
+
+it("abre Consultas y señala la página activa", async () => {
+  mockPathname = "/shared/queries/activity-tracking";
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role: "Coordination", email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  expect(await screen.findByRole("link", { name: "Seguimiento agregado" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("button", { name: /Consultas/ })).toHaveAttribute("aria-expanded", "true");
+});
+
+it("no muestra Consultas sin sesión o con cambio de contraseña pendiente", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: false } as Response);
+  const { unmount } = render(<SessionNavigation />);
+  await screen.findByRole("link", { name: "Iniciar sesión" });
+  expect(screen.queryByRole("button", { name: /Consultas/ })).not.toBeInTheDocument();
+  unmount();
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role: "SuperAdmin", email: "x@example.test", mustChangePassword: true }) } as Response);
+  render(<SessionNavigation />);
+  await screen.findByRole("link", { name: "Cambiar contraseña", hidden: true });
+  expect(screen.queryByRole("button", { name: /Consultas/ })).not.toBeInTheDocument();
+});
