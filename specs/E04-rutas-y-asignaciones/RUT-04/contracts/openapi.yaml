@@ -1,0 +1,896 @@
+openapi: 3.0.3
+info:
+  title: Diseño HTTP RUT-04 — asignación adicional de actividades
+  version: 2.0.0-design
+  description: Revisión de alcance del 2026-12-30. Reutiliza asignaciones/vínculos/historial actuales; revisión
+    y resumen solo transitorios. Sin control durable ni migración nueva. API no implementada; integrar sin romper
+    contratos anteriores.
+servers:
+- url: /
+tags:
+- name: RUT-04
+  description: Asignación local adicional a negocios autorizados con o sin ruta.
+security:
+- HubSession: []
+paths:
+  /api/v1/activity-assignment-catalog:
+    get:
+      tags:
+      - RUT-04
+      operationId: getDirectActivityCatalog
+      summary: Consultar catálogo operativo de actividades.
+      x-roles:
+      - SuperAdmin
+      - Coordination
+      responses:
+        '200':
+          description: Resultado de la solicitud actual; sin recurso de operación persistido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogPage'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '409':
+          $ref: '#/components/responses/409'
+        '503':
+          $ref: '#/components/responses/503'
+      description: Homónimos etiquetados antes de paginar. Conjunto cambiado exige refrescar; no descartar actividades
+        por historial de asignación.
+      parameters:
+      - name: search
+        in: query
+        schema:
+          type: string
+        description: Coincidencia parcial sin mayúsculas/acentos, Unicode equivalente y ñ distinta de n. No modifica
+          identidades ni permisos.
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: expectedCatalogRevision
+        in: query
+        schema:
+          type: string
+          minLength: 1
+  /api/v1/activity-assignment-candidate-ids:
+    get:
+      tags:
+      - RUT-04
+      operationId: getAdditionalActivityCandidateIds
+      summary: Consultar todos los IDs de negocios que coinciden con filtros.
+      x-roles:
+      - SuperAdmin
+      - Coordination
+      responses:
+        '200':
+          description: Resultado de la solicitud actual; sin recurso de operación persistido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateIds'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '503':
+          $ref: '#/components/responses/503'
+      description: Reutiliza FindAllFilteredAsync del directorio actual. Lectura sin crear selección persistida;
+        faltas de fuente no se presentan como vacío.
+      parameters:
+      - name: search
+        in: query
+        schema:
+          type: string
+        description: Coincidencia parcial sin mayúsculas/acentos, Unicode equivalente y ñ distinta de n. No modifica
+          identidades ni permisos.
+      - name: specialty
+        in: query
+        schema:
+          type: string
+      - name: coordination
+        in: query
+        schema:
+          type: string
+  /api/v1/activity-assignment-reviews:
+    post:
+      tags:
+      - RUT-04
+      operationId: reviewAdditionalActivitiesForGroup
+      summary: Calcular revisión grupal transitoria.
+      x-roles:
+      - SuperAdmin
+      - Coordination
+      responses:
+        '200':
+          description: Resultado de la solicitud actual; sin recurso de operación persistido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewView'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
+        '503':
+          $ref: '#/components/responses/503'
+      description: Cálculo sin guardar revisión ni operación. Devuelve omisiones autorizadas y propuestas por negocio;
+        no asigna actividades.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupReviewInput'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+  /api/v1/students/{studentId}/activity-assignment-reviews:
+    post:
+      tags:
+      - RUT-04
+      operationId: reviewAdditionalActivitiesForStudent
+      summary: Calcular revisión individual transitoria.
+      x-roles:
+      - SuperAdmin
+      - Coordination
+      responses:
+        '200':
+          description: Resultado de la solicitud actual; sin recurso de operación persistido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewView'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '422':
+          $ref: '#/components/responses/422'
+        '503':
+          $ref: '#/components/responses/503'
+      description: Negocio fijado por URL, sin directorio grupal. Sin ID recuperable de revisión.
+      parameters:
+      - $ref: '#/components/parameters/StudentId'
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderedActivityInput'
+  /api/v1/students/{studentId}/activity-assignments:
+    get:
+      tags:
+      - RUT-04
+      operationId: getStudentAssignmentsWithAdditionalCapabilities
+      summary: Consultar asignaciones e historial con ampliación aditiva.
+      x-roles:
+      - SuperAdmin
+      - Coordination
+      responses:
+        '200':
+          description: Resultado de la solicitud actual; sin recurso de operación persistido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExistingAssignmentQueryWithAdditions'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '503':
+          $ref: '#/components/responses/503'
+      description: Conservar campos anteriores y guardias de consistencia. Añadir canAssignActivities, activityId
+        y relación; no reconstruir resultados de un lote.
+      parameters:
+      - $ref: '#/components/parameters/StudentId'
+    post:
+      tags:
+      - RUT-04
+      operationId: assignAdditionalActivitiesToStudent
+      summary: Asignar actividades adicionales en una transacción por negocio.
+      x-roles:
+      - SuperAdmin
+      - Coordination
+      responses:
+        '200':
+          description: Resultado de la solicitud actual; sin recurso de operación persistido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmationResult'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '404':
+          $ref: '#/components/responses/404'
+        '409':
+          $ref: '#/components/responses/409'
+        '503':
+          $ref: '#/components/responses/503'
+      description: Reautorizar y recalcular propuesta bajo protección SQL. Reutilizar staging y snapshots de rutas.
+        Sin crear/reemplazar ruta, clave de idempotencia ni respuesta histórica; pérdida de respuesta requiere consultar
+        ficha y nueva selección manual.
+      parameters:
+      - $ref: '#/components/parameters/StudentId'
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SingleConfirmationInput'
+  /api/v1/activity-assignments/batches:
+    post:
+      tags:
+      - RUT-04
+      operationId: assignAdditionalActivitiesToGroup
+      summary: Asignar a varios negocios durante la solicitud actual.
+      x-roles:
+      - SuperAdmin
+      - Coordination
+      responses:
+        '200':
+          description: Resultado de la solicitud actual; sin recurso de operación persistido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchConfirmationResult'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        '503':
+          $ref: '#/components/responses/503'
+      description: 'Transacción por negocio y clasificación según api.md. business_source_unavailable antes de mutar
+        y assignment_failed aislado con rollback permiten continuar; source_unavailable compartido o aislamiento
+        no demostrado detiene incluso con rollback. Cambio de catálogo detiene. Con desenlaces conocidos devuelve
+        resumen actual 200 con stopped/stopCode; antes de procesar, falla compartida => 503/not_applied solo con
+        cero commits. Commit incierto prevalece como outcome_unknown, sin item failed: 503/unknown si se puede responder.
+        Cancelación puede impedir respuesta. Sin seguimiento durable ni reintento automático.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchConfirmationInput'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+components:
+  securitySchemes:
+    HubSession:
+      type: apiKey
+      in: cookie
+      name: __Host-HubSession
+      description: Cookie HTTPS existente; actor/sid derivados de sesión. Revalidar cuenta y autorización por negocio.
+  parameters:
+    Origin:
+      name: Origin
+      in: header
+      required: true
+      description: Origen permitido por la política HTTPS actual; todas las solicitudes POST lo validan.
+      schema:
+        type: string
+        minLength: 1
+    StudentId:
+      name: studentId
+      in: path
+      required: true
+      description: Identidad local del negocio, distinta de Guid.Empty.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    '400':
+      description: Entrada inválida; no iniciar guardado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '401':
+      description: Sesión inválida o ausente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '403':
+      description: Acción o perfil no autorizado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '404':
+      description: Recurso no disponible o no consultable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '409':
+      description: Catálogo, estado o propuesta cambió; requiere revisión nueva.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '422':
+      description: Selección no asignable para calcular revisión.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    '503':
+      description: 'Indisponibilidad/fallo: business_source_unavailable solo para datos de un negocio antes de mutar;
+        assignment_failed solo con fallo aislado y rollback; source_unavailable identifica proveedor compartido
+        o aislamiento no demostrado. En confirmación, not_applied exige ausencia de commit en toda la solicitud;
+        unknown si no puede comunicarse resultado fiable tras posible guardado. Sin reintento automático.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          description: Código controlado por servidor. business_source_unavailable y assignment_failed son aislados
+            bajo las condiciones de api.md; source_unavailable compartido detiene el grupo incluso con rollback;
+            outcome_unknown prevalece si el commit es incierto.
+        message:
+          type: string
+          minLength: 1
+        outcome:
+          type: string
+          enum:
+          - not_applied
+          - unknown
+          description: 'Resultado de toda la solicitud: not_applied solo si ningún negocio guardó cambios; unknown
+            si hubo un posible guardado y no puede devolverse resultado fiable. Un rollback del último negocio no
+            borra commits previos. Consultar fichas y hacer selección nueva; sin reenvío automático.'
+      required:
+      - code
+      - message
+      additionalProperties: false
+    CandidateIds:
+      type: object
+      properties:
+        studentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+      required:
+      - studentIds
+      additionalProperties: false
+      description: Todas las coincidencias legibles/activas del filtro actual. Lectura sin guardar una selección
+        y sin conceder permiso de escritura.
+    CatalogItem:
+      type: object
+      properties:
+        activityId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        typeId:
+          type: string
+          format: uuid
+        typeName:
+          type: string
+        presentationLabel:
+          type: string
+          nullable: true
+      required:
+      - activityId
+      - name
+      - typeId
+      - typeName
+      - presentationLabel
+      additionalProperties: false
+    CatalogPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogItem'
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          enum:
+          - 20
+        totalCount:
+          type: integer
+          minimum: 0
+        catalogRevision:
+          type: string
+          minLength: 1
+      required:
+      - items
+      - page
+      - pageSize
+      - totalCount
+      - catalogRevision
+      additionalProperties: false
+    OrderedActivityInput:
+      type: object
+      properties:
+        activityIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          uniqueItems: true
+      required:
+      - activityIds
+      additionalProperties: false
+      description: Array en orden visible. Cambiar selección u orden exige revisar de nuevo.
+    GroupReviewInput:
+      type: object
+      properties:
+        studentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          uniqueItems: true
+        activityIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          uniqueItems: true
+      required:
+      - studentIds
+      - activityIds
+      additionalProperties: false
+    ReviewCatalogActivity:
+      type: object
+      properties:
+        activityId:
+          type: string
+          format: uuid
+        position:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        typeName:
+          type: string
+        presentationLabel:
+          type: string
+          nullable: true
+        catalogVersion:
+          type: string
+          minLength: 1
+      required:
+      - activityId
+      - position
+      - name
+      - typeName
+      - presentationLabel
+      - catalogVersion
+      additionalProperties: false
+    CurrentRoute:
+      type: object
+      properties:
+        routeAssignmentId:
+          type: string
+          format: uuid
+        routeVersionId:
+          type: string
+          format: uuid
+        versionNumber:
+          type: integer
+          minimum: 1
+        version:
+          type: string
+          minLength: 1
+        name:
+          type: string
+      required:
+      - routeAssignmentId
+      - routeVersionId
+      - versionNumber
+      - version
+      - name
+      additionalProperties: false
+      nullable: true
+    Unit:
+      type: object
+      properties:
+        unitId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - activity
+          - requirement
+        name:
+          type: string
+      required:
+      - unitId
+      - kind
+      - name
+      additionalProperties: false
+      nullable: true
+    ProposedActivity:
+      type: object
+      properties:
+        activityId:
+          type: string
+          format: uuid
+        position:
+          type: integer
+          minimum: 1
+        disposition:
+          type: string
+          enum:
+          - create
+          - already_assigned
+        assignmentId:
+          type: string
+          format: uuid
+          nullable: true
+        relation:
+          type: string
+          enum:
+          - route
+          - extra
+          - without_route
+        unit:
+          $ref: '#/components/schemas/Unit'
+      required:
+      - activityId
+      - position
+      - disposition
+      - assignmentId
+      - relation
+      - unit
+      additionalProperties: false
+    BusinessReview:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          nullable: true
+        eligible:
+          type: boolean
+        code:
+          type: string
+          nullable: true
+        reviewVersion:
+          type: string
+          nullable: true
+          minLength: 1
+        currentRoute:
+          $ref: '#/components/schemas/CurrentRoute'
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposedActivity'
+      required:
+      - studentId
+      - displayName
+      - eligible
+      - code
+      - reviewVersion
+      - currentRoute
+      - activities
+      additionalProperties: false
+      description: 'Elegible: código nulo y reviewVersion presente. Omisión: código, versión nula y actividades
+        vacías; sin datos ajenos. DTO transitorio.'
+    CacheNotice:
+      type: object
+      properties:
+        staleAfterFailure:
+          type: boolean
+        oldestAffectedAtUtc:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - staleAfterFailure
+      - oldestAffectedAtUtc
+      additionalProperties: false
+      nullable: true
+    ReviewView:
+      type: object
+      properties:
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewCatalogActivity'
+          minItems: 1
+        businesses:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusinessReview'
+          minItems: 1
+        cacheNotice:
+          $ref: '#/components/schemas/CacheNotice'
+      required:
+      - activities
+      - businesses
+      - cacheNotice
+      additionalProperties: false
+      description: Revisión calculada en servidor sin ID persistido. Catálogo común al grupo; reviewVersion es precondición
+        optimista, no autorización ni firma.
+    ActivitySelection:
+      type: object
+      properties:
+        activityId:
+          type: string
+          format: uuid
+        expectedCatalogVersion:
+          type: string
+          minLength: 1
+      required:
+      - activityId
+      - expectedCatalogVersion
+      additionalProperties: false
+    SingleConfirmationInput:
+      type: object
+      properties:
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivitySelection'
+          minItems: 1
+        expectedReviewVersion:
+          type: string
+          minLength: 1
+      required:
+      - activities
+      - expectedReviewVersion
+      additionalProperties: false
+      description: IDs distintos y no vacíos; mantener orden revisado. Recalcular propuesta bajo protección SQL
+        y reautorizar antes de guardar.
+    BusinessConfirmationInput:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        expectedReviewVersion:
+          type: string
+          minLength: 1
+      required:
+      - studentId
+      - expectedReviewVersion
+      additionalProperties: false
+    BatchConfirmationInput:
+      type: object
+      properties:
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivitySelection'
+          minItems: 1
+        businesses:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusinessConfirmationInput'
+          minItems: 1
+      required:
+      - activities
+      - businesses
+      additionalProperties: false
+      description: Actividades comunes y negocios elegidos de la revisión; sin IDs de negocio/actividad repetidos.
+        Validar forma completa antes de comenzar; cada destinatario se reautoriza.
+    ActivityEffect:
+      type: object
+      properties:
+        activityId:
+          type: string
+          format: uuid
+        assignmentId:
+          type: string
+          format: uuid
+        position:
+          type: integer
+          minimum: 1
+        effect:
+          type: string
+          enum:
+          - created
+          - already_assigned
+        relation:
+          type: string
+          enum:
+          - route
+          - extra
+          - without_route
+        routeAssignmentId:
+          type: string
+          format: uuid
+          nullable: true
+        unitId:
+          type: string
+          format: uuid
+          nullable: true
+        unitKind:
+          type: string
+          enum:
+          - activity
+          - requirement
+          - null
+          nullable: true
+      required:
+      - activityId
+      - assignmentId
+      - position
+      - effect
+      - relation
+      - routeAssignmentId
+      - unitId
+      - unitKind
+      additionalProperties: false
+    ConfirmationResult:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - applied
+          - already_assigned
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityEffect'
+          minItems: 1
+      required:
+      - studentId
+      - status
+      - code
+      - message
+      - activities
+      additionalProperties: false
+      description: Éxito del intento actual después de commit. No se conserva una respuesta de operación para replay.
+    BatchBusinessResult:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - applied
+          - already_assigned
+          - skipped
+          - failed
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityEffect'
+      required:
+      - studentId
+      - status
+      - code
+      - message
+      - activities
+      additionalProperties: false
+      description: Solo negocios procesados. skipped incluye datos no disponibles exclusivamente para ese negocio
+        antes de mutar (business_source_unavailable); failed exige rollback confirmado. Ambos tienen actividades
+        vacías. El alcance de la falla, no este estado, decide detener; commit incierto nunca se representa como
+        failed.
+    BatchConfirmationResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchBusinessResult'
+        stopped:
+          type: boolean
+        stopCode:
+          type: string
+          nullable: true
+        message:
+          type: string
+          minLength: 1
+      required:
+      - items
+      - stopped
+      - stopCode
+      - message
+      additionalProperties: false
+      description: 'Resumen transitorio síncrono con desenlaces conocidos. Omisión/fallo aislado comprobado permite
+        continuar; catálogo cambiado o source_unavailable compartido detiene el resto aun con rollback del detector.
+        Conservar commits previos y señalar stopped/stopCode. No representar commits inciertos como failed: 503/unknown
+        si se puede responder. Sin persistencia ni recuperación.'
+    ExistingAssignmentWithAdditions:
+      type: object
+      properties:
+        assignmentId:
+          type: string
+          format: uuid
+        activityId:
+          type: string
+          format: uuid
+        isActive:
+          type: boolean
+        relation:
+          type: string
+          enum:
+          - route
+          - extra
+          - without_route
+          - null
+          nullable: true
+      required:
+      - assignmentId
+      - activityId
+      - isActive
+      - relation
+      additionalProperties: true
+      description: 'Extensión aditiva: conservar todos los campos anteriores, canRetire e historial. Relación actual
+        nula en retiradas.'
+    ExistingAssignmentQueryWithAdditions:
+      type: object
+      properties:
+        canAssignActivities:
+          type: boolean
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExistingAssignmentWithAdditions'
+      required:
+      - canAssignActivities
+      - assignments
+      additionalProperties: true
+      description: Conservar actorId, routeAssignments, currentRoute y demás campos. Capacidad de servidor incluso
+        sin ruta o asignaciones; esta lectura no reconstruye lotes.
