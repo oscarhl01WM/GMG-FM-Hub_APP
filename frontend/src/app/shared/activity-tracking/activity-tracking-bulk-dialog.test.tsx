@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ActivityTrackingBulkDialog } from "./activity-tracking-bulk-dialog";
-import { previewBulk, saveBulk, type BulkTrackingItem, type TrackingItem } from "./activity-tracking-client";
+import { BulkTrackingError, previewBulk, saveBulk, type BulkTrackingItem, type TrackingItem } from "./activity-tracking-client";
 import { getResultSendOperation } from "../students/[id]/activity-results/activity-results-client";
 
 jest.mock("./activity-tracking-client", () => ({ ...jest.requireActual("./activity-tracking-client"), previewBulk: jest.fn(), saveBulk: jest.fn() }));
@@ -80,6 +80,33 @@ it("no ofrece reintento automático cuando se pierde la respuesta del guardado",
   expect(await screen.findByText(/Resultado no confirmado/)).toBeInTheDocument();
   expect(onUncertain).toHaveBeenCalledWith(["a"]);
   expect(screen.queryByRole("button", { name: "Revisar filas omitidas" })).not.toBeInTheDocument();
+});
+
+it.each([
+  ["una respuesta perdida", () => new TypeError("red"), "Resultado no confirmado"],
+  ["un rechazo conocido", () => new BulkTrackingError(400), "Omitido: el valor no es válido"],
+])("conserva las omisiones de la revisión tras %s", async (_name, failure, firstOutcome) => {
+  const rows = [item("a", "Ana"), item("l", "Luis")];
+  const capabilities = new Map(rows.map(entry => [entry.assignmentId, row(entry.assignmentId, null)]));
+  jest.mocked(previewBulk).mockResolvedValue([row("a", "complete"), { ...row("l", null), status: "conflict" }]);
+  jest.mocked(saveBulk).mockRejectedValue(failure());
+  render(<ActivityTrackingBulkDialog items={rows} capabilities={capabilities} onClose={jest.fn()}
+    onRemove={jest.fn()} onSaved={jest.fn()} onUncertain={jest.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.change(screen.getByLabelText("Nota (0–100)"), { target: { value: "80" } });
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  await screen.findByText("Completados");
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+  expect(await screen.findByText(new RegExp(firstOutcome))).toBeInTheDocument();
+  const omitted = screen.getByText("Luis · Inglés").closest("li")!;
+  expect(within(omitted).getByText("Omitido: el resultado cambió")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Revisar filas omitidas" })).toBeInTheDocument();
+  if (failure() instanceof TypeError) {
+    fireEvent.click(screen.getByRole("button", { name: "Revisar filas omitidas" }));
+    await waitFor(() => expect(previewBulk).toHaveBeenLastCalledWith(expect.objectContaining({ rows: [{ assignmentId: "l" }] })));
+    expect(saveBulk).toHaveBeenCalledTimes(1);
+  }
 });
 
 it("recupera una aceptación perdida consultando la misma operación, sin reenviar", async () => {

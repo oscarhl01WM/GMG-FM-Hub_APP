@@ -155,7 +155,7 @@ export function ActivityTrackingBulkDialog({ items, capabilities, binding, onClo
       const uncertain = !(reason instanceof BulkTrackingError) || reason.status >= 500;
       const rows = eligible.map(row => ({ ...row, status: uncertain ? "indeterminate" : "invalid", sendStatus: null }));
       const result = uncertain ? await recover(rows) : rows;
-      showResults(result);
+      showResults([...result, ...preview.filter(row => row.status !== "available")]);
       setError(uncertain ? result.some(row => row.status === "indeterminate")
         ? "No se pudo confirmar el resultado de algunas filas. Verifica cada actividad antes de volver a intentarlo."
         : "Se recuperó el estado de las solicitudes aceptadas." : "No fue posible guardar las actividades.");

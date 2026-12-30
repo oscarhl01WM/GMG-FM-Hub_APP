@@ -378,7 +378,7 @@ export function ActivityTrackingList() {
             }}>
             <td className={styles.selectionCell}><label className={styles.checkboxTarget}><input className={styles.checkbox} type="checkbox" aria-label={`Seleccionar ${display(item.student)} · ${display(item.activity)}${item.retired ? " (retirada)" : ""}`}
               checked={selected.has(item.assignmentId)} disabled={resultsPending || checkingSelection || item.retired || uncertain.has(item.assignmentId) || capabilities.get(item.assignmentId)?.status !== "available"}
-              title={item.retired ? "La asignación está retirada." : uncertain.has(item.assignmentId) ? "El resultado anterior no se confirmó; verifica la actividad individual." : capabilities.get(item.assignmentId)?.status !== "available" ? "No se puede verificar la edición de esta actividad." : undefined}
+              title={item.retired ? "La asignación está retirada." : uncertain.has(item.assignmentId) ? "El resultado anterior no se confirmó; abre la actividad y confirma la revisión." : capabilities.get(item.assignmentId)?.status !== "available" ? "No se puede verificar la edición de esta actividad." : undefined}
               onChange={event => toggleRow(item, event.target.checked)} /></label>
               {!checkingSelection && !resultsPending && (item.retired || uncertain.has(item.assignmentId) || capabilities.get(item.assignmentId)?.status !== "available") &&
                 <span className={styles.selectionReason}>{item.retired ? "No editable" : uncertain.has(item.assignmentId) ? "Resultado sin confirmar" : "No se puede editar"}</span>}
@@ -407,6 +407,6 @@ export function ActivityTrackingList() {
       onAccepted={rows => setSendStates(current => { const next = new Map(current); rows.forEach(row => next.set(row.assignmentId, row)); return next; })}
       onRemove={id => setSelected(current => { const next = new Map(current); next.delete(id); return next; })}
       onSaved={ids => { setSelected(current => { const next = new Map(current); ids.forEach(id => next.delete(id)); return next; }); setAttempt(value => value + 1); }}
-      onUncertain={ids => { if (ids.length === 0) return; setUncertain(current => new Set([...current, ...ids])); setSelected(current => { const next = new Map(current); ids.forEach(id => next.delete(id)); return next; }); setNotice("Hay resultados sin confirmar. Verifica cada actividad individual antes de volver a editarla."); }} />}
+      onUncertain={ids => { if (ids.length === 0) return; setUncertain(current => new Set([...current, ...ids])); setSelected(current => { const next = new Map(current); ids.forEach(id => next.delete(id)); return next; }); setNotice("Hay resultados sin confirmar. Abre cada actividad, revisa el resultado y confirma la revisión para volver a seleccionarla."); }} />}
   </section>;
 }
