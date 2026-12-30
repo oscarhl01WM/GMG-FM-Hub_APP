@@ -12,6 +12,7 @@ const propertyTypeLabels: Record<ActivityPropertyType, string> = {
   text: "Texto",
   textarea: "Texto de varias líneas",
   phoneNumber: "Teléfono",
+  number: "Número",
 };
 
 export function ActivityTypesPage() {

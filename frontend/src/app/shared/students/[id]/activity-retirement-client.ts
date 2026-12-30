@@ -8,7 +8,7 @@ export type ActivityRetirementRequest = {
 };
 
 export type ActivityRetirementErrorCode = "invalid_input" | "unauthenticated" | "permission_denied" | "not_found" |
-  "assignment_already_retired" | "idempotency_conflict" | "business_changed" | "conflict" | "response_unknown";
+  "assignment_already_retired" | "idempotency_conflict" | "business_changed" | "send_in_progress" | "conflict" | "response_unknown";
 
 export class ActivityRetirementClientError extends Error {
   constructor(public readonly code: ActivityRetirementErrorCode, public readonly status?: number) {
@@ -34,7 +34,7 @@ export async function retireActivity(request: ActivityRetirementRequest): Promis
   if (response.status === 404) throw new ActivityRetirementClientError("not_found", response.status);
   if (response.status === 409) {
     const code = body?.code;
-    if (code === "assignment_already_retired" || code === "idempotency_conflict" || code === "business_changed")
+    if (code === "assignment_already_retired" || code === "idempotency_conflict" || code === "business_changed" || code === "send_in_progress")
       throw new ActivityRetirementClientError(code, response.status);
     throw new ActivityRetirementClientError("conflict", response.status);
   }

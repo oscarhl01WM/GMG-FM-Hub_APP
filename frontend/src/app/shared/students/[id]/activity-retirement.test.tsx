@@ -192,6 +192,15 @@ it("no repite una operación cuando el servidor confirma un conflicto", async ()
   expect(onRetire).toHaveBeenCalledTimes(1);
 });
 
+it("explica que debe resolverse el envío antes del retiro", async () => {
+  const onRetire = jest.fn().mockRejectedValue(new ActivityRetirementClientError("send_in_progress", 409));
+  render(<ActivityRetirement {...props({ onRetire })} />);
+  fireEvent.click(screen.getByRole("button", { name: "Retirar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar retiro" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/espera a que se resuelva el envío a HubSpot/i);
+  expect(screen.getByRole("button", { name: "Confirmar retiro" })).toBeEnabled();
+});
+
 it("informa cuando otra operación ya retiró la actividad y elimina la recuperación de este intento", async () => {
   const onRetire = jest.fn().mockRejectedValue(new ActivityRetirementClientError("assignment_already_retired", 409));
   render(<ActivityRetirement {...props({ onRetire })} />);

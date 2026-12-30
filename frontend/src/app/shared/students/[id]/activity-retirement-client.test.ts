@@ -33,6 +33,11 @@ it("distingue conflictos conocidos sin exponer mensajes del servidor", async () 
   if (error instanceof ActivityRetirementClientError) expect(error.message).not.toContain("detalle interno");
 });
 
+it("identifica cuando el retiro debe esperar al envío", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ status: 409, json: async () => ({ code: "send_in_progress" }) } as Response);
+  await expect(retireActivity({ assignmentId: "a", operationKey: "k" })).rejects.toMatchObject({ code: "send_in_progress", status: 409 });
+});
+
 it("trata una respuesta perdida como incierta para conservar la misma solicitud", async () => {
   jest.mocked(apiRequest).mockRejectedValue(new Error("detalle privado"));
   const error = await retireActivity({ assignmentId: "a", operationKey: "k" }).catch((value: unknown) => value);

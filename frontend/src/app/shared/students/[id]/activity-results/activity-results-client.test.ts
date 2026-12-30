@@ -1,7 +1,25 @@
 import { apiRequest } from "@/shared/utils/api-client/api-client";
-import { evaluateResult, getActivityResult, getAssignments, saveResult } from "./activity-results-client";
+import { evaluateResult, getActivityResult, getAssignments, getResultSendOperation, requestResultSend, saveResult } from "./activity-results-client";
 
 jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
+
+it("solicita el envío de la versión guardada con una identidad estable y sin destino CRM del cliente", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ operationId: "op", state: "queued", resultVersion: "v" }) } as Response);
+  const proposal = { operationId: "op", mode: "saved", version: "v" } as const;
+  await requestResultSend("asignacion", proposal);
+  await requestResultSend("asignacion", proposal);
+  expect(jest.mocked(apiRequest).mock.calls.at(-1)).toEqual([
+    "/api/v1/activity-assignments/asignacion/result/send", { method: "POST", body: JSON.stringify(proposal) }]);
+  await getResultSendOperation("asignacion", "op");
+  expect(jest.mocked(apiRequest).mock.calls.at(-1)).toEqual([
+    "/api/v1/activity-assignments/asignacion/result/send-operations/op", { signal: undefined }]);
+});
+
+it("conserva el código cuando la configuración vinculada cambió", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: false, status: 409, json: async () => ({ code: "mapping_changed" }) } as Response);
+  await expect(requestResultSend("asignacion", { operationId: "op", mode: "saved", version: "v" }))
+    .rejects.toMatchObject({ status: 409, code: "mapping_changed" });
+});
 afterEach(() => jest.resetAllMocks());
 
 it("usa únicamente los endpoints locales para leer, evaluar y guardar", async () => {

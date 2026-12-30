@@ -68,7 +68,7 @@ Como Super admin, quiero actualizar desde HubSpot la información de las propied
 - **RF-001**: Solo Super admin autenticado puede buscar propiedades para configuración, crear tipos y ejecutar la sincronización de tipos; la autorización se verifica en el servidor.
 - **RF-002**: El sistema debe buscar una propiedad principal por su nombre interno en las propiedades de negocio de HubSpot y mostrar nombre visible y tipo como datos de solo lectura.
 - **RF-003**: El sistema debe impedir la creación si la propiedad no existe, no se pudo consultar o tiene un tipo no soportado, mostrando un mensaje que distinga el caso.
-- **RF-004**: Los tipos admitidos para la propiedad principal son `multiSelect`, `select`, `text`, `textarea` y `phoneNumber`. Un tipo diferente debe informarse como no soportado.
+- **RF-004**: Los tipos admitidos para la propiedad principal son `multiSelect`, `select`, `text`, `textarea`, `phoneNumber` y `number`. Un tipo diferente debe informarse como no soportado. La incorporación de actividades sigue requiriendo una fuente de opciones compatible; admitir `number` no inventa opciones de catálogo.
 - **RF-005**: El tipo debe conservar nombre, nombre interno y tipo de dato; los nombres visibles y los nombres internos de tipos son únicos, ignorando mayúsculas, minúsculas y espacios iniciales y finales.
 - **RF-006**: La propiedad principal no debe guardar sus opciones como opciones del tipo; la creación de actividades a partir de ellas se abordará en otra tarea.
 - **RF-007**: Un tipo puede incluir propiedades especiales locales o vinculadas; después de crear una propiedad especial, su carácter local o vinculado no puede cambiarse.

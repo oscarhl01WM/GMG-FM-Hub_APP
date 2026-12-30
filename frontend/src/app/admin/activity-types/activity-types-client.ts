@@ -1,7 +1,7 @@
 import { apiRequest } from "@/shared/utils/api-client/api-client";
 import type { ActivityCriterion } from "@/shared/components/criteria-fields/criteria-fields";
 
-export type ActivityPropertyType = "multiSelect" | "select" | "text" | "textarea" | "phoneNumber";
+export type ActivityPropertyType = "multiSelect" | "select" | "text" | "textarea" | "phoneNumber" | "number";
 export type ActivityOption = { value: string; label: string; hidden: boolean };
 export type ActivityPropertyMetadata = {
   internalName: string;

@@ -6,7 +6,9 @@
 **Plataforma objetivo:** SQL Server.  
 **Estado:** modelo conceptual para revisión. No es DDL ni aprobación de los módulos futuros; las entidades de usuarios, sesiones, estudiantes y ejecuciones reflejan la implementación actual de AUTH-01 y HUB-01.
 
-Este documento se basa en el borrador 0.1, las reglas de negocio y el prototipo v3, y se actualiza con las decisiones posteriores del responsable. El diagrama combina entidades ya implementadas con propuestas conceptuales de otras funcionalidades; estas últimas siguen sujetas a revisión y no implican tablas existentes. HUB-01 lee HubSpot y conserva identidades locales; la escritura de resultados hacia HubSpot y la integración de IA siguen siendo futuras.
+Este documento se basa en el borrador 0.1, las reglas de negocio y el prototipo v3, y se actualiza con las decisiones posteriores del responsable. El diagrama combina entidades ya implementadas con propuestas conceptuales de otras funcionalidades; estas últimas siguen sujetas a revisión y no implican tablas existentes. HUB-01 lee HubSpot y conserva identidades locales; SEG-04 incorpora en código el envío individual con activación y validaciones pendientes. La integración de IA sigue siendo futura.
+
+SEG-04 usa `STUDENT.HubspotDealId` como identificador del negocio destino. Sus migraciones incorporan solicitudes durables, barreras por asignación y propiedad, y evidencia separada de escritura confirmada o comprobación sin escritura. Los scripts aún deben verificarse en SQL descartable y aplicarse mediante el procedimiento correspondiente; los detalles y límites están en [el modelo de SEG-04](../../specs/E05-seguimiento/SEG-04/data-model.md).
 
 ## Diagrama entidad-relación
 

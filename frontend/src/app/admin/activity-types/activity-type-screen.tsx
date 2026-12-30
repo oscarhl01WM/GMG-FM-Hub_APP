@@ -14,6 +14,7 @@ const propertyLabels: Record<ActivityPropertyType, string> = {
   text: "Texto",
   textarea: "Texto de varias líneas",
   phoneNumber: "Teléfono",
+  number: "Número",
 };
 
 function describeCriterion(criterion: ActivityCriterion | null | undefined): string {

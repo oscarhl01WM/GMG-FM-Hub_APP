@@ -5,6 +5,19 @@ import { lookupActivityProperty } from "./activity-types-client";
 jest.mock("./activity-types-client", () => ({ lookupActivityProperty: jest.fn() }));
 beforeEach(() => jest.resetAllMocks());
 
+it("permite vincular una propiedad numérica usando su nombre interno", async () => {
+  jest.mocked(lookupActivityProperty).mockResolvedValue({ internalName: "cantidad", name: "Cantidad", propertyType: "number" });
+  const onChange = jest.fn();
+  render(<SpecialPropertiesForm value={[]} onChange={onChange} />);
+  fireEvent.change(screen.getByLabelText("Origen de la propiedad"), { target: { value: "remote" } });
+  fireEvent.change(screen.getByLabelText("Nombre interno de la propiedad"), { target: { value: "cantidad" } });
+  fireEvent.click(screen.getByRole("button", { name: "Buscar propiedad especial" }));
+  expect(await screen.findByText(/Número/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("¿Es requerida para la captura?"), { target: { value: "true" } });
+  fireEvent.click(screen.getByRole("button", { name: "Agregar propiedad" }));
+  expect(onChange).toHaveBeenCalledWith([{ isLocal: false, internalName: "cantidad", isRequiredForCompletion: true }]);
+});
+
 it("agrega una propiedad local solo después de indicar su obligatoriedad", () => {
   const onChange = jest.fn();
   render(<SpecialPropertiesForm value={[]} onChange={onChange} />);

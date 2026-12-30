@@ -82,7 +82,7 @@ export function SpecialPropertiesForm({ value, onChange, disabled = false }: Pro
         <button className={styles.secondaryButton} type="button" disabled={!remoteName.trim()} onClick={() => void search()}>{searching ? "Buscando…" : "Buscar propiedad especial"}</button>
       </div>
       {property && <div className={styles.remoteDetails}>
-        <p><strong>Nombre:</strong> {property.name} · <strong>Tipo:</strong> {property.propertyType}</p>
+        <p><strong>Nombre:</strong> {property.name} · <strong>Tipo:</strong> {property.propertyType === "number" ? "Número" : property.propertyType}</p>
         {property.options && <><p>Opciones:</p><ul>{property.options.map(option => <li key={option.value}>{option.label}{option.hidden ? " (oculta)" : ""}</li>)}</ul></>}
       </div>}
       {error && <p role="alert">{error}</p>}
