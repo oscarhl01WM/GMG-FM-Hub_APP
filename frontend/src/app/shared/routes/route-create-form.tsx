@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { containsSearch } from "@/shared/utils/text-search/text-search";
 import { RouteClientError, type RouteActivityOption, type RouteInput, type RoutePreview, type RouteTypeOption } from "./routes-client";
 import styles from "./routes-page.module.css";
 
@@ -8,10 +9,6 @@ type ActivityEntry = { key: string; activityId: string; name: string; sourceElem
 type RequirementEntry = { key: string; typeId: string; name: string; sourceElementId?: string };
 type Props = { activities: RouteActivityOption[]; types: RouteTypeOption[]; initial?: RoutePreview;
   onSave: (input: RouteInput) => Promise<void>; onCancel: () => void };
-
-function normalizeSearch(value: string) {
-  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es").trim();
-}
 
 export function RouteCreateForm({ activities, types, initial, onSave, onCancel }: Props) {
   const nextId = useRef(0);
@@ -29,10 +26,9 @@ export function RouteCreateForm({ activities, types, initial, onSave, onCancel }
   })) ?? []);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const search = normalizeSearch(activitySearch);
   const matchingActivities = activities.filter(item =>
     (!activityTypeFilter || item.typeId === activityTypeFilter) &&
-    (!search || normalizeSearch(item.name).includes(search)));
+    containsSearch(item.name, activitySearch));
   const selectedActivity = activities.find(item => item.id === selectedActivityId &&
     (!activityTypeFilter || item.typeId === activityTypeFilter));
   const canAddActivity = !!selectedActivity && !items.some(item => item.activityId === selectedActivity.id);

@@ -7,6 +7,11 @@ Este documento establece las convenciones que se deben consultar y aplicar cada 
 - Toda documentación, tanto en documentos externos como dentro del código fuente (por ejemplo, comentarios y documentación de API), DEBE estar redactada en español.
 - Los identificadores del código fuente, como variables, funciones, clases y métodos, DEBEN estar en inglés.
 
+## Filtros de búsqueda de texto
+
+- Los filtros de texto libre buscan coincidencias parciales sin distinguir mayúsculas ni acentos, considerando equivalentes las formas Unicode compuestas y descompuestas. La letra `ñ` se conserva como distinta de `n`.
+- Esta regla se limita a búsquedas: no modifica identidades, permisos, comparaciones de correos como identificadores de cuenta, selectores por clave ni reglas específicas de unicidad, como la reserva de nombres de rutas.
+
 ## Nombres de ramas
 
 - El nombre de cada rama DEBE seguir la estructura `[AUTHOR]_[TICKET]_[DESCRIPTION]`.

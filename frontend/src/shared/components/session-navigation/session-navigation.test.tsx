@@ -35,6 +35,7 @@ it("no muestra estudiantes sin sesión", async () => {
   render(<SessionNavigation />);
   expect(await screen.findByRole("link", { name: "Iniciar sesión" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Estudiantes" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Seguimiento de actividades" })).not.toBeInTheDocument();
 });
 
 it.each(["SuperAdmin", "Coordination"])("restringe el menú de tipos por perfil (%s)", async role => {
@@ -78,6 +79,7 @@ it("no muestra Cobertura temporal con cambio de contraseña pendiente", async ()
   render(<SessionNavigation />);
   await screen.findByRole("link", { name: "Cambiar contraseña", hidden: true });
   expect(screen.queryByRole("link", { name: "Cobertura temporal" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Seguimiento de actividades" })).not.toBeInTheDocument();
 });
 
 it("muestra Actividades dentro de Administración para SuperAdmin", async () => {
@@ -137,4 +139,11 @@ it("mantiene abierto Administración y señala Rutas en las páginas del formula
   render(<SessionNavigation />);
   expect(await screen.findByRole("link", { name: "Rutas" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("button", { name: /Administración/ })).toHaveAttribute("aria-expanded", "true");
+});
+
+it.each(["SuperAdmin", "Coordination"])("muestra Seguimiento de actividades al rol %s", async role => {
+  mockPathname = "/shared/activity-tracking";
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role, email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  expect(await screen.findByRole("link", { name: "Seguimiento de actividades" })).toHaveAttribute("aria-current", "page");
 });

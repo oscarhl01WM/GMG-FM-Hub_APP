@@ -28,7 +28,7 @@ Como persona autenticada con rol Super admin o Coordinación, quiero consultar e
 
 - Dado que abro la lista, cuando carga correctamente, entonces veo nombre y apellido, cédula, especialidad y coordinación, con estado inicial `Activo` y paginación.
 - Dado que consulto la lista, cuando veo la tabla, entonces hay un filtro de texto libre en cada columna textual visible, incluida nombre y apellido, cédula y especialidad; coordinación conserva su selector de encabezado y estado permanece separado de la tabla.
-- Dado que escribo en varios filtros de columna, cuando la lista se actualiza, entonces cada coincidencia parcial se busca sin distinguir mayúsculas y minúsculas, todos los filtros se combinan y se aplican antes de paginar. Cada columna textual visible que se agregue después también tendrá su filtro propio.
+- Dado que escribo en varios filtros de columna, cuando la lista se actualiza, entonces cada coincidencia parcial se busca sin distinguir mayúsculas, minúsculas ni acentos; `ñ` y `n` siguen siendo letras distintas. Todos los filtros se combinan y se aplican antes de paginar. Cada columna textual visible que se agregue después también tendrá su filtro propio.
 - Dado que cambio de página, cuando la lista se actualiza, entonces se conservan los filtros de columna, coordinación y estado.
 - Dado que limpio los filtros, cuando la lista se actualiza, entonces los filtros de texto quedan vacíos, el estado vuelve a `Activo`, Coordinación vuelve a la cartera de la sesión y Super admin queda sin coordinación seleccionada; la página vuelve a `1`.
 - Dado que cambio el estado, entonces el control sigue separado de la tabla y los filtros se aplican antes de paginar.

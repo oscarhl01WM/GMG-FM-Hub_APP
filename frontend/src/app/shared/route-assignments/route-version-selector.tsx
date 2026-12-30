@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { containsSearch } from "@/shared/utils/text-search/text-search";
 import styles from "./assignment-selection.module.css";
 
 export type RouteVersionOption = {
@@ -24,7 +25,7 @@ export function RouteVersionSelector({ versions, selectedVersionId, onSelect, di
   const group = useId();
   const active = versions.filter((version) => version.isActive);
   const selected = active.find((version) => version.versionId === selectedVersionId);
-  const matching = active.filter((version) => version.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const matching = active.filter((version) => containsSearch(version.name, search));
   return <div className={styles.routeSelector}>
     <label className={styles.field}>Buscar ruta
       <input type="search" placeholder="Escribe el nombre de una ruta…" value={search}
