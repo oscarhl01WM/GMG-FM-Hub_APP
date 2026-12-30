@@ -10,17 +10,21 @@ export type StudentRouteProgress = {
 export type StudentTrackingStatus = "green" | "yellow" | "orange" | "red" | "no_results" |
   "insufficient_results" | "no_route" | "unavailable";
 export type StudentProgressRange = { minimum: string; maximum: string };
+export type StudentCurrentRoute = { status: "available" | "no_route" | "unavailable"; name: string | null;
+  versionId?: string | null; versionNumber?: number | null };
+export type StudentRouteOption = { ref: string; name: string; version: number };
 export type Student = {
   id: string;
   name: string | null;
   identification: string | null;
   specialty: string | null;
   coordination: string | null;
+  currentRoute?: StudentCurrentRoute | null;
   routeProgress?: StudentRouteProgress | null;
   trackingStatus?: StudentTrackingStatus | null;
 };
 export type StudentDataStatus = { partial?: boolean; hubspotOutdated: boolean; oldestFetchedAtUtc: string | null;
-  progressFilterPartial?: boolean; trackingFilterPartial?: boolean };
+  progressFilterPartial?: boolean; trackingFilterPartial?: boolean; routeFilterPartial?: boolean; routeOptionsPartial?: boolean };
 export type StudentProfile = Student & { email: string | null; phone: string | null; dataStatus?: StudentDataStatus };
 export type StudentFilters = Record<string, string>;
 export type StudentPage = {
@@ -30,6 +34,7 @@ export type StudentPage = {
   total: number;
   coordinationOptions: string[];
   selectedCoordination: string | null;
+  routeOptions?: StudentRouteOption[] | null;
   dataStatus?: StudentDataStatus;
 };
 

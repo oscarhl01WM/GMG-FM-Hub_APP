@@ -6,6 +6,7 @@ import {
   displayStudentValue,
   getStudents,
   type StudentFilters,
+  type StudentCurrentRoute,
   type StudentPage,
   type StudentRouteProgress,
   type StudentStatus,
@@ -51,6 +52,15 @@ function progressText(progress: StudentRouteProgress | null | undefined): string
   return progress.completed === null || progress.total === null ? "No disponible" : `${progress.completed}/${progress.total} · ${percentage}`;
 }
 
+function currentRouteText(route: StudentCurrentRoute | null | undefined): string {
+  if (route?.status === "no_route") return "Sin ruta";
+  if (route?.status !== "available") return "No disponible";
+  const name = route.name?.trim();
+  if (!name) return "No disponible";
+  return typeof route.versionNumber === "number" && Number.isInteger(route.versionNumber) && route.versionNumber > 0
+    ? `${name} · v${route.versionNumber}` : name;
+}
+
 function progressRangeError(minimum: string, maximum: string): string | null {
   const valid = (value: string) => !value || (/^[0-9]{1,3}([.,][0-9]{1,2})?$/.test(value) && Number(value.replace(",", ".")) <= 100);
   if (!valid(minimum) || !valid(maximum)) return "Ingresa porcentajes entre 0 y 100 con hasta dos decimales.";
@@ -66,6 +76,7 @@ export function StudentsList() {
   const [filters, setFilters] = useState<StudentFilters>(emptyFilters);
   const [progressMinimum, setProgressMinimum] = useState("");
   const [progressMaximum, setProgressMaximum] = useState("");
+  const [route, setRoute] = useState("");
   const [coordination, setCoordination] = useState<string | undefined>();
   const [canClearCoordination, setCanClearCoordination] = useState<boolean | null>(null);
   const initialCoordinationResolved = useRef(false);
@@ -85,10 +96,11 @@ export function StudentsList() {
     if (rangeError) return;
     let active = true;
     const controller = new AbortController();
+    const appliedFilters = route ? { ...filters, route } : filters;
     const query = progressMinimum || progressMaximum
-      ? getStudents(status, page, filters, coordination, controller.signal,
+      ? getStudents(status, page, appliedFilters, coordination, controller.signal,
         { minimum: progressMinimum.replace(",", "."), maximum: progressMaximum.replace(",", ".") })
-      : getStudents(status, page, filters, coordination, controller.signal);
+      : getStudents(status, page, appliedFilters, coordination, controller.signal);
     void query.then(data => {
       if (active) {
         if (!initialCoordinationResolved.current) {
@@ -107,7 +119,7 @@ export function StudentsList() {
       }
     });
     return () => { active = false; controller.abort(); };
-  }, [status, page, filters, coordination, attempt, progressMinimum, progressMaximum, rangeError]);
+  }, [status, page, filters, coordination, route, attempt, progressMinimum, progressMaximum, rangeError]);
 
   function changeStatus(next: StudentStatus) {
     setLoading(true); setError(""); setResult(null); setPage(1); setStatus(next);
@@ -120,6 +132,10 @@ export function StudentsList() {
 
   function changeCoordination(next: string) {
     setLoading(true); setError(""); setResult(null); setPage(1); setCoordination(next);
+  }
+
+  function changeRoute(next: string) {
+    setLoading(true); setError(""); setPage(1); setRoute(next);
   }
 
   function changeProgress(which: "minimum" | "maximum", value: string) {
@@ -136,7 +152,7 @@ export function StudentsList() {
     const cleared = emptyFilters();
     setLoading(true); setError(""); setResult(null);
     setFilterText(cleared); setFilters(cleared);
-    setStatus("Activo"); setCoordination(undefined); setPage(1); setProgressMinimum(""); setProgressMaximum("");
+    setStatus("Activo"); setCoordination(undefined); setRoute(""); setPage(1); setProgressMinimum(""); setProgressMaximum("");
     setAttempt(value => value + 1);
   }
 
@@ -144,14 +160,12 @@ export function StudentsList() {
   const filtersPending = !filtersEqual(filterText, filters);
 
   return <section className={`panel ${styles.directory}`} aria-labelledby="students-title">
+    <h2 id="students-title" className={styles.visuallyHidden}>Lista de estudiantes</h2>
     <div className={styles.toolbar}>
-      <div>
-        <h2 id="students-title">Lista de estudiantes</h2>
-        <p>Consulta la información de cada estudiante.</p>
-      </div>
+      <p className={styles.description}>Consulta la información de cada estudiante.</p>
       <div className={styles.toolbarControls}>
         <div className={styles.filter}>
-          <label htmlFor="student-status">Estado</label>
+          <label htmlFor="student-status">Estado del negocio</label>
           <select id="student-status" value={status} onChange={event => changeStatus(event.target.value as StudentStatus)}>
             {states.map(state => <option key={state} value={state}>{state}</option>)}
           </select>
@@ -163,15 +177,21 @@ export function StudentsList() {
     {rangeError && <p role="alert" className={styles.error}>{rangeError}</p>}
     {!rangeError && error && <div role="alert" className={styles.error}><p>{error}</p><button className="action-button" type="button" onClick={() => { setLoading(true); setError(""); setAttempt(value => value + 1); }}>Reintentar</button></div>}
     {!error && result && <>
-      {(result.dataStatus?.partial || result.dataStatus?.hubspotOutdated) && <div role="alert" className={styles.warning}>
-        {result.dataStatus.partial && <p>La lista, los filtros y los totales son parciales porque algunos datos no están disponibles.</p>}
-        {result.dataStatus.hubspotOutdated && <p>Algunos datos no se pudieron actualizar desde HubSpot y tienen más de 24 horas de antigüedad.</p>}
+      {(result.dataStatus?.partial || result.dataStatus?.hubspotOutdated || result.dataStatus?.routeOptionsPartial) && <div role="alert" className={styles.warning}>
+        {result.dataStatus?.partial && <p>La lista, los filtros y los totales son parciales porque algunos datos no están disponibles.</p>}
+        {result.dataStatus?.hubspotOutdated && <p>Algunos datos no se pudieron actualizar desde HubSpot y tienen más de 24 horas de antigüedad.</p>}
+        {result.dataStatus?.routeOptionsPartial && <p>Las opciones de ruta son parciales porque algunos datos no están disponibles.</p>}
       </div>}
-      <div className="table-scroll" aria-busy={loading || filtersPending}><table className={styles.table}>
+      <div className={`table-scroll ${styles.tableScroll}`} role="region" aria-label="Tabla de estudiantes"
+        tabIndex={0} aria-busy={loading || filtersPending}><table className={styles.table}>
         <colgroup>
-          <col span={4} />
+          <col className={styles.nameColumn} />
+          <col className={styles.identificationColumn} />
+          <col className={styles.specialtyColumn} />
+          <col className={styles.coordinationColumn} />
+          <col className={styles.routeColumn} />
           <col className={styles.progressColumn} />
-          <col />
+          <col className={styles.statusColumn} />
         </colgroup>
         <thead><tr>
           {textColumns.map(column => <th scope="col" key={column.key}>
@@ -188,6 +208,20 @@ export function StudentsList() {
               value={selectedCoordination} onChange={event => changeCoordination(event.target.value)}>
               {canClearCoordination && <option value="">Todas</option>}
               {result.coordinationOptions.map(option => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </th>
+          <th scope="col">
+            <span>RUTA</span>
+            <label className={styles.visuallyHidden} htmlFor="student-route">Filtrar por ruta</label>
+            <select id="student-route" className={styles.coordinationFilter} value={route}
+              onChange={event => changeRoute(event.target.value)}>
+              <option value="">Todas</option>
+              <option value="none">Sin ruta</option>
+              {route.startsWith("ref:") && !(result.routeOptions ?? []).some(option => `ref:${option.ref}` === route) &&
+                <option value={route}>Ruta seleccionada</option>}
+              {(result.routeOptions ?? []).map(option => <option key={option.ref} value={`ref:${option.ref}`}>
+                {option.name} · v{option.version}
+              </option>)}
             </select>
           </th>
           <th scope="col">
@@ -211,8 +245,8 @@ export function StudentsList() {
             </select>
           </th>
         </tr></thead>
-        <tbody>{rangeError ? <tr><td className={styles.empty} colSpan={textColumns.length + 3}>Corrige el intervalo para consultar estudiantes.</td></tr> : result.items.length === 0
-          ? <tr><td className={styles.empty} colSpan={textColumns.length + 3}>
+        <tbody>{rangeError ? <tr><td className={styles.empty} colSpan={textColumns.length + 4}>Corrige el intervalo para consultar estudiantes.</td></tr> : result.items.length === 0
+          ? <tr><td className={styles.empty} colSpan={textColumns.length + 4}>
             {result.dataStatus?.partial ? <>
               <span>No hay coincidencias confirmadas; la búsqueda es parcial porque algunos datos no están disponibles.</span>{" "}
               <button className="action-button" type="button" onClick={() => { setLoading(true); setAttempt(value => value + 1); }}>Reintentar</button>
@@ -225,6 +259,7 @@ export function StudentsList() {
                 : displayStudentValue(student[column.key])}
             </td>)}
             <td>{displayStudentValue(student.coordination)}</td>
+            <td>{currentRouteText(student.currentRoute)}</td>
             <td>{progressText(student.routeProgress)}</td>
             <td><span className={styles[`status_${student.trackingStatus ?? "unavailable"}`]}
               title={trackingDescriptions[student.trackingStatus ?? "unavailable"]}>

@@ -10,6 +10,7 @@ Conservar `state`, `page`, `coordination` y `filters[{column}]` de HUB-02. Cada 
 |---|---|
 | `progressMin`, `progressMax` | Opcionales e independientes; porcentajes decimales de 0 a 100 inclusivos, hasta dos decimales, punto decimal en la URL y sin notación exponencial. Un límite omitido no restringe ese extremo; si ambos existen, el mínimo no puede superar el máximo. Cero es un valor explícito. Inválido, fuera de rango o repetido: `400`. La precisión de entrada no redondea la fracción del negocio evaluado. |
 | `filters[trackingStatus]` | Opcional; la interfaz envía uno de los códigos `green`, `yellow`, `orange`, `red`, `no_results`, `insufficient_results` o `no_route` para seleccionar exactamente un estado. Por compatibilidad, otros valores se buscan parcialmente en las etiquetas actuales y en las etiquetas de rangos y colores anteriores, sin distinguir mayúsculas o acentos y manteniendo `ñ` distinta de `n`. Se combina con AND y no reemplaza `state`. Texto vacío se ignora. «No disponible» es un marcador, no una opción de origen. |
+| `filters[route]` | Opcional; `none` selecciona negocios sin ruta y `ref:<guid>` selecciona exactamente una versión de ruta vigente. Una referencia inválida devuelve `400`. Se combina con los demás filtros antes de paginar. |
 
 El servidor aplica autorizaciones, filtros y cálculo antes de paginar; la comparación del intervalo usa la proporción exacta, no el porcentaje formateado. Un negocio sin ruta confirmada equivale a 0 % para el filtro.
 
@@ -26,6 +27,7 @@ Cada elemento conserva `id`, `name`, `identification`, `specialty` y `coordinati
       "identification": null,
       "specialty": null,
       "coordination": null,
+      "currentRoute": {"status": "available", "name": "Ruta de ejemplo", "versionId": "00000000-0000-0000-0000-000000000002", "versionNumber": 1},
       "routeProgress": {"status": "available", "completed": 1, "total": 3, "percentage": 33.33},
       "trackingStatus": "green"
     }
@@ -35,18 +37,21 @@ Cada elemento conserva `id`, `name`, `identification`, `specialty` y `coordinati
   "total": 1,
   "coordinationOptions": [],
   "selectedCoordination": null,
+  "routeOptions": [{"ref": "00000000-0000-0000-0000-000000000002", "name": "Ruta de ejemplo", "version": 1}],
   "dataStatus": {"partial": false, "hubspotOutdated": false, "oldestFetchedAtUtc": null,
-    "progressFilterPartial": false, "trackingFilterPartial": false}
+    "progressFilterPartial": false, "trackingFilterPartial": false, "routeFilterPartial": false, "routeOptionsPartial": false}
 }
 ```
 
 | Campo | Contrato |
 |---|---|
+| `currentRoute` | Ruta vigente del negocio autorizada, con `status` `available`, `no_route` o `unavailable`. En `available`, `name`, `versionId` y `versionNumber` identifican la versión asignada; en los demás casos son `null`. Se muestra en la columna «RUTA» como nombre y versión (por ejemplo, «Ruta · v1»), «Sin ruta» o «No disponible». Puede estar disponible aunque falle el cálculo de indicadores. |
+| `routeOptions` | Versiones de ruta distintas entre los negocios autorizados que cumplen los filtros previos de estado del negocio, coordinación y texto, antes de paginar y aplicar los filtros de ruta, avance y estado de seguimiento. Cada opción incluye `ref`, `name` y `version` para distinguir versiones con el mismo nombre. |
 | `routeProgress.status` | `available` para ruta válida; `no_route` para ausencia confirmada; `unavailable` si la fuente o los datos son inconsistentes o no están disponibles. |
 | `completed`, `total` | En `available`, enteros `0 ≤ completed ≤ total` y `total > 0`. En `no_route` o `unavailable`, ambos son `null`: no representar una ruta sin unidades como `0/0`. |
 | `percentage` | En `available`, `100 × completed / total` redondeado a dos decimales, empate hacia arriba; en `no_route`, `0`; en `unavailable`, `null`. Es un valor de presentación: el filtro usa la fracción exacta. La interfaz elimina ceros innecesarios y, si hay ruta, acompaña el porcentaje con `completed/total`. |
 | `trackingStatus` | `green`, `yellow`, `orange`, `red`, `no_results`, `insufficient_results`, `no_route` o `unavailable`. Etiquetas visibles respectivamente: «Adecuado», «Atención», «Prioridad alta», «Crítico», «Sin resultados», «Sin resultados suficientes», «Sin ruta» y «No disponible». Los porcentajes se refieren a las actividades evaluadas; el color se conserva como apoyo. No exponer el historial de notas. |
-| `dataStatus.progressFilterPartial`, `dataStatus.trackingFilterPartial` | Booleanos independientes que indican que no se pudo evaluar el filtro activo correspondiente para al menos un candidato potencialmente coincidente. Se envían siempre en la respuesta nueva. `dataStatus.partial` existente es `true` si cualquiera de estos indicadores o la parcialidad existente de caché es verdadera; nunca se borra el aviso de frescura de HubSpot. No se expone la identidad ni el número de negocios sin permiso. |
+| `dataStatus.progressFilterPartial`, `dataStatus.trackingFilterPartial`, `dataStatus.routeFilterPartial` | Booleanos independientes que indican que no se pudo evaluar el filtro activo correspondiente para al menos un candidato potencialmente coincidente. `dataStatus.partial` es `true` si cualquiera de ellos o la parcialidad de caché es verdadera. `routeOptionsPartial` indica por separado que faltan opciones posibles de ruta, incluso sin filtro activo. No se expone la identidad ni el número de negocios sin permiso. |
 
 La respuesta amplía el contrato actual sin renombrar ni eliminar campos. Los campos nuevos deben agregarse al contrato del cliente, OpenAPI y pruebas de compatibilidad. No se fuerza una migración de base de datos ni una versión nueva del endpoint sin revisar los consumidores. Un cliente anterior puede ignorar los campos adicionales; el aviso genérico existente de `dataStatus.partial` sigue señalando que lista y totales son parciales.
 

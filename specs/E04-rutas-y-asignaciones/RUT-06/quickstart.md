@@ -31,3 +31,9 @@ Las pruebas de SQL aislado con datos sintéticos, si se acuerdan para el protoco
 - La persona usuaria realizará las pruebas visuales y funcionales manuales. Continúan pendientes la coordinación institucional de los contratos de HUB-02 y seguimiento, y la evaluación operativa de carga y bloqueos en el ambiente de despliegue. La evidencia sintética no sustituye esas decisiones ni autoriza despliegue o sincronización.
 
 - Tras cambiar las etiquetas, las pruebas dirigidas aprobaron: 43 de backend y 23 de frontend, además de lint; se verificaron también las cuatro opciones nuevas y la compatibilidad con etiquetas anteriores.
+
+- En la actualización visual de Estudiantes se ejecutaron 24 pruebas dirigidas de tabla, filtros y caché, además de lint y compilación del frontend. La comprobación visual en escritorio y móvil queda a cargo de la persona usuaria.
+
+- Para la columna «RUTA» se verificaron nombre vigente, ausencia y fuente indisponible, incluido reemplazo de ruta concurrente en ambos órdenes y nombre disponible con indicadores indisponibles. Backend: 1396 pruebas aprobadas y 21 omitidas de otras suites SQL que requieren bases separadas; frontend: 526 pruebas aprobadas, lint y compilación correctos. Las seis pruebas SQL específicas de RUT-06 se ejecutaron con una base sintética aislada.
+
+- Para el desplegable de RUTA se comprobó selección por versión y «Sin ruta», filtrado antes de paginar, combinación con otros filtros y avisos por opciones o resultados parciales. La suite completa aprobó 1401 pruebas backend (21 omitidas de suites SQL separadas) y 529 frontend; las pruebas SQL de RUT-06, lint y compilación también aprobaron. Los casos añadidos posteriormente aprobaron en ejecución dirigida.
