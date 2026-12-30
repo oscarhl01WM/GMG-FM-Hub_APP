@@ -39,3 +39,5 @@ Las pruebas de SQL aislado con datos sintéticos, si se acuerdan para el protoco
 - Para el desplegable de RUTA se comprobó selección por versión y «Sin ruta», filtrado antes de paginar, combinación con otros filtros y avisos por opciones o resultados parciales. La suite completa aprobó 1401 pruebas backend (21 omitidas de suites SQL separadas) y 529 frontend; las pruebas SQL de RUT-06, lint y compilación también aprobaron. Los casos añadidos posteriormente aprobaron en ejecución dirigida.
 
 - La persona usuaria indicó que las ocho tareas de pruebas adicionales T005, T011, T012, T014, T017, T018, T021 y T023 no son necesarias en este punto. Se cierran por dispensa; esta decisión no acredita ejecución ni cobertura de los casos restantes.
+
+- Al atender la observación de redondeo, se verificó que `1/3` se presenta como «≈ 33,33 %» con una explicación visible y accesible, mientras el filtro máximo `33,33 %` usa la fracción exacta y excluye ese valor. También se verificaron porcentajes exactos y redondeos a `0 %` o `100 %`: 537 pruebas de frontend, lint y compilación aprobados, además de la prueba de comparación exacta del backend.

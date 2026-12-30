@@ -36,6 +36,7 @@
 .error p { margin: 0; }
 .warning { margin-bottom: 1rem; padding: .75rem 1rem; border-left: .25rem solid #8b5a00; background: #fff8e8; color: #503500; }
 .warning p { margin: .25rem 0; }
+.directory .roundingNote { margin: 0 0 .75rem; color: #526158; font-size: .875rem; }
 .status_green, .status_yellow, .status_orange, .status_red, .status_no_results, .status_insufficient_results, .status_no_route, .status_unavailable { display: inline-flex; border-radius: 999px; padding: .2rem .55rem; font-size: .8rem; font-weight: 700; }
 .status_green { color: #14532d; background: #dcfce7; }
 .status_yellow { color: #5c4600; background: #fff4bf; }

@@ -45,11 +45,21 @@ const selectableTrackingStates: StudentTrackingStatus[] = [
   "green", "yellow", "orange", "red", "no_results", "insufficient_results", "no_route",
 ];
 
-function progressText(progress: StudentRouteProgress | null | undefined): string {
+function isProgressApproximate(progress: StudentRouteProgress | null | undefined): boolean {
+  if (progress?.status !== "available" || progress.completed === null || progress.total === null ||
+    progress.percentage === null || !Number.isSafeInteger(progress.completed) || !Number.isSafeInteger(progress.total) ||
+    progress.total <= 0 || !Number.isFinite(progress.percentage)) return false;
+  return progress.completed * 10000 !== Math.round(progress.percentage * 100) * progress.total;
+}
+
+function progressText(progress: StudentRouteProgress | null | undefined) {
   if (!progress || progress.status === "unavailable" || progress.percentage === null) return "No disponible";
   const percentage = `${new Intl.NumberFormat("es-CR", { maximumFractionDigits: 2 }).format(progress.percentage)} %`;
   if (progress.status === "no_route") return percentage;
-  return progress.completed === null || progress.total === null ? "No disponible" : `${progress.completed}/${progress.total} · ${percentage}`;
+  if (progress.completed === null || progress.total === null) return "No disponible";
+  return <>{progress.completed}/{progress.total} · {isProgressApproximate(progress) && <>
+    <span aria-hidden="true">≈ </span><span className={styles.visuallyHidden}>aproximadamente </span>
+  </>}{percentage}</>;
 }
 
 function currentRouteText(route: StudentCurrentRoute | null | undefined): string {
@@ -182,6 +192,10 @@ export function StudentsList() {
         {result.dataStatus?.hubspotOutdated && <p>Algunos datos no se pudieron actualizar desde HubSpot y tienen más de 24 horas de antigüedad.</p>}
         {result.dataStatus?.routeOptionsPartial && <p>Las opciones de ruta son parciales porque algunos datos no están disponibles.</p>}
       </div>}
+      {!rangeError && result.items.some(student => isProgressApproximate(student.routeProgress)) &&
+        <p id="student-progress-precision" className={styles.roundingNote}>
+          ≈ indica un porcentaje aproximado; el filtro usa el valor exacto.
+        </p>}
       <div className={`table-scroll ${styles.tableScroll}`} role="region" aria-label="Tabla de estudiantes"
         tabIndex={0} aria-busy={loading || filtersPending}><table className={styles.table}>
         <colgroup>
@@ -260,7 +274,9 @@ export function StudentsList() {
             </td>)}
             <td>{displayStudentValue(student.coordination)}</td>
             <td>{currentRouteText(student.currentRoute)}</td>
-            <td>{progressText(student.routeProgress)}</td>
+            <td aria-describedby={isProgressApproximate(student.routeProgress) ? "student-progress-precision" : undefined}>
+              {progressText(student.routeProgress)}
+            </td>
             <td><span className={styles[`status_${student.trackingStatus ?? "unavailable"}`]}
               title={trackingDescriptions[student.trackingStatus ?? "unavailable"]}>
               {trackingLabels[student.trackingStatus ?? "unavailable"] ?? "No disponible"}

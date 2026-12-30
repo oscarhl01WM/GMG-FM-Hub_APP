@@ -150,7 +150,45 @@ it("conserva la fracción cuando un porcentaje se redondea a 100", async () => {
   jest.mocked(getStudents).mockResolvedValue({ ...page, items: [{ ...page.items[0],
     routeProgress: { status: "available", completed: 19999, total: 20000, percentage: 100 } }] });
   render(<StudentsList />);
-  expect(await screen.findByText(/19999\/20000.*100\s*%/)).toBeInTheDocument();
+  const progress = await screen.findByText(/19999\/20000.*100\s*%/);
+  expect(within(progress).getByText("≈")).toBeVisible();
+});
+
+it("identifica un porcentaje positivo redondeado a cero como aproximado", async () => {
+  jest.mocked(getStudents).mockResolvedValue({ ...page, items: [{ ...page.items[0],
+    routeProgress: { status: "available", completed: 1, total: 20001, percentage: 0 } }] });
+  render(<StudentsList />);
+  const progress = await screen.findByText(/1\/20001.*0\s*%/);
+  expect(within(progress).getByText("≈")).toBeVisible();
+});
+
+it("identifica un tercio como aproximado y consulta el límite exacto", async () => {
+  jest.mocked(getStudents).mockResolvedValueOnce(page).mockResolvedValue({ ...page, items: [], total: 0, totalPages: 0 });
+  render(<StudentsList />);
+  const student = await screen.findByText("Estudiante");
+  const row = student.closest("tr")!;
+  const fraction = within(row).getByText(/1\/3.*33,33\s*%/);
+  expect(within(fraction).getByText("≈")).toBeVisible();
+  expect(fraction).toHaveAccessibleDescription("≈ indica un porcentaje aproximado; el filtro usa el valor exacto.");
+  expect(screen.getByText("≈ indica un porcentaje aproximado; el filtro usa el valor exacto.")).toBeVisible();
+
+  fireEvent.change(screen.getByLabelText("Avance máximo (%)"), { target: { value: "33,33" } });
+  await waitFor(() => expect(getStudents).toHaveBeenLastCalledWith("Activo", 1,
+    expect.anything(), undefined, expect.any(AbortSignal), { minimum: "", maximum: "33.33" }));
+  expect(await screen.findByText("No hay estudiantes para los filtros seleccionados.")).toBeInTheDocument();
+});
+
+it.each([
+  [1, 4, 25],
+  [0, 3, 0],
+  [3, 3, 100],
+])("no identifica %i/%i como aproximado si se representa exactamente", async (completed, total, percentage) => {
+  jest.mocked(getStudents).mockResolvedValue({ ...page, items: [{ ...page.items[0],
+    routeProgress: { status: "available", completed, total, percentage } }] });
+  render(<StudentsList />);
+  const student = await screen.findByText("Estudiante");
+  expect(within(student.closest("tr")!).queryByText("≈")).not.toBeInTheDocument();
+  expect(screen.queryByText(/indica un porcentaje aproximado/)).not.toBeInTheDocument();
 });
 
 it.each([
