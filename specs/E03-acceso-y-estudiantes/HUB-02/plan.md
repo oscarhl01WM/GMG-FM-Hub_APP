@@ -56,7 +56,7 @@ HUB-02 ofrece a Super admin y Coordinación una lista paginada y una ficha de es
 | ID | Decisión o dependencia | Impacto | Condición/estado |
 |---|---|---|---|
 | HUB-01-D01 | Impacto contractual de consultas en vivo, sin límite automático de registros ni filtro por período. | Puede afectar disponibilidad y volumen de búsqueda HUB-02. | Pendiente con responsables; no se inventa un límite. |
-| HUB-01-D02 | Los campos y su visualización ya fueron confirmados; Coordinación se busca por correo y se usa el owner ID de HubSpot. | Resuelve el filtro inicial; el acceso real a owner/estado/asociaciones debe validarse. | Validar con configuración autorizada durante la implementación HUB-02. |
+| HUB-01-D02 | Campos y modo de lectura confirmados; Coordinación se busca por correo y se usa el owner ID de HubSpot. | La decisión fue aprobada por el responsable el 2026-12-30. | La comprobación técnica con HubSpot autorizado sigue pendiente; la aprobación no supone que ya se haya ejecutado. |
 
 ## Estructura del proyecto
 
