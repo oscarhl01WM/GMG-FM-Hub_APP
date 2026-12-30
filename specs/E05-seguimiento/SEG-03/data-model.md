@@ -1,6 +1,8 @@
 # Modelo de datos: SEG-03, primera fase
 
-**Alcance:** proyección de lectura; no se define una nueva tabla de resultados ni se declara una migración necesaria. Las identidades locales y los datos autorizados se obtienen de las fuentes existentes. El diseño de campos nuevos de caché es condicional a identificar una necesidad en la implementación.
+**Actualización de envío real:** la implementación inicial conserva la selección y progreso grupal en memoria y reutiliza solicitudes, barreras y evidencia individuales de SEG-04; no añade tablas ni migraciones. Una aceptación usa una identidad individual durable, pero un guardado exclusivamente local o un resumen grupal perdido no tienen identidad durable adicional: consultar individualmente y no reintentar resultados inciertos sin evidencia. Las decisiones institucionales de retención y activación continúan pendientes. El modelo histórico siguiente no describe esta integración.
+
+**Alcance histórico:** proyección de lectura de la primera fase. La sección «Tercera etapa: modelo propuesto» al final amplía este modelo y no descarta un posible cambio de esquema para las operaciones de esa etapa. Las identidades locales y los datos autorizados se obtienen de las fuentes existentes.
 
 ## Entidades y relaciones
 
@@ -60,3 +62,38 @@ La distinción visual entre coordinaciones homónimas es el pendiente transversa
 - Se filtra el conjunto autorizado completo antes de paginar. Orden por nombre de estudiante, nombre de actividad e ID local de asignación; desempate único y comparación de texto coherente. Las solicitudes sucesivas pueden reflejar cambios; si desaparece una página solicitada, responder la última válida y avisar del ajuste.
 - Las opciones, conteos, totales y advertencias se derivan de negocios autorizados. Parcialidad/antigüedad CRM siguen HUB-01-CACHE; falta de resultados se presenta según SEG03-D08, sin advertencia adicional.
 - Una ampliación de caché, si se identifica, requiere revisar esquema, refresco, no regresión, migraciones y consumidores; las instantáneas no se reescriben. El diseño físico se acuerda antes de cualquier migración y se acompaña de script SQL idempotente en el repositorio de base de datos.
+# Tercera etapa: modelo propuesto
+
+**Estado:** diseño conceptual para revisión; no acredita entidades o migraciones nuevas. Las identidades y políticas históricas se conservan en las secciones anteriores. Ver [spec.md](spec.md) y [contrato propuesto](contracts/api.md#edicion-masiva).
+
+| Concepto | Identidad y datos mínimos | Reglas y transiciones |
+|----------|---------------------------|-----------------------|
+| Selección temporal | Actor/sesión y conjunto de IDs locales de asignación; no nombres como llave. | Permanece al filtrar, paginar y volver en la misma pestaña; se invalida al cambiar sesión/actor y se revalida al regresar. Una fila inelegible se retira con aviso; encabezado solo afecta seleccionables visibles y limpiar selección vacía el conjunto. |
+| Campo capturado | `(assignmentId, fieldId)` procedente del snapshot de la asignación; nombre/tipo/opciones según esa configuración. | Valor local propio, ausencia confirmada o indisponibilidad; no mezclar retirada con reasignación ni asociar por nombre. Valores y etiquetas visibles alimentan el filtro antes de paginar. |
+| Propuesta | Selección, un tipo de criterio general admitido y un valor explícito común; versión por asignación. | Mismo tipo en todas las filas elegidas; módulos excluidos. Nota 0–100, hasta dos decimales; se usa el mínimo propio de cada fila. Otros campos permanecen iguales. |
+| Evaluación por fila | Identidad autorizada, versión, criterio, estado, campos requeridos faltantes y protección. | `Aprobados/Completados` si pasa y requeridos presentes; `Aprobados/Avance parcial` si pasa y faltan requeridos; `Reprobados` si no pasa. Solo completados reciben intención de simulación, marcada inicialmente. |
+| Resultado por fila | Identidad, estado y motivo seguro; valor actual/propuesto solo bajo autorización. | Guardado, sin cambio confirmado, omisión conocida o indeterminado. No-op no genera cambio de nota innecesario; un conflicto se revisa antes de reintentar. La simulación no es evidencia real. |
+| Identidad de operación propuesta | Identidad de operación asociada a actor y fila, solicitud consistente y resultado mínimo recuperable. | Acordar atomicidad con guardado/no-op, validación de repeticiones, aislamiento por actor, política de privacidad y retención. No se presupone que exista en el esquema actual. |
+
+La lectura de snapshots y resultados existentes podría bastar para valores especiales, pero no demuestra que el protocolo de reintentos sea durable. Si se requiere esquema, seguir `../GMG-FM-HubDatabase_DB/README.md`, con modelo, migración EF, diseñador/snapshot y SQL idempotente coordinados. Conservar los datos anteriores y validar historiales sin reemplazar configuraciones capturadas.
+
+## Campos de referencia para las tareas de la tercera etapa
+
+Estos identificadores son conceptos del diseño, no nombres aprobados de columnas ni del contrato HTTP. Sus restricciones proceden de la tabla anterior y de [spec.md](spec.md); no añaden reglas productivas nuevas.
+
+| Campo | Definición y restricción |
+|-------|--------------------------|
+| `Selección.actor` | Actor/sesión vigente al que se vincula el estado temporal; cambio de actor o sesión invalida la selección. |
+| `Selección.assignmentIds` | Conjunto temporal de identidades locales de asignación; persiste entre filtros y páginas y al volver sin recarga completa, sujeto a revalidación. |
+| `CampoCapturado.key` | Pareja de identidad de asignación y de campo obtenido de su snapshot; no se asocia por nombre. |
+| `CampoCapturado.valueState` | Valor propio disponible, ausencia confirmada o indisponibilidad, sin sustituir valores históricos. |
+| `Propuesta.criterionType` | Un tipo de criterio general por selección; no se admite completitud de módulos. |
+| `Propuesta.value` | Valor explícito común compatible; nota entre 0 y 100 inclusive y hasta dos decimales; no se admite borrado. |
+| `Propuesta.versions` | Versión opaca o ausencia por asignación para detectar cambios desde la revisión. |
+| `Evaluación.classification` | Aprobados/Completados, Aprobados/Avance parcial o Reprobados según criterio y campos requeridos de cada asignación. |
+| `Evaluación.missingFields` | Campos requeridos confirmados como faltantes en la configuración de esa asignación; indisponibilidad no es ausencia. |
+| `ResultadoFila.status` | Guardado, sin cambio confirmado, omisión conocida o indeterminado; no se infiere éxito de un valor igual. |
+| `ResultadoFila.simulationSelected` | Intención por fila, inicialmente marcada solo en Completados; no es evidencia de envío real. |
+| `Operación.identity` | Identidad propuesta por actor y fila para atribuir resultados; atomicidad, datos, retención y política requieren acuerdo antes de implementarse. |
+
+---

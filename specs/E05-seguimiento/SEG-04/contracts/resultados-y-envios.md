@@ -32,7 +32,9 @@ Si ninguna propiedad requiere actualización porque las opciones ya estaban pres
 
 ## Envío grupal
 
-SEG-03 proporcionará selección y guardado por fila. Contrato conceptual a acordar, no endpoint disponible: una elección explícita de grupo, operación de grupo y un identificador único por fila `{assignmentId, version, values, operationId}`. El servidor procesa cada fila con las mismas garantías individuales, responde por fila aceptada/no elegible y su operación/estado, conserva resultados existentes y nunca guarda cambios no autorizados. No trasladar valores o permisos de una fila a otra ni copiar calificaciones comunes en conflicto con PRO-18. Repetir una operación de grupo no duplica filas ya aceptadas. La integración grupal queda bloqueada hasta contrato de SEG-03.
+**Actualización de alcance:** el responsable decidió sustituir la simulación grupal por envío real con el mismo contenido y garantías individuales de SEG-04, sin recuperar el progreso grupal tras recarga. La implementación inicial usa el lote de [SEG-03](../../SEG-03/contracts/api.md#edicion-masiva), valida la selección completa y procesa las filas independientemente con una identidad por solicitud individual. La activación sigue sujeta a validación institucional.
+
+El lote de SEG-03 recibe el criterio común, la versión y elección de cada fila y un identificador único por envío marcado; el servidor construye los valores completos autorizados. Los envíos utilizan SEG-04 y responden por fila con guardado y aceptación separados. Un valor ya igual usa la versión guardada, y un rechazo conocido antes del commit permite reautorizar el guardado local en otra transacción; el resultado incierto no se repite automáticamente. No existe recuperación durable del resumen grupal ni atribución durable adicional para guardados solo locales. La excepción comunicada por el responsable para nota común y la gestión contractual pendiente constan en PRO-18.
 
 ## Errores y carreras
 
