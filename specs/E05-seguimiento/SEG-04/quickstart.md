@@ -1,6 +1,6 @@
 # Guía de validación: SEG-04
 
-**Estado**: se han ejecutado pruebas unitarias sintéticas; quedan pendientes las validaciones SQL y de ambiente indicadas abajo. No se han realizado escrituras reales en HubSpot. Usar datos exclusivamente sintéticos y dobles de HubSpot que no puedan registrarse como proveedores productivos. No habilitar permisos reales, modificar ambientes compartidos ni crear nuevas suites de integración/E2E sin aprobación institucional.
+**Estado**: se han ejecutado pruebas unitarias sintéticas y comprobaciones autorizadas en el ambiente local; quedan pendientes las validaciones SQL y de ambiente indicadas abajo. Las pruebas automatizadas usan datos sintéticos y dobles de HubSpot que no puedan registrarse como proveedores productivos. No modificar ambientes compartidos ni crear nuevas suites de integración/E2E sin aprobación institucional.
 
 ## Activación del envío individual
 
@@ -17,7 +17,7 @@ Para desactivar nuevos despachos, poner `Enabled = false`; mantener `HistoryVeri
 - Backend: 1.208 pruebas unitarias aprobadas y 20 omitidas por el entorno; se usó una configuración de compilación separada para no detener la API durante las pruebas.
 - Frontend: 73 suites y 447 pruebas aprobadas; `tsc --noEmit` y lint finalizaron correctamente.
 - EF confirmó que el snapshot coincide con el modelo. Los scripts `020` y `021` se aplicaron en orden a la base local `HubFM` de `.\SQLEXPRESS` y se ejecutaron una segunda vez sin errores; el singleton existente conservó `State = 1`. La prueba de carreras sigue pendiente.
-- No se realizaron escrituras reales en HubSpot. Permanecen pendientes las pruebas SQL de migración en una base descartable y de carreras, la validación funcional en un ambiente autorizado, la resolución operativa de resultados inciertos y la prueba de accesibilidad con personas.
+- En el ambiente local autorizado se registraron dos envíos confirmados y se verificó posteriormente en lectura que sus valores coincidían con HubSpot. Permanecen pendientes las pruebas SQL de migración en una base descartable y de carreras, la validación funcional más amplia, la resolución operativa de resultados inciertos y la prueba de accesibilidad con personas.
 - Se consultó el negocio de una asignación local completa en el ambiente HubSpot configurado: estaba activo, pertenecía al pipeline configurado y la opción de su actividad existía en la propiedad vinculada. La prueba de escritura y de permisos aún no se había ejecutado durante esa comprobación.
 - Tras la confirmación del responsable de que es el primer envío en el Hub local, se configuraron los indicadores de activación e historial en los secretos de desarrollo. La elegibilidad de una asignación completa se comprobó con el servicio real y una transacción SQL revertida; no se requiere aprobación individual de tipos.
 
