@@ -1,5 +1,7 @@
 # Especificación: SEG-01 y SEG-02 — guardar y evaluar avance
 
+> **Ampliación posterior de TIP-01:** Los teléfonos de propiedades especiales se capturan y validan con las reglas de Costa Rica de [TIP-01](../../E04-rutas-y-asignaciones/TIP-01/spec.md#ampliación-acordada-teléfonos-etiquetas-y-descripción). Un teléfono histórico inválido sigue siendo consultable; el aviso de corrección se muestra solo en el detalle de la asignación y no se guardan cambios ni se envía hasta corregirlo o borrarlo. Un campo requerido borrado permite guardar avance parcial sin completar. La implementación local requiere validación de ambiente.
+
 **Rama**: `OH_SEG-01_SEG-02_Guardar-completar-actividad`  
 **Fecha**: 2026-12-29  
 **Estado**: Borrador para revisión.  

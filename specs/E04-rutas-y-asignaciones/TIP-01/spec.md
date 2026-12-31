@@ -2,10 +2,24 @@
 
 > **Decisión posterior TIP-02:** Las reglas de criterio exclusivo, plantillas, Compañía y captura requerida están actualizadas en [TIP-02](../TIP-02/spec.md). Este documento conserva la trazabilidad de su entrega original.
 
-**Rama actual**: `main`  
+**Rama actual**: `MG_TIP-01_Telefonos-etiquetas-descripcion`
 **Fecha**: 2026-12-23  
 **Estado**: Borrador  
 **Fuente**: decisiones del responsable en las conversaciones de TIP-01, recogidas en esta especificación y sus artefactos de diseño.
+
+## Ampliación acordada: teléfonos, etiquetas y descripción
+
+Las decisiones del responsable de esta ampliación prevalecen sobre los pasajes históricos incompatibles de TIP-01 y afectan la captura de resultados existente. La ampliación está implementada localmente; su migración se validó en SQL descartable y la revisión visual en un ambiente autorizado permanece pendiente. Las tareas de la entrega original conservan su estado histórico.
+
+1. Al crear un tipo, Super admin ve el nombre del tipo y el de cada propiedad vinculada de HubSpot inicialmente en solo lectura, con un lápiz para habilitar su personalización. Solo se permite personalizar esos nombres durante la creación del tipo; la edición posterior no ofrece ni acepta cambios de etiqueta personalizados. El tipo de dato de cada propiedad permanece inmutable. El servidor comprueba la unicidad del nombre visible final según RF-005 al guardar, incluso con solicitudes concurrentes. Los nombres internos siguen identificando las propiedades de HubSpot.
+2. La sincronización conserva cada nombre personalizado; mientras no haya personalización actualiza el nombre desde HubSpot. Conserva la identidad interna, los tipos y el tratamiento de opciones acordado; un nombre remoto no personalizado que cause un duplicado se rechaza sin alterar el nombre anterior. No se incorpora una acción posterior de restablecer la etiqueta.
+3. El tipo admite una descripción opcional de hasta 250 caracteres, que se puede indicar al crear y modificar al editar y que se muestra en su detalle. Los tipos existentes conservan una descripción vacía o ausente compatible.
+4. Las propiedades especiales locales del tipo admiten `text`, `textarea` y `phoneNumber`; las vinculadas conservan el tipo de HubSpot. Los campos creados directamente en una actividad siguen siendo de texto. Correo se mantiene como texto libre, sin tipo ni validación de correo.
+5. Los teléfonos de propiedades especiales locales o vinculadas admiten únicamente Costa Rica: prefijo fijo `+506`, ocho dígitos nacionales y máscara visual `0000-0000`. Al pegar se admiten espacios, guiones y paréntesis, con o sin `+506`; se eliminan esos separadores y se comprueba la estructura. Letras, prefijos de otros países y símbolos no admitidos se rechazan con mensaje, sin eliminarlos silenciosamente. La extensión es opcional, separada y de uno a seis dígitos, únicamente con teléfono válido. Se guarda y envía `+506` seguido de ocho dígitos, opcionalmente ` ext ` y la extensión; el formato no demuestra que el número esté asignado. El servidor valida sin depender del navegador.
+6. Los valores históricos inválidos permanecen consultables. Solo en el detalle de la actividad asignada se muestra junto al valor anterior «El teléfono guardado no tiene un formato válido. Corrígelo para guardar cambios o enviar la actividad». No se agrega ese aviso a listados ni consultas. Un teléfono inválido impide guardar cambios o enviar; se puede corregir o borrar. Si un campo requerido queda vacío, se puede guardar avance parcial pero la actividad permanece incompleta y no se envía. Lecturas y proyecciones históricas no deben fallar por el dato inválido; no se limpian ni migran valores silenciosamente.
+7. Se conservan las copias de plantillas de actividades y asignaciones ya existentes; la validación de teléfonos aplica también a los valores históricos sin reescribir sus configuraciones o resultados. Las etiquetas se personalizan solo al crear y no requieren propagar ediciones posteriores.
+
+La prueba manual comunicada para una propiedad de negocio mostró que la API de HubSpot aceptó texto libre y conservó espacios, guiones y una extensión; la interfaz con formato señaló texto inválido. Esto no acredita validación universal del proveedor ni presentación visual de todos los formatos. Las escrituras reales a HubSpot siguen sujetas a las reglas y autorizaciones de SEG-04.
 
 ## Historias de usuario y pruebas
 
@@ -17,7 +31,7 @@ Como Super admin, quiero buscar una propiedad de negocio por su nombre interno y
 
 **Escenarios de aceptación**:
 
-1. **Dado** un nombre interno existente con un tipo admitido, **cuando** Super admin lo busca, **entonces** se muestran el nombre visible y el tipo de dato obtenidos de HubSpot en modo de solo lectura.
+1. **Dado** un nombre interno existente con un tipo admitido, **cuando** Super admin lo busca, **entonces** se muestra el tipo en solo lectura y el nombre inicialmente en solo lectura con opción de personalizarlo durante la creación.
 2. **Dado** un nombre interno inexistente o un tipo no admitido, **cuando** se realiza la búsqueda, **entonces** se informa el motivo y no se permite crear el tipo con esa propiedad.
 3. **Dado** un nombre visible o interno ya utilizado, **cuando** se intenta crear otro tipo con un nombre equivalente al ignorar mayúsculas, minúsculas y espacios iniciales y finales, **entonces** se rechaza la creación y se explica el duplicado.
 4. **Dado** que la propiedad principal admite opciones, **cuando** se crea el tipo, **entonces** sus opciones no se guardan como opciones del tipo: corresponden a futuras actividades fuera de este alcance.
@@ -31,8 +45,8 @@ Como Super admin, quiero agregar propiedades especiales locales o vinculadas a H
 
 **Escenarios de aceptación**:
 
-1. **Dado** que se agrega una propiedad local, **cuando** se configura, **entonces** se ingresa su nombre y se elige texto o texto de varias líneas, sin solicitar un nombre interno.
-2. **Dado** que se agrega una propiedad vinculada, **cuando** se busca su nombre interno y se encuentra una propiedad admitida de negocio, **entonces** se muestran su nombre, tipo y opciones aplicables en solo lectura.
+1. **Dado** que se agrega una propiedad local, **cuando** se configura, **entonces** se ingresa su nombre y se elige texto, texto de varias líneas o teléfono, sin solicitar un nombre interno.
+2. **Dado** que se agrega una propiedad vinculada, **cuando** se busca su nombre interno, **entonces** se muestran su tipo y opciones en solo lectura y su nombre inicialmente en solo lectura, con opción de personalizarlo solo durante la creación del tipo.
 3. **Dado** que una propiedad especial de HubSpot ya pertenece a otro tipo, **cuando** se intenta volver a utilizar, **entonces** se rechaza y se informa el conflicto.
 4. **Dado** que ya se creó una propiedad especial, **cuando** se consulta su configuración, **entonces** no se puede cambiar entre local y vinculada a HubSpot.
 5. **Dado** que se agrega una propiedad especial local o vinculada, **cuando** se configura, **entonces** Super admin indica si será requerida para completar la actividad y puede consultar la selección guardada.
@@ -47,7 +61,7 @@ Como Super admin, quiero actualizar desde HubSpot la información de las propied
 **Escenarios de aceptación**:
 
 1. **Dado** que la página de sincronización tiene pestañas de estudiantes y tipos de actividad, **cuando** se activa el botón de tipos, **entonces** solo se inicia la sincronización de tipos.
-2. **Dado** un cambio del nombre visible de una propiedad vinculada, **cuando** se sincroniza, **entonces** el nombre se actualiza; si su tipo cambió, se informa un error para esa propiedad y se conserva su configuración anterior.
+2. **Dado** un cambio del nombre visible en HubSpot, **cuando** se sincroniza, **entonces** se conserva un nombre personalizado y se actualiza uno no personalizado; si el tipo cambió, se informa un error y se conserva la configuración anterior.
 3. **Dado** un cambio en las opciones de una propiedad especial de selección, **cuando** se sincroniza una respuesta válida, **entonces** se agregan las nuevas y se actualizan la etiqueta y `hidden` por valor interno. Una opción ausente se conserva con `hidden: true`.
 4. **Dado** que la consulta de una propiedad falla y otras tienen éxito, **cuando** termina el proceso, **entonces** se conservan sin cambios las opciones de la propiedad fallida, se actualizan las demás y se informa qué falló.
 5. **Dado** el fin de la sincronización, **cuando** Super admin revisa el resultado, **entonces** ve el estado, la cantidad de propiedades actualizadas y con error, y el detalle por propiedad fallida.
@@ -66,26 +80,26 @@ Como Super admin, quiero actualizar desde HubSpot la información de las propied
 ### Requisitos funcionales
 
 - **RF-001**: Solo Super admin autenticado puede buscar propiedades para configuración, crear tipos y ejecutar la sincronización de tipos; la autorización se verifica en el servidor.
-- **RF-002**: El sistema debe buscar una propiedad principal por su nombre interno en las propiedades de negocio de HubSpot y mostrar nombre visible y tipo como datos de solo lectura.
+- **RF-002**: El sistema busca la propiedad principal por su nombre interno, muestra el tipo en solo lectura y permite personalizar el nombre inicialmente de solo lectura mediante un lápiz únicamente al crear el tipo.
 - **RF-003**: El sistema debe impedir la creación si la propiedad no existe, no se pudo consultar o tiene un tipo no soportado, mostrando un mensaje que distinga el caso.
 - **RF-004**: Los tipos admitidos para la propiedad principal son `multiSelect`, `select`, `text`, `textarea`, `phoneNumber` y `number`. Un tipo diferente debe informarse como no soportado. La incorporación de actividades sigue requiriendo una fuente de opciones compatible; admitir `number` no inventa opciones de catálogo.
 - **RF-005**: El tipo debe conservar nombre, nombre interno y tipo de dato; los nombres visibles y los nombres internos de tipos son únicos, ignorando mayúsculas, minúsculas y espacios iniciales y finales.
 - **RF-006**: La propiedad principal no debe guardar sus opciones como opciones del tipo; la creación de actividades a partir de ellas se abordará en otra tarea.
 - **RF-007**: Un tipo puede incluir propiedades especiales locales o vinculadas; después de crear una propiedad especial, su carácter local o vinculado no puede cambiarse.
-- **RF-008**: La propiedad local requiere nombre y tipo `text` o `textarea`; no requiere nombre interno ni se sincroniza con HubSpot.
-- **RF-009**: La propiedad vinculada se busca por nombre interno entre las propiedades de negocio existentes; se muestran nombre, tipo y, para selección única o múltiple, opciones en solo lectura. La búsqueda inexistente, fallida o de tipo no soportado impide guardarla y explica el motivo.
+- **RF-008**: La propiedad local del tipo requiere nombre y tipo `text`, `textarea` o `phoneNumber`; no requiere nombre interno ni se sincroniza con HubSpot.
+- **RF-009**: La propiedad vinculada se busca por nombre interno entre las propiedades de negocio existentes; su tipo y opciones son de solo lectura y su nombre se puede personalizar únicamente al crear el tipo. La búsqueda inexistente, fallida o de tipo no soportado impide guardarla y explica el motivo.
 - **RF-010**: Una propiedad especial de HubSpot no puede pertenecer a más de un tipo de actividad. Debe informarse el conflicto de forma comprensible.
-- **RF-011**: Se reconoce el tipo de dato `phoneNumber` en la configuración; su captura y validación posteriores utilizarán ocho dígitos, con código de país `+506` predeterminado modificable y presentación `+506-####-####` cuando corresponda. La captura de valores está fuera de TIP-01.
+- **RF-011**: La captura y validación de `phoneNumber` aplican la ampliación acordada de Costa Rica, extensión, almacenamiento y tratamiento de valores históricos especificada arriba. El cambio abarca seguimiento y preparación de envío, sin habilitar por sí mismo escrituras CRM.
 - **RF-012**: Cuando exista configuración de nota mínima, sus valores permitidos serán de 0 a 100 inclusive; la captura y evaluación de resultados de actividad no forman parte de esta feature.
 - **RF-013**: La página de sincronización debe tener pestañas y botones independientes para estudiantes y tipos; iniciar un proceso no inicia el otro.
 - **RF-014**: La sincronización de tipos debe consultar los tipos existentes y sus propiedades vinculadas; no crea tipos nuevos ni modifica propiedades locales o datos de HubSpot.
-- **RF-015**: La sincronización actualiza nombres visibles provenientes de HubSpot. Si el tipo de dato de una propiedad cambió, informa el error y conserva su configuración previa. Un cambio de nombre que infrinja unicidad también se informa y no se aplica.
+- **RF-015**: La sincronización conserva los nombres personalizados y actualiza los no personalizados desde HubSpot. Si cambia el tipo, informa el error y conserva la configuración previa; un nombre que infrinja unicidad también se informa y no se aplica.
 - **RF-016**: Para cada propiedad especial vinculada de selección única o múltiple, la sincronización identifica opciones por su valor interno, incorpora opciones nuevas y actualiza etiquetas modificadas.
 - **RF-017**: Cada opción recibida conserva en el JSON el booleano `hidden` devuelto por HubSpot. En una respuesta válida, las opciones previamente guardadas que no aparezcan se conservan con `hidden: true`. Las opciones con `hidden: true` no se ofrecen para nuevas selecciones y se mantienen para interpretar registros anteriores; si vuelven a aparecer, se aplica el `hidden` recibido.
 - **RF-018**: Si la consulta de una propiedad falla, sus opciones anteriores permanecen sin cambios; las demás propiedades consultadas correctamente pueden actualizarse y se identifican las fallidas.
 - **RF-019**: El resultado debe distinguir completada, completada con errores y fallida cuando no se pudo procesar ninguna propiedad; muestra cantidades de propiedades actualizadas y con error y detalle de cada fallo. Si no hay propiedades que procesar, se indica explícitamente.
 - **RF-020**: El diseño debe seguir el sistema visual del Hub, ser usable con teclado, comunicar estados sin depender exclusivamente del color y funcionar en móvil, tableta y escritorio.
-- **RF-021**: Solo Super admin autenticado puede listar los tipos creados y consultar su configuración; la autorización se verifica en el servidor. El catálogo presenta los tipos en una tabla, permite abrir el detalle de cada tipo y comunica cuando está vacío. La acción de agregar abre el formulario en un diálogo.
+- **RF-021**: Solo Super admin autenticado puede listar los tipos creados y consultar su configuración; la autorización se verifica en el servidor. El catálogo presenta los tipos en una tabla, permite abrir el detalle de cada tipo y comunica cuando está vacío. Las acciones de agregar y editar abren diálogos con cuatro pasos: Información, Configuración, Propiedades especiales y Revisión. Los datos se conservan al navegar entre pasos; se confirma el descarte de cambios y de propiedades aún no agregadas. El guardado ocurre en Revisión.
 - **RF-022**: Al crear cada propiedad especial local o vinculada, Super admin debe indicar explícitamente si es requerida para completar la actividad. El sistema guarda y devuelve esa configuración; la sincronización de metadatos no la modifica. Una propiedad requerida sin valor impide considerar completa la actividad. Si es opcional, su valor puede quedar vacío y su ausencia no se considera para determinar si la actividad está completa. La captura y evaluación de resultados se implementarán en la funcionalidad correspondiente.
 
 ### Entidades principales
@@ -137,6 +151,6 @@ Como Super admin, quiero actualizar desde HubSpot la información de las propied
 - Se reutilizan la autenticación del Hub y la página existente de sincronización; cada nueva acción exige los permisos indicados en RF-001.
 - La propiedad principal y las propiedades especiales vinculadas se buscan en el objeto negocio de HubSpot del ambiente configurado.
 - La verificación y uso real de HubSpot dependen de conectividad y permisos apropiados; una falla no se confunde con una propiedad inexistente.
-- La regla de ocho dígitos para teléfono se mantiene por ahora incluso al cambiar el código de país; implementar la captura de teléfonos queda para la tarea correspondiente.
+- La ampliación limita los teléfonos a Costa Rica con prefijo `+506` fijo; la captura se coordina con seguimiento y sus plantillas existentes.
 - La comparación de nombres ignora únicamente mayúsculas, minúsculas y espacios al inicio o al final; no se presumen otras equivalencias.
 - El comportamiento ante conflictos de nombre al sincronizar conserva el nombre anterior y comunica el error, para respetar la unicidad acordada.

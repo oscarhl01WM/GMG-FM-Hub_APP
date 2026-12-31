@@ -1,5 +1,15 @@
 # Contrato HTTP propuesto: TIP-01
 
+## Ampliación pendiente: creación, configuración y resultados
+
+Este contrato prevalece sobre los ejemplos y restricciones históricas incompatibles de abajo. La ampliación está implementada localmente y mantiene las rutas y la autorización de servidor existentes.
+
+En `POST /activity-types`, `description` es opcional y admite hasta 250 caracteres; `customName` opcional personaliza el tipo y `customName` dentro de cada propiedad vinculada personaliza su etiqueta. Si se omite, se usa el nombre verificado de HubSpot; el servidor vuelve a consultar metadatos y no confía en tipos u opciones remotas suministrados por el cliente. La procedencia se conserva explícitamente incluso si un nombre personalizado coincide con el remoto. Se rechazan nombres vacíos o duplicados y descripciones mayores de 250; el índice único resuelve carreras.
+
+`GET /activity-types/{id}` devuelve descripción y la información necesaria para presentar la configuración sin permitir la edición posterior de etiquetas o tipos. `PUT /activity-types/{id}/configuration` admite modificar la descripción con la versión de concurrencia y conserva las demás reglas de edición vigentes; rechaza intentos de personalizar nombres o cambiar tipos después de crear. La creación y edición de propiedades locales admiten teléfono de acuerdo con el origen y la inmutabilidad acordados; confirmar con TIP-02 los contratos de configuración existentes sin alterar su control de versión.
+
+La lectura del resultado de asignación conserva el valor telefónico histórico incluso si es inválido. Las rutas existentes de evaluación, guardado y solicitud de envío validan el teléfono contra la configuración capturada; un valor inválido no vacío produce `400` con código `invalid_phone`, `fieldId` y mensaje sin el valor. Una ausencia puede guardarse como avance parcial; un requerido ausente impide completar o enviar. La advertencia de valor histórico inválido solo se presenta en el detalle de la asignación. No se introduce escritura externa adicional.
+
 Todas las rutas usan prefijo `/api/v1`, sesión del Hub, comprobaciones de origen existentes y autorización `SuperAdmin` en servidor. DTOs propios, sin exponer entidades ni credenciales. Los nombres y rutas son parte del contrato propuesto para acordar antes de implementar.
 
 ## Consultar propiedad de negocio
@@ -33,13 +43,13 @@ Se codifica el segmento; opciones solo para propiedades de selección. Para uso 
 }
 ```
 
-El servidor exige `isRequiredForCompletion` booleano explícito para cada propiedad especial local o vinculada. Vuelve a consultar HubSpot para la propiedad principal y cada propiedad vinculada, valida tipos, pertenencia y duplicados, y persiste en una transacción. No acepta etiquetas, tipo ni opciones suministrados por cliente como fuente para propiedades remotas; la obligatoriedad para completar es configuración local del Hub. Responde `201` con representación y `Location`; `400` ante datos inválidos o ausencia de `isRequiredForCompletion`, `404` si no existe una propiedad, `409` por duplicados o reserva concurrente, `422` por tipo no soportado y `502`/`503` por fallos del proveedor. No guarda nada si falla la validación de creación.
+El servidor exige `isRequiredForCompletion` booleano explícito para cada propiedad especial local o vinculada. Vuelve a consultar HubSpot para la propiedad principal y cada propiedad vinculada, valida tipos, pertenencia y duplicados, y persiste en una transacción. Acepta etiquetas personalizadas mediante `customName` solo en creación; los tipos y opciones remotos siguen siendo verificados desde HubSpot. Responde `201` con representación y `Location`; `400` ante datos inválidos o ausencia de `isRequiredForCompletion`, `404` si no existe una propiedad, `409` por duplicados o reserva concurrente, `422` por tipo no soportado y `502`/`503` por fallos del proveedor. No guarda nada si falla la validación de creación.
 
 ## Listar y consultar tipos creados
 
 `GET /activity-types` devuelve `200` con un arreglo de objetos que contienen `id`, `name`, `internalName` y `propertyType`. Si no hay tipos devuelve un arreglo vacío. La interfaz permite abrir el detalle de cada elemento mediante su identificador. Requiere sesión válida y rol `SuperAdmin`.
 
-`GET /activity-types/{id}` devuelve `200` con `id`, `name`, `internalName`, `propertyType` y `specialProperties`; cada propiedad especial incluye `isRequiredForCompletion`. Devuelve `404` si no existe. Las propiedades remotas incluyen sus opciones y estado. No forma parte de esta feature editar o borrar tipos.
+`GET /activity-types/{id}` devuelve `200` con `id`, `name`, `description`, `internalName`, `propertyType` y `specialProperties`; cada propiedad especial incluye `isRequiredForCompletion`. Devuelve `404` si no existe. Las propiedades remotas incluyen sus opciones y estado. La descripción y la configuración se pueden editar; las etiquetas y tipos no se personalizan después de crear el tipo.
 
 ## Sincronizar tipos
 

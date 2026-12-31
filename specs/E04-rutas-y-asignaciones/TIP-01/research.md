@@ -1,5 +1,11 @@
 # Investigación: TIP-01
 
+## Ampliación: evidencia de teléfono y nombres personalizados
+
+El responsable probó manualmente una propiedad de negocio `string`/`phonenumber`: la API aceptó texto no numérico, conservó espacios y guiones y conservó una extensión con `ext 123`; la interfaz mostró el texto y, al aplicar formato de teléfono, indicó que era inválido. Esto describe solo esa propiedad y configuración, no garantiza validaciones del proveedor ni la presentación de todos los valores. Las pruebas futuras emplearán datos sintéticos y un ambiente autorizado.
+
+La decisión posterior para TIP-01 es validar Costa Rica en el Hub con ocho dígitos, prefijo `+506`, separadores permitidos y extensión opcional de uno a seis dígitos; guardar y enviar el formato acordado. El correo permanece texto libre. La personalización solo en creación necesita procedencia persistente: comparar el texto local y el remoto no permite saber si se personalizó cuando coinciden. La opción de volver al nombre remoto después de crear no forma parte de las decisiones actuales. El código histórico descrito abajo es contexto y no prevalece sobre la ampliación.
+
 ## Metadatos de HubSpot
 
 - **Decisión**: consultar `GET /crm/v3/properties/deals/{propertyName}` desde un adaptador de la API. La respuesta proporciona nombre, etiqueta, `type`, `fieldType` y opciones con `value`, `label` y `hidden`; la propiedad también puede tener su propio `hidden`, distinto del de cada opción. Fuente: [lectura de una propiedad de HubSpot](https://developers.hubspot.com/docs/api-reference/legacy/crm/properties/get-property).
@@ -21,8 +27,9 @@ La [guía de propiedades](https://developers.hubspot.com/docs/api-reference/lega
 | `string` | `text` | `text` |
 | `string` | `textarea` | `textarea` |
 | `string` | `phonenumber` | `phoneNumber` |
+| `number` | `number` | `number` |
 
-`radio` se trata como selección única porque esa es su semántica documentada; la presentación en el Hub no requiere copiar el control visual de HubSpot. Otros pares, incluidos booleanos, cálculos y números, producen error de tipo no soportado en este alcance. Una respuesta de selección requiere `externalOptions: false`, un arreglo explícito `options` y, para cada opción, `value`, `label` y `hidden` booleano; se rechazan valores internos duplicados. Una lista vacía explícita válida se procesa como vacía. No se interpreta la ausencia de `options` como lista vacía. Las opciones externas o de origen no identificado se rechazan por estar fuera del alcance confirmado.
+`radio` se trata como selección única porque esa es su semántica documentada; la presentación en el Hub no requiere copiar el control visual de HubSpot. Otros pares, incluidos booleanos y cálculos, producen error de tipo no soportado en este alcance. Una respuesta de selección requiere `externalOptions: false`, un arreglo explícito `options` y, para cada opción, `value`, `label` y `hidden` booleano; se rechazan valores internos duplicados. Una lista vacía explícita válida se procesa como vacía. No se interpreta la ausencia de `options` como lista vacía. Las opciones externas o de origen no identificado se rechazan por estar fuera del alcance confirmado.
 
 **Decisión OPCIONES-CRM**: el responsable indicó conservar el `hidden` recibido para cada opción y asignar `hidden: true` a las opciones anteriores ausentes de una respuesta válida. No se exige una garantía general de completitud para procesar un arreglo estructuralmente válido. Una respuesta con lista parcial pero estructuralmente válida puede ocultar temporalmente opciones aún existentes; si vuelven a recibirse, se copia de nuevo su `hidden`. Una respuesta fallida, mal formada o con opciones externas o de origen no identificado conserva la configuración anterior y produce error. El tratamiento futuro de opciones externas permanece pendiente.
 

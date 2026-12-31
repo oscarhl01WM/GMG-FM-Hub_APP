@@ -1,5 +1,7 @@
 # Especificación: TIP-02 — criterios y plantillas de actividades
 
+> **Ampliación posterior de TIP-01:** Las propiedades especiales del tipo admiten teléfono local o vinculado; sus etiquetas se personalizan únicamente al crear el tipo y los tipos de dato no se editan. La descripción del tipo es opcional y editable. Las copias de actividades existentes se conservan y los campos añadidos directamente a una actividad siguen siendo texto. La captura y el tratamiento de teléfonos anteriores se coordinan con [TIP-01](../TIP-01/spec.md#ampliación-acordada-teléfonos-etiquetas-y-descripción); la implementación local requiere validación de ambiente.
+
 **Rama**: `MG_TIP-02_Editar-tipos-y-configurar-actividades`  
 **Fecha**: 2026-12-28  
 **Estado**: Actualizada con la decisión sobre espacios reservados en rutas  
@@ -17,7 +19,7 @@ Super admin configura el criterio predeterminado y la plantilla de un tipo al cr
 2. Dado un tipo existente, Super admin puede cambiar o quitar el criterio, y agregar, modificar o quitar propiedades especiales de la plantilla. El cambio no altera actividades existentes.
 3. Una propiedad especial del tipo puede ser local o vinculada a HubSpot conforme a las reglas de TIP-01. Compañía se configura mediante una propiedad especial cuando se necesita; no se configura como campo predeterminado independiente.
 4. Al crear un tipo se muestra desmarcada la casilla «Permitir espacios reservados en rutas». Super admin puede marcarla, guardarla y cambiarla al editar; el valor guardado se muestra al volver a abrirlo.
-5. La tabla ofrece acciones separadas «Ver» y «Editar» para abrir directamente el detalle de solo lectura o la pantalla de edición. El detalle ofrece únicamente volver al catálogo. En la edición, Cancelar vuelve al catálogo y Guardar vuelve al detalle; ambas acciones aparecen en la misma fila y comparten el ancho disponible.
+5. La tabla ofrece acciones separadas «Ver» y «Editar»: Ver abre el detalle de solo lectura y Editar abre un diálogo de cuatro pasos (Información, Configuración, Propiedades especiales y Revisión), consistente con el de creación. El detalle ofrece volver al catálogo. Los cambios se guardan únicamente desde Revisión; Cerrar el diálogo solicita confirmación si hay cambios pendientes. La ruta de edición existente continúa disponible y abre el mismo diálogo.
 
 ### Historia 2 — Configurar una actividad (P1)
 

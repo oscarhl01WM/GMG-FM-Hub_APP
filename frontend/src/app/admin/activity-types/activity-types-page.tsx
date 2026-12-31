@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ActivityTypeForm } from "./activity-type-form";
-import { listActivityTypes, type ActivityPropertyType, type ActivityTypeSummary } from "./activity-types-client";
+import { ActivityTypeDefaults } from "./activity-type-defaults";
+import { getActivityType, listActivityTypes, type ActivityPropertyType, type ActivityType, type ActivityTypeSummary } from "./activity-types-client";
 import styles from "./activity-types-page.module.css";
 
 const propertyTypeLabels: Record<ActivityPropertyType, string> = {
@@ -20,9 +21,22 @@ export function ActivityTypesPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
-  const [dialogVersion, setDialogVersion] = useState(0);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const addButton = useRef<HTMLButtonElement>(null);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<ActivityType | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const lastTrigger = useRef<HTMLButtonElement | null>(null);
+
+  async function openEdit(id: string, trigger: HTMLButtonElement) {
+    if (opening) return;
+    setOpening(id); setMessage(""); setNotice(""); lastTrigger.current = trigger;
+    try { setEditing(await getActivityType(id)); }
+    catch (cause) { setMessage(cause instanceof Error ? cause.message : "No fue posible consultar el tipo."); }
+    finally { setOpening(null); }
+  }
+  function closeWizard() {
+    setCreating(false); setEditing(null);
+    requestAnimationFrame(() => lastTrigger.current?.focus());
+  }
 
   const load = useCallback(async () => {
     try { setItems(await listActivityTypes()); setMessage(""); }
@@ -49,10 +63,8 @@ export function ActivityTypesPage() {
             <h2 id="activity-types-list">Tipos creados</h2>
             <p>Consulta y administra los tipos de actividad disponibles.</p>
           </div>
-          <button ref={addButton} className={styles.primaryButton} type="button" onClick={() => {
-            setNotice("");
-            dialog.current?.showModal();
-            dialog.current?.querySelector<HTMLInputElement>("#activity-property-name")?.focus();
+          <button className={styles.primaryButton} type="button" disabled={!!opening} onClick={event => {
+            setNotice(""); lastTrigger.current = event.currentTarget; setCreating(true);
           }}><span className={styles.plus} aria-hidden="true">+</span> Agregar tipo de actividad</button>
         </div>
         {notice && <p className={styles.notice} role="status">{notice}</p>}
@@ -67,22 +79,17 @@ export function ActivityTypesPage() {
                 <td><span className={styles.typeBadge}>{propertyTypeLabels[item.propertyType]}</span></td>
                 <td><div className={styles.tableActions}>
                   <Link className={styles.tableButton} aria-label={`Ver ${item.name}`} href={`/admin/activity-types/${encodeURIComponent(item.id)}`}>Ver</Link>
-                  <Link className={styles.tableButton} aria-label={`Editar ${item.name}`} href={`/admin/activity-types/${encodeURIComponent(item.id)}/edit`}>Editar</Link>
+                  <button className={styles.tableButton} type="button" disabled={!!opening} aria-label={`Editar ${item.name}`} onClick={event => void openEdit(item.id, event.currentTarget)}>{opening === item.id ? "Cargando…" : "Editar"}</button>
                 </div></td>
               </tr>)}</tbody>
             </table>
           </div>}
       </section>
-      <dialog ref={dialog} className={styles.dialog} aria-labelledby="create-activity-type-title"
-        aria-describedby="activity-type-description" onClose={() => { setDialogVersion(value => value + 1); addButton.current?.focus(); }}>
-        <button className={styles.closeButton} type="button" aria-label="Cerrar diálogo" onClick={() => dialog.current?.close()}>
-          <span aria-hidden="true">×</span>
-        </button>
-        <ActivityTypeForm key={dialogVersion} embedded onCancel={() => dialog.current?.close()} onCreated={() => {
-          dialog.current?.close();
-          setNotice("Tipo de actividad creado correctamente.");
-          void load();
-        }} />
-      </dialog>
+      {creating && <ActivityTypeForm onCancel={closeWizard} onCreated={() => {
+        closeWizard(); setNotice("Tipo de actividad creado correctamente."); void load();
+      }} />}
+      {editing && <ActivityTypeDefaults detail={editing} onCancel={closeWizard} onSaved={async () => {
+        closeWizard(); setNotice("Tipo de actividad actualizado correctamente."); await load();
+      }} />}
   </>;
 }

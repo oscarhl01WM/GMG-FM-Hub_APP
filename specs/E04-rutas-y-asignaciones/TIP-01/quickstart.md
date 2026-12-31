@@ -1,5 +1,15 @@
 # Guía de validación propuesta: TIP-01
 
+## Validación de la ampliación
+
+La implementación se verificó con 687 pruebas frontend, lint y compilación de producción; en backend se aprobaron 1.601 pruebas y 38 pruebas de SQL se omitieron al no configurar sus conexiones. `dotnet ef migrations has-pending-model-changes` no detectó diferencias. El script `023-tip-01-telefonos-etiquetas.sql` se aplicó dos veces en un SQL Server desechable con datos sintéticos, conservando un tipo anterior; se comprobaron también la unicidad y el rollback de una actualización. No se aplicó a una base compartida. La política administrada del navegador bloqueó el acceso a `localhost`, por lo que la revisión visual del Hub y de la presentación en HubSpot permanece pendiente. Las cifras históricas de abajo corresponden a la entrega anterior.
+
+1. Crear tipos con y sin etiquetas personalizadas, probar lápiz, solo lectura, unicidad normalizada, concurrencia, descripción vacía, 250 y 251 caracteres; confirmar que la edición posterior conserva etiquetas y tipo y permite modificar la descripción.
+2. Sincronizar metadatos sintéticos: etiquetas personalizadas sobreviven aunque coincidan inicialmente con la etiqueta remota; las no personalizadas se actualizan, y un duplicado preserva el nombre anterior. Verificar opciones, identidad y reservas.
+3. Capturar teléfono local y vinculado: ocho dígitos con `+506`, formatos pegados con espacios, guiones y paréntesis, letras, símbolos y otros prefijos; extensión opcional de 1 y 6 dígitos, 7 dígitos, no numérica y sin teléfono. Confirmar formato persistido y preparado para envío. La existencia del número real no se verifica.
+4. Consultar un teléfono histórico inválido sin bloquear la lectura; mostrar su valor y aviso únicamente en detalle, bloquear guardado y envío hasta corregir o borrar. Al borrar un campo requerido permitir avance parcial y mantener incompletitud. Comprobar proyecciones, reportes, asignaciones y resultados históricos sin reescritura.
+5. Validar duplicados y errores mediante la API, autorización, versiones obsoletas, origen local/vinculado y preservación de campos anteriores; correo continúa como texto libre. Revisar migración EF, snapshot y SQL idempotente en una base descartable autorizada. La presentación de números y extensiones en HubSpot requiere una comprobación visual aparte y no se deduce de la prueba de API.
+
 Esta guía describe verificaciones posteriores a la implementación. Utilizar datos sintéticos y no incluir secretos ni datos personales en los ejemplos o la salida de pruebas.
 
 ## Prerrequisitos

@@ -1,5 +1,15 @@
 # Modelo de datos propuesto: TIP-01
 
+## Ampliación implementada: modelo y compatibilidad
+
+Esta sección prevalece sobre descripciones anteriores incompatibles. `ActivityType` añade descripción opcional de hasta 250 caracteres y la marca `IsNameCustomized`. Cada propiedad vinculada conserva `isNameCustomized` en la plantilla, junto con su identificador, nombre interno, tipo, opciones y obligatoriedad. No se infiere personalización comparando cadenas, pues ambos nombres pueden coincidir.
+
+Los registros y JSON existentes sin nuevo indicador se leen como no personalizados; conservan sus nombres actuales y pueden seguir actualizándose desde HubSpot. La descripción anterior es ausente o vacía. La sincronización conserva cada valor personalizado, actualiza los demás y mantiene unicidad, versiones y reservas; no cambia identidades ni opciones históricas. Se admite `phoneNumber` también en propiedades locales del tipo; los campos creados directamente en una actividad siguen siendo de texto. No se agrega un tipo de correo.
+
+Para nuevas capturas se persiste `+506` más ocho dígitos y, si existe, ` ext ` más uno a seis dígitos. Se conservan los valores históricos tal como fueron guardados, incluidos los inválidos; la lectura y proyección no deben fallar por ellos. La validación de escritura y envío obliga a corregir o borrar el teléfono, y la ausencia de un campo requerido sigue permitiendo guardado parcial sin completar la actividad. La advertencia específica solo aparece en el detalle de la asignación. Las plantillas y asignaciones existentes no se reescriben por esta ampliación.
+
+Agregar una migración EF nueva con designer y snapshot y su script SQL idempotente si cambia el esquema relacional, sin alterar migraciones previas. Verificar la equivalencia y los datos existentes en SQL aislado autorizado. Los detalles de longitud, normalización y unicidad de los nombres existentes se conservan; 250 caracteres aplica únicamente a la nueva descripción.
+
 > **Decisión posterior TIP-02:** Las reglas de criterio exclusivo, plantillas, Compañía y captura requerida están actualizadas en [TIP-02](../TIP-02/spec.md). Este documento conserva la trazabilidad de su entrega original.
 
 ## ActivityType
@@ -7,7 +17,9 @@
 | Campo | Uso y reglas |
 |-------|--------------|
 | `Id` | Identificador interno estable generado por el Hub. |
-| `Name` | Nombre visible obtenido de HubSpot; obligatorio. |
+| `Name` | Nombre visible obligatorio, obtenido de HubSpot o personalizado durante la creación. |
+| `IsNameCustomized` | Marca persistida que impide que la sincronización sobrescriba el nombre personalizado. |
+| `Description` | Descripción opcional, hasta 250 caracteres. |
 | `InternalName` | Nombre interno de la propiedad principal de negocio; obligatorio. |
 | `PropertyType` | `multiSelect`, `select`, `text`, `textarea` o `phoneNumber`; obtenido de metadatos verificados. |
 | `SpecialProperties` | JSON válido con las propiedades especiales y sus opciones; no contiene las opciones de la propiedad principal. |
@@ -20,7 +32,7 @@ Las claves normalizadas indexadas admiten hasta 450 unidades UTF-16, límite té
 
 ## SpecialProperty en JSON
 
-Cada elemento tiene identificador estable dentro del tipo, `name`, `propertyType`, `isLocal` e `isRequiredForCompletion`. `isRequiredForCompletion` es un booleano obligatorio indicado explícitamente por Super admin para cada propiedad local o vinculada; `true` indica que la propiedad es requerida para completar la actividad y `false` que es opcional. Su ausencia o un valor no booleano invalida la creación. La sincronización de metadatos conserva este valor local. Para `isLocal: false` conserva `internalName` de la propiedad de negocio y, si es de selección, una lista `options`; para `isLocal: true`, `internalName` no se solicita y `propertyType` es exclusivamente `text` o `textarea`. El origen no puede cambiar después de crearla. Los metadatos vinculados son de solo lectura en pantalla y se validan nuevamente al guardar.
+Cada elemento tiene identificador estable dentro del tipo, `name`, `propertyType`, `isLocal`, `isRequiredForCompletion` e `isNameCustomized` (ausente en datos históricos equivale a falso). `isRequiredForCompletion` es un booleano obligatorio indicado explícitamente por Super admin para cada propiedad local o vinculada; `true` indica que la propiedad es requerida para completar la actividad y `false` que es opcional. Su ausencia o un valor no booleano invalida la creación. La sincronización conserva este valor. Para `isLocal: false` conserva `internalName` de la propiedad de negocio y, si es de selección, una lista `options`; para `isLocal: true`, `internalName` no se solicita y `propertyType` admite `text`, `textarea` o `phoneNumber`. El origen y el tipo no pueden cambiar después de crearla. La etiqueta vinculada puede personalizarse solo al crear el tipo; tipo y opciones remotos se validan nuevamente al guardar.
 
 Una propiedad opcional puede quedar sin valor y no cuenta como dato faltante al evaluar la completitud de una actividad. La captura y la evaluación pertenecen a funcionalidades posteriores; esta configuración no determina por sí sola la aprobación de la actividad ni define si un campo es requerido para sincronizar con HubSpot.
 

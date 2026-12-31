@@ -1,5 +1,38 @@
 # Tareas: TIP-01 — Crear tipos de actividad
 
+## Ampliación: teléfono, etiquetas y descripción
+
+La ampliación de [spec.md](spec.md#ampliación-acordada-teléfonos-etiquetas-y-descripción) prevalece sobre las restricciones históricas incompatibles de la entrega original, incluida la exclusión de captura de resultados. Las tareas de la ampliación y las de la entrega original mantienen estados separados. No ejecutar escrituras reales ni despliegues por el mero cumplimiento de estas tareas.
+
+### Contrato, modelo y persistencia
+
+- [X] T055 Coordinar contratos de creación, consulta y actualización de tipos y evaluación/guardado/envío de resultados: personalización solo en creación, descripción de 250 caracteres, procedencia de nombres, errores por campo, compatibilidad de clientes y concurrencia. Documentar el DTO final en [contracts/api.md](contracts/api.md).
+- [X] T056 Definir y probar representación explícita de etiquetas personalizadas del tipo y las propiedades vinculadas, sin inferirla comparando cadenas; mantener nombres, identidades, opciones, claves normalizadas y reservas existentes para datos previos sin indicadores.
+- [X] T057 Ampliar modelo y repositorio de tipos con descripción opcional y procedencia de nombres; generar migración EF nueva con designer y snapshot y su SQL idempotente en `../GMG-FM-HubDatabase_DB/`, sin alterar migraciones aplicadas. Verificar equivalencia, persistencia y compatibilidad en base aislada autorizada.
+- [ ] T058 Cubrir en pruebas unitarias nombres duplicados y concurrencia, descripción vacía y límites 250/251, lectura de registros y JSON anteriores, rollback y preservación de reservas y opciones. **Avance:** los límites, sincronización y compatibilidad tienen cobertura; falta completar la comprobación específica de rollback y concurrencia para los nuevos campos.
+
+### Tipos de actividad y sincronización
+
+- [X] T059 Adaptar creación para etiquetas inicialmente de solo lectura con lápiz, personalización solo al crear, comprobación de unicidad en servidor, tipo inmutable y propiedades locales `phoneNumber`; conservar autenticación, autorización y errores existentes.
+- [X] T060 Adaptar edición y detalle del tipo para descripción; impedir en interfaz y API la personalización posterior de etiquetas y el cambio de tipo, manteniendo las demás configuraciones y el control de versión existentes.
+- [X] T061 Modificar sincronización para preservar cada etiqueta personalizada, actualizar solo las no personalizadas y procesar conflictos de unicidad, tipos, fallos y opciones sin pérdida; probar que una personalización igual al nombre remoto siga conservándose tras cambios remotos.
+- [X] T062 Cubrir con pruebas unitarias de API y frontend flujos del lápiz, validaciones, permisos, errores accesibles, edición prohibida, copia y sincronización, usando datos sintéticos.
+
+### Seguimiento, compatibilidad y envío
+
+- [X] T063 Implementar y probar en servidor el formato canónico `+506` y ocho dígitos, extensión opcional de 1–6 dígitos, campo vacío y validación estricta de valores no vacíos. No añadir validación de correo ni tipos nuevos a campos creados directamente en una actividad.
+- [X] T064 Implementar y probar la máscara `0000-0000`, prefijo fijo y extensión separada; al pegar aceptar espacios, guiones y paréntesis con o sin `+506`, y rechazar caracteres o prefijos no admitidos sin descartarlos silenciosamente.
+- [X] T065 Adaptar lectura y proyecciones de seguimiento y reportes para conservar y mostrar teléfonos históricos inválidos sin fallar ni reescribirlos; en el detalle de la asignación mostrar el aviso acordado y bloquear guardado y envío hasta corregir o borrar. Si se borra un campo requerido, permitir guardado parcial sin completar.
+- [X] T066 Verificar evaluación, guardado y preparación de envío frente a solicitudes directas, campos locales y vinculados, valores previos, extensiones, ausencia requerida, asignaciones retiradas y protecciones de envío existentes; nunca incluir campos locales en HubSpot ni habilitar escrituras nuevas.
+
+### Validación y coordinación
+
+- [X] T067 Actualizar durante la implementación contratos y documentación afectados de TIP-02, SEG-01/SEG-02, SEG-04 y reglas comunes para mantener la trazabilidad y el comportamiento histórico; preservar decisiones originales como historia.
+- [ ] T068 Ejecutar pruebas y comprobaciones documentadas de frontend y backend, revisar migración y SQL en una base autorizada y registrar resultados reales. **Avance:** pruebas automatizadas, compilación y SQL descartable completados; faltan las comprobaciones visuales de la máscara y, cuando corresponda, de HubSpot.
+- [ ] T069 Preparar la estrategia operativa de reversión y tratamiento de datos para migración, etiquetas y resultados, sin suponer que revertir código deshaga escrituras externas.
+
+**Orden y dependencias:** T055 precede a los cambios de contrato; T056–T058 establecen persistencia antes de completar T059–T062. T063–T066 dependen de la compatibilidad de las plantillas y del contrato de resultados acordado. T067–T069 acompañan la implementación y su cierre. Las tareas pueden coordinarse entre frontend, backend y base de datos sin sobrescribir archivos compartidos.
+
 **Insumos**: [especificación](spec.md), [plan](plan.md), [modelo de datos](data-model.md), [investigación](research.md), [contrato](contracts/api.md) y [guía de validación](quickstart.md).
 
 **Convenciones**: `[P]` identifica tareas que pueden ejecutarse en paralelo dentro de su fase, tras completar sus dependencias y siempre que no compartan archivos. `[US1]`, `[US2]` y `[US3]` corresponden a las historias de la especificación. Las pruebas unitarias son obligatorias; no seleccionar herramientas de integración o extremo a extremo que no hayan sido aprobadas.

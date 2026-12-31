@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { evaluateResult, getActivityResult, getResultSendOperation, GradeHistoryError, requestResultSend, saveResult, type ActivityResultDetail,
   type ActivityResultValues, type Criterion, type ResultEvaluation as Evaluation, type ResultFieldValue, type SendResultProposal, type SnapshotField } from "./activity-results-client";
 import { ResultCorrection } from "./result-correction";
+import { MultiSelectField } from "./multi-select-field";
 import { SendResultButton } from "./send-result-button";
 import { parseNumericValue } from "./numeric-value";
 import styles from "./activity-results.module.css";
@@ -51,6 +52,7 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
   const fieldIsProtected = (id: string) => (!!detail.hasTemporarySendProtection && !!detail.pendingProtectedFieldIds?.includes(id)) ||
     (detail.hasConfirmedSync && !correcting && detail.protectedFieldIds.includes(id));
   const invalidEditableNumber = Array.from(invalidNumericFields).some(id => !fieldIsProtected(id));
+  const invalidPhone = fields.some(field => field.propertyType === "phoneNumber" && !validStoredPhone(values.fields.find(item => item.fieldId === field.id)?.value ?? null));
   const dirty = invalidNumericFields.size > 0 || JSON.stringify(values) !== JSON.stringify(detail.values);
   const proposal = () => ({ version: detail.version, values, correctionConfirmed: correcting });
   const missingNames = (evaluation: Evaluation) => evaluation.missingRequiredFieldIds.map(id => fields.find(field => field.id === id)?.name ?? "Campo requerido");
@@ -119,7 +121,7 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
     finally { setBusy(false); }
   }
   async function review() {
-    if (invalidEditableNumber) return;
+    if (invalidEditableNumber || invalidPhone) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const evaluated = await evaluateResult(detail.assignmentId, proposal());
@@ -130,7 +132,7 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
   }
 
   async function send(mode: "saved" | "saveAndSend") {
-    if (busy || invalidEditableNumber || (mode === "saved" && (dirty || !detail.canRequestSend || !detail.evaluation.wouldComplete)) || (mode === "saveAndSend" && !preview?.canRequestSend)) return;
+    if (busy || invalidEditableNumber || invalidPhone || (mode === "saved" && (dirty || !detail.canRequestSend || !detail.evaluation.wouldComplete)) || (mode === "saveAndSend" && !preview?.canRequestSend)) return;
     const content = mode === "saved" ? { mode, version: detail.version } : { mode, ...proposal() };
     setBusy(true); setError(""); setNotice("");
     let operationId: string;
@@ -195,10 +197,12 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
   }
 
   return <section className={styles.form} aria-label={`Seguimiento de ${detail.activityName}`}>
-    <h3>{detail.activityName}</h3>
-    <SendResultButton ready={!!detail.canRequestSend && detail.canEdit && detail.evaluation.wouldComplete} dirty={dirty} busy={busy}
+    <header className={styles.formHeader}>
+      <div><p className={styles.formEyebrow}>Actividad asignada</p><h3>{detail.activityName}</h3></div>
+      <SendResultButton ready={!!detail.canRequestSend && detail.canEdit && detail.evaluation.wouldComplete && !invalidPhone && !invalidEditableNumber} dirty={dirty} busy={busy}
       status={detail.syncStatus ?? (detail.hasTemporarySendProtection ? detail.temporarySendState === "unknown" ? "unknown" : "pending" : detail.hasConfirmedSync ? "confirmed" : "not_requested")}
       onSend={() => void send("saved")} />
+    </header>
     {dirty && detail.canRequestSend && <p>Guarda los cambios antes de enviar a HubSpot.</p>}
     {detail.hasTemporarySendProtection && <p role="status">{detail.temporarySendState === "unknown"
       ? "Resultado del envío no confirmado. Los campos enviados permanecerán protegidos hasta resolverlo."
@@ -210,10 +214,14 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
         : "No se pudo completar el envío a HubSpot. El resultado permanece guardado en el Hub."}</p>}
     {detail.hasConfirmedSync && <ResultCorrection confirmedAt={detail.lastConfirmedAt} correcting={correcting} disabled={!detail.canEdit || busy} onCorrect={() => setCorrecting(true)} />}
     {!detail.canEdit && <p>Esta actividad está disponible solo para consulta.</p>}
-    <p>{detail.version === "none" ? "Evaluación inicial" : "Última evaluación guardada"}: {detail.evaluation.criterionState === "passed" ? "criterio aprobado" : detail.evaluation.criterionState === "failed" ? "criterio no aprobado" : detail.evaluation.criterionState === "in_progress" ? "criterio en progreso" : "criterio pendiente"}; {detail.evaluation.wouldComplete ? "actividad completada" : "actividad sin completar"}.</p>
-    {detail.evaluation.missingRequiredFieldIds.length > 0 && <p>Campos requeridos pendientes: {missingNames(detail.evaluation).join(", ")}.</p>}
+    <div className={styles.evaluationSummary}>
+      <p><span className={`${styles.statusDot} ${detail.evaluation.wouldComplete ? styles.statusComplete : ""}`} aria-hidden="true" />
+        {detail.version === "none" ? "Evaluación inicial" : "Última evaluación guardada"}: {detail.evaluation.criterionState === "passed" ? "criterio aprobado" : detail.evaluation.criterionState === "failed" ? "criterio no aprobado" : detail.evaluation.criterionState === "in_progress" ? "criterio en progreso" : "criterio pendiente"}; {detail.evaluation.wouldComplete ? "actividad completada" : "actividad sin completar"}.</p>
+      {detail.evaluation.missingRequiredFieldIds.length > 0 && <p>Campos requeridos pendientes: {missingNames(detail.evaluation).join(", ")}.</p>}
+    </div>
     <fieldset disabled={!detail.canEdit || busy}>
       <legend>Resultado de la actividad</legend>
+      {fields.some(field => field.isRequiredForCompletion) && <p className={styles.requiredNote}><span aria-hidden="true">*</span> Requerido para completar la actividad y sincronizar con HubSpot</p>}
       {detail.criterion.kind === "modules" ? detail.template.modules.map(module => {
         const value = values.modules.find(item => item.moduleId === module.id)?.value ?? null;
         return <CriterionInput key={module.id} name={module.name} criterion={module.criterion} value={value}
@@ -239,7 +247,7 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
     {error && !preview && <p role="alert">{error}</p>}
     {conflict && <button type="button" disabled={busy} onClick={() => void compareLatest()}>Comparar con la versión actual</button>}
     {notice && <p role="status">{notice}</p>}
-    {detail.canEdit && <button ref={saveButton} className="action-button" type="button" disabled={busy || invalidEditableNumber} onClick={() => void review()}>Guardar avance</button>}
+    {detail.canEdit && <button ref={saveButton} className={`action-button ${styles.saveAction}`} type="button" disabled={busy || invalidEditableNumber || invalidPhone} onClick={() => void review()}>Guardar avance</button>}
     {detail.canEdit && preview && <ResultEvaluation saving={busy} canSend={!!preview.canRequestSend} error={error}
       onSaveAndSend={() => void send("saveAndSend")} onCancel={() => { setPreview(null); saveButton.current?.focus(); }} onSaveLocal={() => void persist()} />}
   </section>;
@@ -259,7 +267,7 @@ function CriterionInput({ name, criterion, value, disabled, onChange }: { name: 
 
 function FieldInput({ field, value, disabled, onChange, onValidityChange }: { field: SnapshotField; value: ResultFieldValue;
   disabled: boolean; onChange: (value: ResultFieldValue) => void; onValidityChange: (valid: boolean) => void }) {
-  const label = <>{field.name}{field.isRequiredForCompletion && " (requerido para completar)"}</>;
+  const label = <span>{field.name}{field.isRequiredForCompletion && <><span className={styles.requiredMarker} aria-hidden="true"> *</span><span className={styles.visuallyHidden}> (requerido para completar la actividad y sincronizar con HubSpot)</span></>}</span>;
   if (field.propertyType === "select") {
     const selected = typeof value === "string" ? value : null;
     return <label>{label}<select value={selected === null ? "" : `v:${selected}`} disabled={disabled}
@@ -270,18 +278,129 @@ function FieldInput({ field, value, disabled, onChange, onValidityChange }: { fi
   }
   if (field.propertyType === "multiSelect") {
     const selected = Array.isArray(value) ? value : [];
-    return <label>{label}<select multiple value={selected} disabled={disabled}
-      onChange={event => onChange(Array.from(event.currentTarget.selectedOptions, option => option.value))}>
-      {field.options?.filter(option => !option.hidden || selected.includes(option.value)).map(option =>
-        <option key={option.value} value={option.value}>{option.label}</option>)}
-    </select></label>;
+    return <MultiSelectField field={field} label={label} selected={selected} disabled={disabled} onChange={onChange} />;
   }
   if (field.propertyType === "number") return <NumericFieldInput label={label} value={value} disabled={disabled}
     onChange={onChange} onValidityChange={onValidityChange} />;
+  if (field.propertyType === "phoneNumber") return <PhoneFieldInput label={label} value={value} disabled={disabled}
+    onChange={onChange} onValidityChange={onValidityChange} />;
   if (field.propertyType === "textarea") return <label>{label}<textarea value={typeof value === "string" ? value : ""} disabled={disabled}
     onChange={event => onChange(event.currentTarget.value)} /></label>;
-  return <label>{label}<input type={field.propertyType === "phoneNumber" ? "tel" : "text"} value={typeof value === "string" ? value : ""} disabled={disabled}
+  return <label>{label}<input type="text" value={typeof value === "string" ? value : ""} disabled={disabled}
     onChange={event => onChange(event.currentTarget.value)} /></label>;
+}
+
+function validStoredPhone(value: ResultFieldValue): boolean {
+  return value === null || (typeof value === "string" && (value.trim() === "" || /^\+506[0-9]{8}(?: ext [0-9]{1,6})?$/.exec(value)?.[0] === value));
+}
+
+function PhoneFieldInput({ label, value, disabled, onChange, onValidityChange }: {
+  label: ReactNode; value: ResultFieldValue; disabled: boolean;
+  onChange: (value: ResultFieldValue) => void; onValidityChange: (valid: boolean) => void;
+}) {
+  const initial = typeof value === "string" ? value : "";
+  const match = /^\+506([0-9]{4})([0-9]{4})(?: ext ([0-9]{1,6}))?$/.exec(initial);
+  const [number, setNumber] = useState(match ? `${match[1]}-${match[2]}` : initial);
+  const [extension, setExtension] = useState(match?.[3] ?? "");
+  const [invalid, setInvalid] = useState(!validStoredPhone(value));
+  const [historicalInvalid, setHistoricalInvalid] = useState(!validStoredPhone(value));
+  const [inputNotice, setInputNotice] = useState("");
+  const phoneInput = useRef<HTMLInputElement>(null);
+  const pendingCaret = useRef<number | null>(null);
+  const pendingDelete = useRef<"backward" | "forward" | null>(null);
+  const errorId = useId();
+  const phoneId = useId();
+  const extensionId = useId();
+  const hintId = useId();
+  useLayoutEffect(() => {
+    if (pendingCaret.current !== null && document.activeElement === phoneInput.current) {
+      phoneInput.current?.setSelectionRange(pendingCaret.current, pendingCaret.current);
+    }
+    pendingCaret.current = null;
+  }, [number]);
+  function setCaret(candidate: string, cursor: number) {
+    pendingCaret.current = null;
+    const beforeCursor = candidate.slice(0, cursor).replace(/^\+506/, "");
+    if (/^[0-9 ()-]*$/.test(beforeCursor)) {
+      const count = beforeCursor.replace(/[ ()-]/g, "").length;
+      pendingCaret.current = count + (count > 4 ? 1 : 0);
+    }
+  }
+  function update(nextNumber: string, nextExtension: string) {
+    const trimmed = nextNumber.trim();
+    const withoutCountry = trimmed.startsWith("+506") ? trimmed.slice(4) : trimmed;
+    const allowed = /^[0-9 ()-]*$/.test(withoutCountry);
+    const digits = withoutCountry.replace(/[ ()-]/g, "");
+    const validExtension = nextExtension === "" || /^[0-9]{1,6}$/.test(nextExtension);
+    if (!validExtension) {
+      setInputNotice("La extensión admite hasta 6 dígitos.");
+      return;
+    }
+    if (!allowed || digits.length > 8) {
+      let position = 0;
+      for (const character of number) if (character === nextNumber[position]) position++;
+      if (historicalInvalid && nextNumber.length < number.length && position === nextNumber.length) {
+        setNumber(nextNumber); setInvalid(true); setInputNotice(""); onValidityChange(false);
+      } else setInputNotice("Ingresa únicamente 8 dígitos de Costa Rica.");
+      return;
+    }
+    const empty = digits === "" && trimmed === "" && nextExtension === "";
+    const valid = empty || (allowed && /^[0-9]{8}$/.test(digits) && validExtension);
+    const masked = digits.length > 4 ? `${digits.slice(0, 4)}-${digits.slice(4)}` : digits;
+    setNumber(masked);
+    setInputNotice("");
+    setExtension(nextExtension); setInvalid(!valid); onValidityChange(valid);
+    if (valid) { setHistoricalInvalid(false); onChange(empty ? null : `+506${digits}${nextExtension ? ` ext ${nextExtension}` : ""}`); }
+  }
+  return <div className={styles.phoneField}>
+    <div className={styles.phoneGrid}>
+      <div className={styles.phoneGroup}>
+        <label htmlFor={phoneId}>{label}</label>
+        <div className={styles.phoneControl}>
+          <span className={styles.phonePrefix} aria-hidden="true">+506</span>
+          <input ref={phoneInput} id={phoneId} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="0000-0000" maxLength={9}
+            value={number} disabled={disabled} aria-invalid={invalid} aria-describedby={`${hintId}${invalid ? ` ${errorId}` : ""}`}
+            onKeyDown={event => { pendingDelete.current = event.key === "Backspace" ? "backward" : event.key === "Delete" ? "forward" : null; }}
+            onKeyUp={() => { pendingDelete.current = null; }}
+            onChange={event => {
+              let next = event.currentTarget.value;
+              let cursor = event.currentTarget.selectionStart ?? next.length;
+              const inputType = (event.nativeEvent as InputEvent).inputType;
+              const forward = inputType === "deleteContentForward" || pendingDelete.current === "forward";
+              const backward = inputType === "deleteContentBackward" || pendingDelete.current === "backward";
+              pendingDelete.current = null;
+              if ((forward || backward) && number.includes("-") && next === number.replace("-", "")) {
+                const index = forward ? 4 : 3;
+                next = next.slice(0, index) + next.slice(index + 1);
+                cursor = index;
+              }
+              setCaret(next, cursor);
+              update(next, next.trim() === "" ? "" : extension);
+            }} onPaste={event => {
+              event.preventDefault();
+              pendingDelete.current = null;
+              const input = event.currentTarget;
+              const start = input.selectionStart ?? number.length;
+              const end = input.selectionEnd ?? number.length;
+              const pasted = event.clipboardData.getData("text");
+              const next = number.slice(0, start) + pasted + number.slice(end);
+              setCaret(next, start + pasted.length);
+              update(next, extension);
+            }} />
+        </div>
+      </div>
+      <div className={styles.phoneGroup}>
+        <label htmlFor={extensionId}>Extensión <span className={styles.optional}>(opcional)</span></label>
+        <input id={extensionId} type="text" inputMode="numeric" maxLength={6} placeholder="Ej. 123" value={extension} disabled={disabled}
+          onChange={event => update(number, event.target.value)} />
+      </div>
+    </div>
+    <p id={hintId} className={styles.fieldHint}>Costa Rica (+506) · 8 dígitos</p>
+    {inputNotice && <p className={styles.inputNotice} role="status">{inputNotice}</p>}
+    {invalid && <p id={errorId} className={styles.phoneError} role="alert">{historicalInvalid
+      ? "El teléfono guardado no tiene un formato válido. Corrígelo para guardar cambios o enviar la actividad."
+      : "Ingresa los 8 dígitos del teléfono para guardar o enviar la actividad."}</p>}
+  </div>;
 }
 
 function NumericFieldInput({ label, value, disabled, onChange, onValidityChange }: {

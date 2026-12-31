@@ -377,6 +377,8 @@ erDiagram
 
 ### Catálogo, criterios, resultados y campos especiales
 
+> **Ampliación TIP-01:** la descripción opcional del tipo, la procedencia de etiquetas personalizadas y los teléfonos locales y vinculados se detallan en [TIP-01](../../specs/E04-rutas-y-asignaciones/TIP-01/data-model.md). Estas decisiones prevalecen sobre descripciones históricas incompatibles de esta sección; la implementación y la migración se verificaron localmente con datos sintéticos y requieren validación de ambiente.
+
 > **Actualización TIP-02:** Las decisiones posteriores usan un solo criterio por actividad y plantillas JSON independientes para tipo y actividad. Los módulos se configuran en la plantilla de actividad. La captura requerida faltante se informa por separado; la aprobación y completitud dependen del criterio. Compañía es una propiedad especial, no un campo dedicado. El indicador de espacios reservados se usará en rutas futuras. Ver `specs/E04-rutas-y-asignaciones/TIP-02/data-model.md`. Las descripciones históricas siguientes se conservan como contexto y no prevalecen sobre estas decisiones.
 
 - **ACTIVITY_TYPE**, para TIP-01, se propone con columnas para nombre visible, nombre interno y tipo de dato de la propiedad principal de negocio de HubSpot, y JSON para las propiedades especiales. Se propone una reserva auxiliar transaccional para la unicidad de propiedades especiales vinculadas y control de concurrencia para el JSON. El diseño detallado y las decisiones pendientes están en `specs/E04-rutas-y-asignaciones/TIP-01/data-model.md`; todavía no implica un esquema aplicado ni escrituras en HubSpot.
