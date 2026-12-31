@@ -61,6 +61,7 @@ export function ActivityTypeScreen({ id, mode }: { id: string; mode: "detail" | 
     <h2 id="activity-type-title">{detail.name}</h2>
     <p>Nombre interno: {detail.internalName} · Tipo: {propertyLabels[detail.propertyType]}</p>
     {mode === "detail" ? <>
+      <h3>Descripción</h3><p>{detail.description || "Sin descripción"}</p>
       <h3>Criterio predeterminado</h3>
       <p>{describeCriterion(detail.defaultCriterion ?? detail.defaultCriteria?.[0])}</p>
       <h3>Espacios reservados en rutas</h3>

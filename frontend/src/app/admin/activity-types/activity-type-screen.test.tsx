@@ -31,24 +31,27 @@ it("muestra el detalle y solo permite volver al catálogo", async () => {
 it("muestra el formulario en edición y vuelve al detalle al guardar", async () => {
   jest.mocked(saveActivityTypeConfiguration).mockResolvedValue();
   render(<ActivityTypeScreen id="1" mode="edit" />);
-  expect(await screen.findByRole("checkbox", { name: "Permitir espacios reservados en rutas" })).toBeChecked();
-  expect(screen.queryByRole("link", { name: "Volver al detalle" })).not.toBeInTheDocument();
-  const cancel = screen.getByRole("button", { name: "Cancelar" });
-  const save = screen.getByRole("button", { name: "Guardar cambios" });
-  expect(cancel.parentElement).toBe(save.parentElement);
-  expect(cancel.parentElement).toHaveClass("editActions");
+  expect(await screen.findByRole("dialog", { name: "Editar tipo de actividad" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  expect(screen.getByRole("checkbox", { name: "Permitir espacios reservados en rutas" })).toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
   fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
   await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/activity-types/1"));
   expect(saveActivityTypeConfiguration).toHaveBeenCalledWith("1", "version", [{ kind: "minimumGrade", minimum: 70 }], [
     { id: "p", isLocal: true, name: "Nota", propertyType: "text", isRequiredForCompletion: true },
-  ], true);
+  ], true, "");
 });
 
 it("conserva el formulario al fallar el guardado", async () => {
   jest.mocked(saveActivityTypeConfiguration).mockRejectedValue(new Error("El tipo cambió."));
   render(<ActivityTypeScreen id="1" mode="edit" />);
-  const checkbox = await screen.findByRole("checkbox", { name: "Permitir espacios reservados en rutas" });
+  await screen.findByRole("dialog", { name: "Editar tipo de actividad" });
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  const checkbox = screen.getByRole("checkbox", { name: "Permitir espacios reservados en rutas" });
   fireEvent.click(checkbox);
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+  fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
   fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("El tipo cambió.");
   expect(checkbox).not.toBeChecked();
@@ -74,7 +77,7 @@ it("no muestra los datos de otro tipo mientras carga un identificador distinto",
 
 it("cancela la edición y vuelve al catálogo sin guardar", async () => {
   render(<ActivityTypeScreen id="1" mode="edit" />);
-  fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Cerrar diálogo" }));
   expect(push).toHaveBeenCalledWith("/admin/activity-types");
   expect(saveActivityTypeConfiguration).not.toHaveBeenCalled();
 });
@@ -83,7 +86,7 @@ it("permite cancelar y no permite guardar si falta la versión", async () => {
   jest.mocked(getActivityType).mockResolvedValue({ ...detail, version: undefined });
   render(<ActivityTypeScreen id="1" mode="edit" />);
   expect(await screen.findByRole("alert")).toHaveTextContent("falta su versión");
-  expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(screen.getByRole("button", { name: "Siguiente" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Cerrar diálogo" }));
   expect(push).toHaveBeenCalledWith("/admin/activity-types");
 });

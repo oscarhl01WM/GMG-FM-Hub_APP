@@ -1,5 +1,16 @@
 # Lista de calidad: TIP-01 — Crear tipos de actividad
 
+## Ampliación de teléfonos y etiquetas — pendiente de validar
+
+- [ ] Contratos finales de creación, configuración y resultados coordinados, incluida compatibilidad con clientes existentes y errores por campo.
+- [ ] Personalización solo durante la creación, unicidad, procedencia explícita y sincronización cubiertas con pruebas y concurrencia.
+- [ ] Descripción opcional de hasta 250 caracteres, propiedades telefónicas locales y vinculadas y preservación de tipos cubiertas con pruebas.
+- [ ] Teléfonos de Costa Rica, extensión, valores históricos inválidos, guardado parcial y envío comprobados con datos sintéticos; aviso limitado al detalle.
+- [ ] Migración, snapshot y SQL idempotente revisados y contrastados en base autorizada; documentación dependiente alineada.
+- [ ] Presentación de números y extensiones en HubSpot verificada visualmente si se cuenta con ambiente y autorización; registrar cualquier verificación no realizada.
+
+La lista histórica siguiente no acredita el cumplimiento de la ampliación.
+
 **Propósito**: comprobar que la especificación permite avanzar al plan.  
 **Fecha**: 2026-12-23  
 **Feature**: [spec.md](../spec.md)

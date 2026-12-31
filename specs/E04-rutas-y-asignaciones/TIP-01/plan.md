@@ -1,6 +1,20 @@
 # Plan de implementación: TIP-01 — Crear tipos de actividad
 
-**Rama actual**: `main` | **Fecha**: 2026-12-23 | **Especificación**: [spec.md](spec.md)
+**Rama actual**: `MG_TIP-01_Telefonos-etiquetas-descripcion` | **Fecha original**: 2026-12-23 | **Especificación**: [spec.md](spec.md)
+
+## Ampliación pendiente: teléfonos y personalización
+
+Esta sección y la ampliación de [spec.md](spec.md#ampliación-acordada-teléfonos-etiquetas-y-descripción) prevalecen sobre las descripciones históricas incompatibles de este plan. La entrega original permanece como evidencia histórica; la ampliación está implementada localmente con pruebas automatizadas y SQL sintético, y queda pendiente la revisión visual y de ambiente.
+
+**Alcance:** personalización opcional de nombres solo al crear, controles de tipo inmutables, descripción editable opcional de 250 caracteres, conservación de nombres personalizados durante sincronización y teléfonos locales y vinculados de Costa Rica en seguimiento. No se crea un tipo de email. Los campos creados directamente en actividades permanecen de texto. La captura, evaluación y preparación de envío existentes se modifican como parte de TIP-01; no se habilitan escrituras de HubSpot por este plan.
+
+**Diseño previsto:** contratos de creación incluyen el nombre personalizado opcional del tipo y de las propiedades vinculadas y la descripción. Conservar procedencia explícita por nombre para distinguir el seguimiento del nombre remoto de una personalización, incluso si el texto coincide. Ampliar consulta y actualización de configuración para la descripción; rechazar la personalización después de crear. Preservar identidad interna, reservas y comparación única, con transacciones y concurrencia. El contrato detallado y la representación del estado son propuestos en [contracts/api.md](contracts/api.md) y [data-model.md](data-model.md).
+
+**Compatibilidad:** tipos y plantillas previos sin indicador se interpretan como no personalizados; una migración nueva conserva nombres y valores, no inventa personalización y agrega descripción sin alterar migraciones previas. Las copias históricas de actividades y asignaciones permanecen; la lectura de un resultado con teléfono inválido debe seguir funcionando, mostrar su valor y advertencia solo en detalle y bloquear guardado y envío hasta corregirlo o borrarlo. La validación requerida para escritura y envío debe separarse de la proyección de lectura para no convertir un valor antiguo en indisponibilidad general. No reescribir resultados históricos.
+
+**Secuencia:** (1) cerrar contrato de procedencia, descripciones, errores por campo y compatibilidad con los consumidores existentes; (2) modelo, persistencia, migración EF y SQL idempotente coordinados en los tres repositorios; (3) creación, edición, lectura y sincronización del catálogo, y controles accesibles de personalización; (4) captura, normalización y validación telefónica, incluidas las rutas de evaluación y envío y la lectura histórica; (5) pruebas, revisión de efectos en TIP-02/SEG-01/SEG-04, documentación y validación con datos sintéticos. Los detalles y dependencias figuran en [tasks.md](tasks.md).
+
+**Validación y reversión:** ejecutar las pruebas unitarias relevantes de backend y frontend y las comprobaciones documentadas, incluidas concurrencia, autenticación y casos históricos. Comparar migración, metadatos/snapshot y script SQL y verificar en base aislada autorizada conforme al flujo del repositorio. Antes de aplicar migraciones o habilitar operaciones externas, preparar respaldo y una reversión revisada que preserve descripciones, personalizaciones y datos previos; revertir código no deshace escrituras externas. La revisión visual de HubSpot es una comprobación pendiente, no evidencia ya obtenida. No se selecciona herramienta E2E institucional.
 
 ## Resumen
 

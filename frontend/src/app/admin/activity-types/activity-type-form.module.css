@@ -42,3 +42,54 @@
 .editActions .cancelButton:hover:not(:disabled) { background: #f3f7f3; }
 .editActions .saveButton { border: 1px solid var(--hub-proto-green-dark); background: var(--hub-proto-green-dark); color: #fff; }
 .editActions .saveButton:hover:not(:disabled) { background: #116720; }
+.propertyEditor { display: grid; gap: .6rem; min-width: 0; }
+.properties li { padding: .75rem; border: 1px solid #e0eae1; border-radius: .5rem; background: #f8fbf8; }
+/* Special-property editor */
+.special { display: grid; gap: 1rem; padding: 0; border: 0; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.propertyHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem; }
+.propertyHeader h4, .editorHeading h4 { margin: 0; font-size: .95rem; }
+.propertyHeader p, .editorHeading p { margin: .3rem 0 0; color: #52695a; font-size: .86rem; line-height: 1.45; }
+.count { display: inline-block; min-width: 1.4rem; padding: .1rem .35rem; margin-left: .2rem; border-radius: 1rem; background: #e6f2e8; color: #246936; font-size: .75rem; text-align: center; }
+.emptyProperties { margin: 0; padding: 1rem; border: 1px dashed #cbded0; border-radius: .55rem; color: #52695a; font-size: .9rem; }
+.properties { margin: 0; }
+.properties li { display: flex; justify-content: flex-start; padding: .85rem 1rem; gap: .7rem 1rem; }
+.propertyIdentity { display: grid; flex: 1 1 14rem; gap: .3rem; min-width: 0; }
+.propertyMeta { color: #52695a; font-size: .82rem; }
+.propertyName { font-size: .82rem; }
+.propertyName input { max-width: 23rem; }
+.propertyEditor { display: grid; gap: 1.1rem; padding: 1.2rem; border: 1px solid #d3e3d5; border-radius: .7rem; background: #f8fbf8; }
+.editorHeading { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+.form .closeEditor { min-height: 2.2rem; padding: .35rem .65rem; border: 1px solid #d2ddd4; background: #fff; color: #43574a; }
+.originChoices, .requiredChoices { display: grid; gap: .6rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.originChoices legend, .requiredChoices legend { margin-bottom: .55rem; font-weight: 700; }
+.originGrid, .fieldGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.originCard { display: flex; align-items: flex-start; gap: .6rem; padding: .8rem; border: 1px solid #d4e1d6; border-radius: .5rem; background: #fff; cursor: pointer; }
+.originCard.selectedOrigin { border-color: #408d50; background: #eff8f0; }
+.form .originCard input, .form .requiredChoices input { flex: none; width: 1rem; height: 1rem; min-height: 0; margin: .15rem 0 0; padding: 0; accent-color: #1f7b32; }
+.originCard span { display: grid; gap: .2rem; }
+.originCard small { color: #536b5a; font-weight: 400; line-height: 1.35; }
+.field { display: grid; gap: .4rem; min-width: 0; }
+.field input, .field select { min-width: 0; width: 100%; }
+.remoteDetails { padding: .85rem; border: 1px solid #d9e9dc; border-radius: .5rem; background: #fff; }
+.remoteSummary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.remoteSummary > div > span { display: block; margin-bottom: .3rem; color: #52695a; font-size: .8rem; font-weight: 700; }
+.form .editName { min-height: 2rem; padding: .2rem .25rem; border: 0; background: transparent; color: #18752a; }
+.form .editName:focus-visible { outline: 2px solid #18752a; outline-offset: 2px; }
+.options { margin-top: .65rem; font-size: .86rem; }
+.options summary { color: #216f32; font-weight: 700; cursor: pointer; }
+.options ul { max-height: 9rem; overflow-y: auto; margin: .5rem 0 0; padding-left: 1.2rem; line-height: 1.55; }
+.requiredChoices p { margin: 0; color: #52695a; font-size: .85rem; line-height: 1.4; }
+.requiredChoices > div { display: flex; flex-wrap: wrap; gap: .7rem 1.5rem; }
+.requiredChoices label { display: flex; align-items: center; gap: .5rem; }
+.editorActions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+.editorActions span { color: #52695a; font-size: .8rem; }
+.duplicate { margin: 0; padding: .6rem; border-left: 3px solid #b63b2d; background: #fff2ef; color: #8a241b; }
+.discardDraft { padding: .8rem; border: 1px solid #e6c595; border-radius: .4rem; background: #fff8e9; }
+.discardDraft p { margin: 0 0 .6rem; }
+.discardDraft div { display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (max-width: 40rem) {
+ .originGrid, .fieldGrid, .remoteSummary { grid-template-columns: 1fr; }
+ .propertyEditor { padding: .85rem; }
+ .propertyHeader { align-items: stretch; flex-direction: column; }
+}

@@ -1,5 +1,7 @@
 # Feature Specification: SEG-04 — Envío controlado de resultados a HubSpot
 
+> **Ampliación TIP-01:** La preparación del envío valida los teléfonos locales y vinculados según [TIP-01](../../E04-rutas-y-asignaciones/TIP-01/spec.md#ampliación-acordada-teléfonos-etiquetas-y-descripción); un teléfono inválido debe corregirse o borrarse antes del envío, y los campos locales no se envían. La implementación local no activa por sí misma escrituras reales.
+
 **Feature Branch**: `OH_SEG-04_Envio-hubspot`
 
 **Created**: 2026-12-29

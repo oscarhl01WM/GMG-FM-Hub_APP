@@ -52,3 +52,12 @@ it("informa un conflicto al crear", async () => {
   await expect(createActivityType({ internalName: "principal", specialProperties: [] }))
     .rejects.toThrow("El tipo o alguna propiedad ya está en uso.");
 });
+
+
+it.each([
+  ["duplicate_type", "Ya existe un tipo de actividad"],
+  ["duplicate_property", "Una propiedad especial de HubSpot ya está en uso"],
+])("explica el conflicto de creación %s", async (code, message) => {
+  jest.mocked(apiRequest).mockResolvedValue(response(409, { code }));
+  await expect(createActivityType({ internalName: "principal", specialProperties: [] })).rejects.toThrow(message);
+});
