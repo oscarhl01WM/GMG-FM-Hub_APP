@@ -1,0 +1,136 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { getStudentRouteProgress, type ReportFilters, type ReportItem, type ReportPage, type ReportValue } from "./student-route-progress-client";
+import styles from "./student-route-progress.module.css";
+
+const initialFilters: ReportFilters = { businessState: "Activo", period: "", route: "", coordination: "all", trackingStatus: "" };
+const statuses: Record<string, string> = { green: "Adecuado", yellow: "Atención", orange: "Prioridad alta", red: "Crítico",
+  no_results: "Sin resultados", insufficient_results: "Sin resultados suficientes", no_route: "Sin ruta", unavailable: "No disponible" };
+
+function Display({ value }: { value: ReportValue }) {
+  return <>{value.state === "available" ? value.value : value.state === "missing" ? "Sin dato" : "No disponible"}</>;
+}
+function Progress({ item }: { item: ReportItem }) {
+  const p = item.routeProgress;
+  if (p.status === "no_route") return <>0 %</>;
+  if (p.status !== "available" || p.completed === null || p.total === null || p.percentage === null) return <>No disponible</>;
+  const approximate = p.total > 0 && p.completed * 100 !== p.percentage * p.total;
+  return <>{p.completed}/{p.total} · {approximate && <span aria-label="Aproximadamente">≈</span>}{p.percentage.toLocaleString("es-CR", { maximumFractionDigits: 2 })} %</>;
+}
+
+export function StudentRouteProgressScreen() {
+  const [filters, setFilters] = useState<ReportFilters>(initialFilters);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [attempt, setAttempt] = useState(0);
+  const [data, setData] = useState<ReportPage | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [stale, setStale] = useState<"coordination" | "route" | null>(null);
+  const coordination = useRef("all");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    const request = { ...filters, coordination: coordination.current };
+    void getStudentRouteProgress(page, pageSize, controller.signal, request).then(result => {
+      if (!active) return;
+      coordination.current = result.selectedCoordination;
+      setData(result); setError(""); setLoading(false);
+    }).catch(async (reason: unknown) => {
+      if (!active) return;
+      const code = reason instanceof Error && "code" in reason ? String(reason.code) : "";
+      const field = code === "coordination_reference_stale" ? "coordination" : code === "route_reference_stale" ? "route" : null;
+      if (field) {
+        try {
+          const options = await getStudentRouteProgress(1, pageSize, controller.signal, {
+            ...request, coordination: field === "coordination" ? "all" : request.coordination,
+            route: field === "route" ? "" : request.route,
+          });
+          if (!active) return;
+          setData(options); setStale(field); setError("La selección ya no está disponible. Selecciona una opción actual."); setLoading(false);
+          return;
+        } catch { if (!active) return; }
+      }
+      setData(null); setError(reason instanceof Error ? reason.message : "No fue posible consultar el reporte."); setLoading(false);
+    });
+    return () => { active = false; controller.abort(); };
+  }, [attempt, page, pageSize, filters]);
+
+  function changeFilter(key: keyof ReportFilters, value: string) {
+    if (key === "coordination") coordination.current = value;
+    setStale(null); setLoading(true); setError(""); setPage(1);
+    setFilters(current => ({ ...current, [key]: value }));
+    if (key === "coordination") setAttempt(current => current + 1);
+  }
+  function clear() {
+    coordination.current = "all"; setStale(null); setLoading(true); setError(""); setPage(1);
+    setFilters({ ...initialFilters }); setAttempt(value => value + 1);
+  }
+  return <section className={"panel " + styles.report} aria-labelledby="progress-heading">
+    <h2 id="progress-heading" className={styles.visuallyHidden}>Avance de ruta</h2>
+    <div className={styles.toolbar}><p>Consulta el avance de cada estudiante respecto a su ruta asignada.</p>
+      <label>Filas por página<select value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1); setLoading(true); }}>
+        {[10, 25, 50].map(size => <option key={size} value={size}>{size}</option>)}
+      </select></label>
+    </div>
+    <div className={styles.filters}>
+      <label>Estado del negocio<select value={filters.businessState} onChange={e => changeFilter("businessState", e.target.value)}>
+        {["Activo", "Egresado", "Excluido", "Retiro voluntario"].map(value => <option key={value} value={value}>{value}</option>)}
+        <option value="all">Todos los estados</option>
+      </select></label>
+      <label>Período de permanencia<select value={filters.period} onChange={e => changeFilter("period", e.target.value)}>
+        <option value="">Todos los períodos</option>
+        {filters.period && !data?.filters.periods.some(x => x.value === filters.period) && <option value={filters.period}>{filters.period}</option>}
+        {data?.filters.periods.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
+      </select></label>
+      <label>Ruta<select value={stale === "route" ? "__select__" : filters.route} onChange={e => changeFilter("route", e.target.value)}>
+        {stale === "route" && <option value="__select__">Selecciona una ruta</option>}
+        <option value="">Todas las rutas</option><option value="none">Sin ruta</option>
+        {data?.filters.routes.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
+      </select></label>
+      <label>Coordinación<select value={stale === "coordination" ? "__select__" : (data?.selectedCoordination ?? filters.coordination)}
+        onChange={e => changeFilter("coordination", e.target.value)}>
+        {stale === "coordination" && <option value="__select__">Selecciona una coordinación</option>}
+        <option value="all">Todas las coordinaciones</option>
+        {data?.filters.coordinations.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
+      </select></label>
+      <label>Estado de seguimiento<select value={filters.trackingStatus} onChange={e => changeFilter("trackingStatus", e.target.value)}>
+        <option value="">Todos los estados</option>{Object.entries(statuses).filter(([key]) => key !== "unavailable").map(([key, value]) =>
+          <option key={key} value={key}>{value}</option>)}
+      </select></label>
+      <button className="action-button" type="button" onClick={clear}>Limpiar filtros</button>
+    </div>
+    {loading && <p role="status">Cargando consulta…</p>}
+    {!loading && error && <div role="alert"><p>{error}</p>{!stale && <button className="action-button" type="button"
+      onClick={() => { setLoading(true); setError(""); setAttempt(value => value + 1); }}>Reintentar</button>}</div>}
+    {!loading && data && !stale && <>
+      {(data.dataStatus.partial || data.dataStatus.outdated) && <div role="alert" className={styles.warning}>
+        {data.dataStatus.partial && <p>Los resultados, filtros y totales pueden estar incompletos.</p>}
+        {data.dataStatus.outdated && <p>Algunos datos no se pudieron actualizar y tienen más de 24 horas.</p>}
+      </div>}
+      {data.pageAdjusted && <p role="status">La página solicitada cambió; se muestra una página disponible.</p>}
+      <div className={"table-scroll " + styles.tableScroll} role="region" aria-label="Tabla de avance de ruta" tabIndex={0}>
+        <table className={styles.table}><thead><tr><th scope="col">Estudiante</th><th scope="col">Identificación</th>
+          <th scope="col">Especialidad</th><th scope="col">Coordinación</th><th scope="col">Período de permanencia</th>
+          <th scope="col">Estado del negocio</th><th scope="col">Ruta</th><th scope="col">Avance</th><th scope="col">Estado de seguimiento</th></tr></thead>
+          <tbody>{data.items.length === 0 ? <tr><td className={styles.empty} colSpan={9}>{data.dataStatus.partial
+            ? "No hay coincidencias confirmadas; la búsqueda es parcial porque algunos datos no están disponibles."
+            : "No hay estudiantes para los filtros seleccionados."}</td></tr> : data.items.map(row => <tr key={row.rowId}>
+              <td><Display value={row.student} /></td><td><Display value={row.identification} /></td><td><Display value={row.specialty} /></td>
+              <td><Display value={row.coordination} /></td><td><Display value={row.period} /></td><td>{row.businessState}</td>
+              <td>{row.currentRoute.status === "no_route" ? "Sin ruta" : row.currentRoute.status === "available"
+                ? row.currentRoute.name + " · v" + row.currentRoute.versionNumber : "No disponible"}</td>
+              <td><Progress item={row} /></td><td><span className={styles[row.trackingStatus] ?? ""}>{statuses[row.trackingStatus] ?? "No disponible"}</span></td>
+            </tr>)}</tbody>
+        </table>
+      </div>
+      <div className={styles.pagination}><span>{data.dataStatus.partial ? "Coincidencias confirmadas" : "Total"}: {data.totalItems}</span>
+        <button className="action-button" type="button" disabled={data.page <= 1} onClick={() => { setPage(data.page - 1); setLoading(true); }}>Anterior</button>
+        <span>Página {data.page} de {Math.max(1, data.totalPages)}</span>
+        <button className="action-button" type="button" disabled={data.page >= data.totalPages} onClick={() => { setPage(data.page + 1); setLoading(true); }}>Siguiente</button>
+      </div>
+    </>}
+  </section>;
+}
