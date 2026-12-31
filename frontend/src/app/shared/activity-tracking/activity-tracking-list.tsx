@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getActivityTracking, TrackingReferenceError, type TrackingPage, type TrackingQuery,
+import { getActivityTracking, inspectBulk, BulkTrackingError, TrackingReferenceError, type BulkTrackingItem, type TrackingItem, type TrackingSelectionItem, type TrackingPage, type TrackingQuery,
   type TrackingStatus, type TrackingValue } from "./activity-tracking-client";
 import { rememberTrackingView, takeTrackingView } from "./activity-tracking-view-state";
+import { getResultSendOperation } from "../students/[id]/activity-results/activity-results-client";
+import { ActivityTrackingBulkDialog, type AcceptedSend } from "./activity-tracking-bulk-dialog";
 import styles from "./activity-tracking.module.css";
 
 const initialQuery = (): TrackingQuery => ({ businessState: "Activo", page: 1, includeRetired: false,
@@ -48,9 +50,69 @@ export function ActivityTrackingList() {
   const [needsCoordination, setNeedsCoordination] = useState(false);
   const [needsRoute, setNeedsRoute] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [selected, setSelected] = useState<Map<string, TrackingSelectionItem>>(() => new Map());
+  const [capabilities, setCapabilities] = useState<Map<string, BulkTrackingItem>>(() => new Map());
+  const [checkingSelection, setCheckingSelection] = useState(false);
+  const [currentBinding, setCurrentBinding] = useState<string | undefined>(undefined);
+  const [uncertain, setUncertain] = useState<Set<string>>(() => new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState(false);
+  const [sendStates, setSendStates] = useState<Map<string, AcceptedSend>>(() => new Map());
   const [ready, setReady] = useState(false);
   const coordination = useRef<string | undefined>(undefined);
+  const selectionBinding = useRef<string | undefined>(undefined);
+  const restoredSelection = useRef<TrackingSelectionItem[]>([]);
+  const selectedRef = useRef(selected);
+
+  useEffect(() => { selectedRef.current = selected; }, [selected]);
+
+  useEffect(() => {
+    const pending = [...sendStates.values()].some(send => send.state === "queued" || send.state === "dispatching");
+    if (!bulkProgress && !pending) return;
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = ""; }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [bulkProgress, sendStates]);
+
+  useEffect(() => {
+    const pending = [...sendStates.values()].filter(send => send.state === "queued" || send.state === "dispatching");
+    if (!pending.length) return;
+    const controller = new AbortController();
+    let refreshing = false;
+    async function refresh() {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const updates: AcceptedSend[] = [];
+        let position = 0;
+        async function worker() {
+          while (position < pending.length && !controller.signal.aborted) {
+            const send = pending[position++];
+            try {
+              const result = await getResultSendOperation(send.assignmentId, send.operationId, controller.signal);
+              if (result.isRequester && result.operationId === send.operationId)
+                updates.push({ ...send, state: result.state, failureCode: result.failureCode });
+            } catch { /* Se conserva el estado pendiente hasta poder verificarlo. */ }
+          }
+        }
+        await Promise.all(Array.from({ length: Math.min(5, pending.length) }, worker));
+        if (controller.signal.aborted) return;
+        setSendStates(current => {
+          let next: Map<string, AcceptedSend> | undefined;
+          for (const update of updates) {
+            const previous = current.get(update.assignmentId);
+            if (previous?.operationId === update.operationId && (previous.state !== update.state || previous.failureCode !== update.failureCode)) {
+              next ??= new Map(current); next.set(update.assignmentId, update);
+            }
+          }
+          return next ?? current;
+        });
+      } finally { refreshing = false; }
+    }
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 5000);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, [sendStates]);
 
   useEffect(() => {
     const saved = takeTrackingView();
@@ -59,6 +121,9 @@ export function ActivityTrackingList() {
       setQuery(saved.query);
       setTextFilters({ student: saved.query.student, identification: saved.query.identification,
         activity: saved.query.activity, result: saved.query.result, specialFields: saved.query.specialFields });
+      restoredSelection.current = saved.selected ?? [];
+      selectionBinding.current = saved.binding;
+      setUncertain(new Set(saved.uncertain ?? []));
     }
     setReady(true);
   }, []);
@@ -74,6 +139,17 @@ export function ActivityTrackingList() {
     if (!ready) return;
     let active = true;
     const controller = new AbortController();
+    async function recoverBothReferences() {
+      const options = await getActivityTracking({ ...query, route: "", page: 1 }, "all", controller.signal);
+      if (!active) return;
+      setResult(options);
+      setResultQuery(query);
+      setNeedsCoordination(true);
+      setNeedsRoute(true);
+      setNotice("La coordinación y la ruta seleccionadas ya no están disponibles. Selecciónalas de nuevo.");
+      setError("");
+      setLoading(false);
+    }
     setLoading(true);
     void getActivityTracking(query, coordination.current, controller.signal).then(data => {
       if (!active) return;
@@ -97,7 +173,11 @@ export function ActivityTrackingList() {
           setError("");
           setLoading(false);
           return;
-        } catch (refreshError) { reason = refreshError; }
+        } catch (refreshError) {
+          if (refreshError instanceof TrackingReferenceError && refreshError.code === "route_reference_stale") {
+            try { await recoverBothReferences(); return; } catch (bothError) { reason = bothError; }
+          } else reason = refreshError;
+        }
       }
       if (reason instanceof TrackingReferenceError && reason.code === "route_reference_stale") {
         try {
@@ -111,21 +191,65 @@ export function ActivityTrackingList() {
           setError("");
           setLoading(false);
           return;
-        } catch (refreshError) { reason = refreshError; }
+        } catch (refreshError) {
+          if (refreshError instanceof TrackingReferenceError && refreshError.code === "coordination_reference_stale") {
+            try { await recoverBothReferences(); return; } catch (bothError) { reason = bothError; }
+          } else reason = refreshError;
+        }
       }
       if (active) { setResult(null); setError(reason instanceof Error ? reason.message : "No fue posible consultar el seguimiento."); setLoading(false); }
     });
     return () => { active = false; controller.abort(); };
   }, [query, attempt, ready]);
 
+  useEffect(() => {
+    if (!result || resultQuery !== query || loading || needsCoordination || needsRoute) return;
+    const controller = new AbortController();
+    const pending = [...selectedRef.current.values(), ...restoredSelection.current];
+    const ids = [...new Set([...result.items.filter(item => !item.retired).map(item => item.assignmentId), ...pending.map(item => item.assignmentId)])];
+    if (ids.length === 0) { setCapabilities(new Map()); return; }
+    setCheckingSelection(true);
+    void inspectBulk(ids, selectionBinding.current, controller.signal).then(data => {
+      selectionBinding.current = data.binding;
+      setCurrentBinding(data.binding);
+      const available = new Map(data.items.map(item => [item.assignmentId, item]));
+      setCapabilities(available);
+      const kept = pending.filter(item => available.get(item.assignmentId)?.status === "available");
+      if (kept.length !== pending.length) setNotice("Se quitaron actividades de la selección porque ya no se pueden editar.");
+      setSelected(new Map(kept.map(item => [item.assignmentId, item])));
+      restoredSelection.current = [];
+      setCheckingSelection(false);
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      if (error instanceof BulkTrackingError && error.code === "selection_session_changed") {
+        selectionBinding.current = undefined;
+        setCurrentBinding(undefined);
+        restoredSelection.current = [];
+        setSelected(new Map());
+        setUncertain(new Set());
+        setNotice("La sesión cambió; se limpió la selección.");
+        void inspectBulk(result.items.filter(item => !item.retired).map(item => item.assignmentId), undefined, controller.signal)
+          .then(data => {
+            if (controller.signal.aborted) return;
+            selectionBinding.current = data.binding;
+            setCurrentBinding(data.binding);
+            setCapabilities(new Map(data.items.map(item => [item.assignmentId, item])));
+          }).catch(() => { if (!controller.signal.aborted) setCapabilities(new Map()); });
+      } else {
+        setCapabilities(new Map());
+        setNotice("No fue posible verificar qué actividades se pueden editar.");
+      }
+      setCheckingSelection(false);
+    });
+    return () => controller.abort();
+  }, [result, resultQuery, query, loading, needsCoordination, needsRoute]);
+
   function change<K extends keyof TrackingQuery>(key: K, value: TrackingQuery[K]) {
-    setSelected(new Set());
     setNotice("");
     setQuery(current => ({ ...current, [key]: value, page: key === "page" ? value as number : 1 }));
   }
   function chooseCoordination(value: string) {
     if (!value) return;
-    setSelected(new Set());
     coordination.current = value;
     setNeedsCoordination(false);
     setNeedsRoute(false);
@@ -133,7 +257,6 @@ export function ActivityTrackingList() {
     setQuery(current => ({ ...current, page: 1 }));
   }
   function clearFilters() {
-    setSelected(new Set());
     coordination.current = undefined;
     setNeedsCoordination(false);
     setNeedsRoute(false);
@@ -145,26 +268,35 @@ export function ActivityTrackingList() {
   const resultsPending = loading || filtersPending || (result !== null && resultQuery !== query);
   function rememberView() {
     const page = filtersPending ? 1 : loading ? query.page : result?.page ?? query.page;
-    rememberTrackingView({ query: { ...query, ...textFilters, page }, coordination: coordination.current });
+    rememberTrackingView({ query: { ...query, ...textFilters, page }, coordination: coordination.current,
+      selected: [...selected.values()], binding: selectionBinding.current, uncertain: [...uncertain] });
   }
   const visibleItems = result && !resultsPending && !needsCoordination && !needsRoute ? result.items : [];
-  const selectedVisibleCount = visibleItems.filter(item => selected.has(item.assignmentId)).length;
-  const allVisibleSelected = visibleItems.length > 0 && selectedVisibleCount === visibleItems.length;
-  const selectionDisabled = resultsPending || visibleItems.length === 0;
+  const selectableItems = visibleItems.filter(item => !item.retired && !uncertain.has(item.assignmentId) && capabilities.get(item.assignmentId)?.status === "available");
+  const selectedVisibleCount = selectableItems.filter(item => selected.has(item.assignmentId)).length;
+  const allVisibleSelected = selectableItems.length > 0 && selectedVisibleCount === selectableItems.length;
+  const selectionDisabled = resultsPending || checkingSelection || selectableItems.length === 0;
+  const selectedKinds = new Set([...selected.keys()].map(id => capabilities.get(id)?.criterionKind));
+  const incompatible = selectedKinds.has("modules") || selectedKinds.size > 1;
+  const selectionUnverified = [...selected.keys()].some(id => capabilities.get(id)?.status !== "available");
   function togglePage(checked: boolean) {
-    setSelected(checked ? new Set(visibleItems.map(item => item.assignmentId)) : new Set());
-  }
-  function toggleRow(id: string, checked: boolean) {
     setSelected(current => {
-      const next = new Set(current);
-      if (checked) next.add(id); else next.delete(id);
+      const next = new Map(current);
+      for (const item of selectableItems) { if (checked) next.set(item.assignmentId, { assignmentId: item.assignmentId, student: item.student, activity: item.activity }); else next.delete(item.assignmentId); }
+      return next;
+    });
+  }
+  function toggleRow(item: TrackingItem, checked: boolean) {
+    setSelected(current => {
+      const next = new Map(current);
+      if (checked) next.set(item.assignmentId, { assignmentId: item.assignmentId, student: item.student, activity: item.activity }); else next.delete(item.assignmentId);
       return next;
     });
   }
   const input = (key: TextKey, label: string) => <>
     <label className={styles.visuallyHidden} htmlFor={`tracking-${key}`}>{`Filtrar por ${label}`}</label>
     <input className={styles.columnFilter} id={`tracking-${key}`} type="search" placeholder="Filtrar"
-      value={textFilters[key]} onChange={event => { setSelected(new Set()); setNotice(""); setTextFilters(current => ({ ...current, [key]: event.target.value })); }} />
+      value={textFilters[key]} onChange={event => { setNotice(""); setTextFilters(current => ({ ...current, [key]: event.target.value })); }} />
   </>;
   return <section className={`panel ${styles.directory}`} aria-labelledby="tracking-title">
     <h2 id="tracking-title" className={styles.visuallyHidden}>Seguimiento de actividades</h2>
@@ -183,8 +315,11 @@ export function ActivityTrackingList() {
           Incluir asignaciones retiradas
         </label>
         <button className="action-button" type="button" onClick={clearFilters}>Limpiar filtros</button>
+        <button className="action-button" type="button" disabled={selected.size === 0} onClick={() => setSelected(new Map())}>Limpiar selección</button>
+        <button className="action-button" type="button" disabled={selected.size === 0 || incompatible || selectionUnverified || checkingSelection || resultsPending} onClick={() => setBulkOpen(true)}>Editar</button>
       </div>
     </div>
+    {incompatible && <p role="alert">Las actividades seleccionadas tienen criterios distintos o se completan por módulos. Ajusta la selección para editar.</p>}
     {!error && !result && resultsPending && <p role="status">Cargando seguimiento…</p>}
     {error && <div role="alert"><p>{error}</p><button className="action-button" type="button" onClick={() => { setError(""); setAttempt(x => x + 1); }}>Reintentar</button></div>}
     {notice && <p role="status">{notice}</p>}
@@ -242,7 +377,12 @@ export function ActivityTrackingList() {
               router.push(href);
             }}>
             <td className={styles.selectionCell}><label className={styles.checkboxTarget}><input className={styles.checkbox} type="checkbox" aria-label={`Seleccionar ${display(item.student)} · ${display(item.activity)}${item.retired ? " (retirada)" : ""}`}
-              checked={selected.has(item.assignmentId)} disabled={selectionDisabled} onChange={event => toggleRow(item.assignmentId, event.target.checked)} /></label></td>
+              checked={selected.has(item.assignmentId)} disabled={resultsPending || checkingSelection || item.retired || uncertain.has(item.assignmentId) || capabilities.get(item.assignmentId)?.status !== "available"}
+              title={item.retired ? "La asignación está retirada." : uncertain.has(item.assignmentId) ? "El resultado anterior no se confirmó; abre la actividad y confirma la revisión." : capabilities.get(item.assignmentId)?.status !== "available" ? "No se puede verificar la edición de esta actividad." : undefined}
+              onChange={event => toggleRow(item, event.target.checked)} /></label>
+              {!checkingSelection && !resultsPending && (item.retired || uncertain.has(item.assignmentId) || capabilities.get(item.assignmentId)?.status !== "available") &&
+                <span className={styles.selectionReason}>{item.retired ? "No editable" : uncertain.has(item.assignmentId) ? "Resultado sin confirmar" : "No se puede editar"}</span>}
+            </td>
             <td><Display value={item.student} /></td><td><Display value={item.identification} /></td><td><Display value={item.coordination} /></td>
             <td><Link className={styles.activityName} href={href} aria-label={`Abrir seguimiento de ${display(item.activity)} para ${display(item.student)}${item.retired ? " (retirada)" : ""}`}
               onClick={event => { if (!event.defaultPrevented && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) rememberView(); }}><Display value={item.activity} /></Link>
@@ -262,5 +402,11 @@ export function ActivityTrackingList() {
         <button className="action-button" type="button" disabled={result.page >= result.totalPages} onClick={() => change("page", result.page + 1)}>Siguiente</button>
       </div>}
     </>}
+    {bulkOpen && <ActivityTrackingBulkDialog items={[...selected.values()]} capabilities={capabilities} binding={currentBinding} onClose={() => setBulkOpen(false)}
+      onProgressChange={setBulkProgress} sendStates={sendStates}
+      onAccepted={rows => setSendStates(current => { const next = new Map(current); rows.forEach(row => next.set(row.assignmentId, row)); return next; })}
+      onRemove={id => setSelected(current => { const next = new Map(current); next.delete(id); return next; })}
+      onSaved={ids => { setSelected(current => { const next = new Map(current); ids.forEach(id => next.delete(id)); return next; }); setAttempt(value => value + 1); }}
+      onUncertain={ids => { if (ids.length === 0) return; setUncertain(current => new Set([...current, ...ids])); setSelected(current => { const next = new Map(current); ids.forEach(id => next.delete(id)); return next; }); setNotice("Hay resultados sin confirmar. Abre cada actividad, revisa el resultado y confirma la revisión para volver a seleccionarla."); }} />}
   </section>;
 }

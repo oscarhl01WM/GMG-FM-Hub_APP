@@ -62,7 +62,8 @@ export function SessionNavigation() {
   const synchronizationActive = pathname === "/admin/synchronization" || pathname.startsWith("/admin/synchronization/");
   const adminOpen = adminOverride?.pathname === pathname ? adminOverride.open : activityTypesActive || synchronizationActive || activitiesActive || routesActive;
   const reportActive = pathname === "/shared/queries/activity-tracking" || pathname.startsWith("/shared/queries/activity-tracking/");
-  const queriesOpen = queriesOverride?.pathname === pathname ? queriesOverride.open : reportActive;
+  const individualResultsActive = pathname === "/shared/queries/student-activity-results" || pathname.startsWith("/shared/queries/student-activity-results/");
+  const queriesOpen = queriesOverride?.pathname === pathname ? queriesOverride.open : reportActive || individualResultsActive;
   const coverageActive = pathname === "/coverage" || pathname.startsWith("/coverage/");
   return <>
     <div className="nav-primary">
@@ -82,6 +83,8 @@ export function SessionNavigation() {
           <div className="nav-submenu" id={queriesMenuId} hidden={!queriesOpen}>
             <Link className="nav-link" href="/shared/queries/activity-tracking"
               aria-current={reportActive ? "page" : undefined}>Seguimiento agregado</Link>
+            <Link className="nav-link" href="/shared/queries/student-activity-results"
+              aria-current={individualResultsActive ? "page" : undefined}>Resultados por estudiante y actividad</Link>
           </div>
         </div>}
       {session && !session.mustChangePassword && session.role === "Coordination" &&

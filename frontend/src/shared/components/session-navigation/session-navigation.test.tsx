@@ -182,3 +182,13 @@ it("no muestra Consultas sin sesión o con cambio de contraseña pendiente", asy
   await screen.findByRole("link", { name: "Cambiar contraseña", hidden: true });
   expect(screen.queryByRole("button", { name: /Consultas/ })).not.toBeInTheDocument();
 });
+
+
+it.each(["SuperAdmin", "Coordination"])("muestra resultados individuales y mantiene REP-02 para %s", async role => {
+  mockPathname = "/shared/queries/student-activity-results";
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role, email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  expect(await screen.findByRole("link", { name: "Resultados por estudiante y actividad" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "Seguimiento agregado" })).toHaveAttribute("href", "/shared/queries/activity-tracking");
+  expect(screen.getByRole("button", { name: /Consultas/ })).toHaveAttribute("aria-expanded", "true");
+});

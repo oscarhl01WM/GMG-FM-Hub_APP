@@ -79,6 +79,8 @@ it("actualiza el estado pendiente sin reemplazar los cambios locales", async () 
   try {
     render(<ActivityResultForm assignmentId="asignacion" />);
     await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText(/envío pendiente a HubSpot/i)).toBeInTheDocument();
+    expect(requestResultSend).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(/detalle/i), { target: { value: "mi cambio" } });
     await act(async () => { jest.advanceTimersByTime(5000); await Promise.resolve(); });
     expect(screen.getByLabelText(/detalle/i)).toHaveValue("mi cambio");
