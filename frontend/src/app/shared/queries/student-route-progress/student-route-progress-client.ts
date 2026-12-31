@@ -10,7 +10,7 @@ export type ReportItem = { rowId: string; student: ReportValue; identification: 
   trackingStatus: string };
 export type ReportPage = { items: ReportItem[]; page: number; pageSize: number; totalItems: number; totalPages: number;
   pageAdjusted: boolean; filters: { periods: ReportOption[]; routes: ReportOption[]; coordinations: ReportOption[] };
-  selectedCoordination: string; dataStatus: { partial: boolean; outdated: boolean } };
+  selectedCoordination: string; dataStatus: { partial: boolean; outdated: boolean; resultsPartial?: boolean; routeOptionsPartial?: boolean; periodOptionsPartial?: boolean; coordinationOptionsPartial?: boolean } };
 
 export class ReportReferenceError extends Error {
   constructor(public readonly code: string) { super("La selección ya no está disponible. Selecciona una opción actual."); }

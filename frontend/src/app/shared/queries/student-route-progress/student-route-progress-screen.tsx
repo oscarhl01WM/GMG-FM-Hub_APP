@@ -8,6 +8,13 @@ const initialFilters: ReportFilters = { businessState: "Activo", period: "", rou
 const statuses: Record<string, string> = { green: "Adecuado", yellow: "Atención", orange: "Prioridad alta", red: "Crítico",
   no_results: "Sin resultados", insufficient_results: "Sin resultados suficientes", no_route: "Sin ruta", unavailable: "No disponible" };
 
+const trackingDescriptions: Record<string, string> = {
+  green: "Hasta 10 % de actividades evaluadas reprobadas",
+  yellow: "Más de 10 % y hasta 30 % de actividades evaluadas reprobadas",
+  orange: "Más de 30 % y hasta 60 % de actividades evaluadas reprobadas",
+  red: "Más de 60 % de actividades evaluadas reprobadas",
+};
+
 function Display({ value }: { value: ReportValue }) {
   return <>{value.state === "available" ? value.value : value.state === "missing" ? "Sin dato" : "No disponible"}</>;
 }
@@ -15,7 +22,7 @@ function Progress({ item }: { item: ReportItem }) {
   const p = item.routeProgress;
   if (p.status === "no_route") return <>0 %</>;
   if (p.status !== "available" || p.completed === null || p.total === null || p.percentage === null) return <>No disponible</>;
-  const approximate = p.total > 0 && p.completed * 100 !== p.percentage * p.total;
+  const approximate = p.total > 0 && p.completed * 10000 !== Math.round(p.percentage * 100) * p.total;
   return <>{p.completed}/{p.total} · {approximate && <span aria-label="Aproximadamente">≈</span>}{p.percentage.toLocaleString("es-CR", { maximumFractionDigits: 2 })} %</>;
 }
 
@@ -68,6 +75,8 @@ export function StudentRouteProgressScreen() {
     coordination.current = "all"; setStale(null); setLoading(true); setError(""); setPage(1);
     setFilters({ ...initialFilters }); setAttempt(value => value + 1);
   }
+  const resultsPartial = data ? (data.dataStatus.resultsPartial ?? data.dataStatus.partial) : false;
+  const optionsPartial = data && (data.dataStatus.routeOptionsPartial || data.dataStatus.periodOptionsPartial || data.dataStatus.coordinationOptionsPartial);
   return <section className={"panel " + styles.report} aria-labelledby="progress-heading">
     <h2 id="progress-heading" className={styles.visuallyHidden}>Avance de ruta</h2>
     <div className={styles.toolbar}><p>Consulta el avance de cada estudiante respecto a su ruta asignada.</p>
@@ -107,7 +116,8 @@ export function StudentRouteProgressScreen() {
       onClick={() => { setLoading(true); setError(""); setAttempt(value => value + 1); }}>Reintentar</button>}</div>}
     {!loading && data && !stale && <>
       {(data.dataStatus.partial || data.dataStatus.outdated) && <div role="alert" className={styles.warning}>
-        {data.dataStatus.partial && <p>Los resultados, filtros y totales pueden estar incompletos.</p>}
+        {resultsPartial && <p>Los resultados y totales pueden estar incompletos.</p>}
+        {optionsPartial && <p>Las opciones de filtro pueden estar incompletas.</p>}
         {data.dataStatus.outdated && <p>Algunos datos no se pudieron actualizar y tienen más de 24 horas.</p>}
       </div>}
       {data.pageAdjusted && <p role="status">La página solicitada cambió; se muestra una página disponible.</p>}
@@ -115,18 +125,21 @@ export function StudentRouteProgressScreen() {
         <table className={styles.table}><thead><tr><th scope="col">Estudiante</th><th scope="col">Identificación</th>
           <th scope="col">Especialidad</th><th scope="col">Coordinación</th><th scope="col">Período de permanencia</th>
           <th scope="col">Estado del negocio</th><th scope="col">Ruta</th><th scope="col">Avance</th><th scope="col">Estado de seguimiento</th></tr></thead>
-          <tbody>{data.items.length === 0 ? <tr><td className={styles.empty} colSpan={9}>{data.dataStatus.partial
+          <tbody>{data.items.length === 0 ? <tr><td className={styles.empty} colSpan={9}>{resultsPartial
             ? "No hay coincidencias confirmadas; la búsqueda es parcial porque algunos datos no están disponibles."
             : "No hay estudiantes para los filtros seleccionados."}</td></tr> : data.items.map(row => <tr key={row.rowId}>
               <td><Display value={row.student} /></td><td><Display value={row.identification} /></td><td><Display value={row.specialty} /></td>
               <td><Display value={row.coordination} /></td><td><Display value={row.period} /></td><td>{row.businessState}</td>
               <td>{row.currentRoute.status === "no_route" ? "Sin ruta" : row.currentRoute.status === "available"
                 ? row.currentRoute.name + " · v" + row.currentRoute.versionNumber : "No disponible"}</td>
-              <td><Progress item={row} /></td><td><span className={styles[row.trackingStatus] ?? ""}>{statuses[row.trackingStatus] ?? "No disponible"}</span></td>
+              <td><Progress item={row} /></td><td><span className={styles[row.trackingStatus] ?? ""} title={trackingDescriptions[row.trackingStatus]}>
+                {statuses[row.trackingStatus] ?? "No disponible"}
+                {trackingDescriptions[row.trackingStatus] && <span className={styles.visuallyHidden}>{" — " + trackingDescriptions[row.trackingStatus]}</span>}
+              </span></td>
             </tr>)}</tbody>
         </table>
       </div>
-      <div className={styles.pagination}><span>{data.dataStatus.partial ? "Coincidencias confirmadas" : "Total"}: {data.totalItems}</span>
+      <div className={styles.pagination}><span>{resultsPartial ? "Coincidencias confirmadas" : "Total"}: {data.totalItems}</span>
         <button className="action-button" type="button" disabled={data.page <= 1} onClick={() => { setPage(data.page - 1); setLoading(true); }}>Anterior</button>
         <span>Página {data.page} de {Math.max(1, data.totalPages)}</span>
         <button className="action-button" type="button" disabled={data.page >= data.totalPages} onClick={() => { setPage(data.page + 1); setLoading(true); }}>Siguiente</button>
