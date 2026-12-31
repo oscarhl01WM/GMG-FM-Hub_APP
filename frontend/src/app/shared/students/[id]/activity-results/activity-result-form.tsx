@@ -38,6 +38,7 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
   const saveButton = useRef<HTMLButtonElement>(null);
   const [detail, setDetail] = useState(initial);
   const [values, setValues] = useState<ActivityResultValues>(initial.values);
+  const [phoneValuesRevision, setPhoneValuesRevision] = useState(0);
   const [preview, setPreview] = useState<Evaluation | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -71,6 +72,11 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
   }, [detail.assignmentId, detail.studentId, detail.hasTemporarySendProtection]);
 
   function changeValues(next: ActivityResultValues) { setValues(next); setPreview(null); setNotice(""); }
+  // Reset phone drafts only when server values replace the editable document, not during conflict comparison.
+  function replaceValues(next: ActivityResultValues) {
+    setValues(next);
+    setPhoneValuesRevision(revision => revision + 1);
+  }
   function setNumericValidity(id: string, valid: boolean) {
     if (!valid) setPreview(null);
     setInvalidNumericFields(previous => {
@@ -91,7 +97,7 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
     try {
       saved = await saveResult(detail.assignmentId, proposal());
     } catch (reason) { setPreview(null); showError(reason); setBusy(false); return; }
-    setValues(saved.values);
+    replaceValues(saved.values);
     setDetail(previous => ({ ...previous, values: saved.values, version: saved.version, evaluation: saved.evaluation,
       hasConfirmedSync: saved.hasConfirmedSync, lastConfirmedAt: saved.lastConfirmedAt, protectedFieldIds: saved.protectedFieldIds }));
     setPreview(null); setCorrecting(false); setConflict(false); setLatest(null);
@@ -101,7 +107,7 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
       const refreshed = await getActivityResult(detail.assignmentId);
       if (refreshed.assignmentId.toLowerCase() !== detail.assignmentId.toLowerCase() ||
           refreshed.studentId.toLowerCase() !== detail.studentId.toLowerCase()) throw new Error("Identidad incorrecta");
-      setDetail(refreshed); setValues(refreshed.values);
+      setDetail(refreshed); replaceValues(refreshed.values);
     } catch {
       setDetail(previous => ({ ...previous, canEdit: false }));
       setNotice(`${success} No fue posible actualizar la vista. Cierra y vuelve a abrir el seguimiento para consultar su estado actual.`);
@@ -188,7 +194,7 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
       const refreshed = await getActivityResult(detail.assignmentId);
       if (refreshed.assignmentId.toLowerCase() !== detail.assignmentId.toLowerCase() ||
           refreshed.studentId.toLowerCase() !== detail.studentId.toLowerCase()) throw new Error("Identidad incorrecta");
-      setDetail(refreshed); setValues(refreshed.values); setCorrecting(false);
+      setDetail(refreshed); replaceValues(refreshed.values); setCorrecting(false);
       try { sessionStorage.removeItem(operationStorageKey); } catch { /* Se mantiene la referencia para recuperación. */ }
     } catch {
       setDetail(previous => ({ ...previous, canEdit: false }));
@@ -229,7 +235,7 @@ function ActivityResultEditor({ initial }: { initial: ActivityResultDetail }) {
       }) : <CriterionInput name={detail.criterion.kind === "minimumGrade" ? "Calificación" : detail.criterion.kind === "attendance" ? "Asistencia" : "Aprobación"}
         criterion={detail.criterion} value={values.criterionValue} disabled={protectedCriterion}
         onChange={next => changeValues({ ...values, criterionValue: next })} />}
-      {fields.map(field => <FieldInput key={field.id} field={field}
+      {fields.map(field => <FieldInput key={field.propertyType === "phoneNumber" ? `${field.id}:${phoneValuesRevision}` : field.id} field={field}
         value={values.fields.find(item => item.fieldId === field.id)?.value ?? null}
         disabled={fieldIsProtected(field.id)} onValidityChange={valid => setNumericValidity(field.id, valid)}
         onChange={next => changeValues({ ...values, fields: values.fields.map(item => item.fieldId === field.id ? { ...item, value: next } : item) })} />)}

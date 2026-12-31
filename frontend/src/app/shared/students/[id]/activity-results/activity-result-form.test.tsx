@@ -666,3 +666,99 @@ it("informa el guardado exitoso y bloquea la edición si falla la actualización
   expect(screen.getByLabelText(/calificación/i)).toBeDisabled();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
+
+it("actualiza el teléfono y la extensión al releer tras guardar y usa el número actualizado en la siguiente captura", async () => {
+  const initial: ActivityResultDetail = { ...detail,
+    template: { ...detail.template, specialProperties: [{ id: "telefono", name: "Teléfono", propertyType: "phoneNumber", isRequiredForCompletion: false }] },
+    values: { ...detail.values, fields: [...detail.values.fields, { fieldId: "telefono", value: "+50622220000 ext 123" }] } };
+  const refreshed: ActivityResultDetail = { ...initial, version: "actualizada",
+    values: { ...initial.values, fields: [...detail.values.fields, { fieldId: "telefono", value: "+50688887777 ext 456" }] } };
+  jest.mocked(getActivityResult).mockResolvedValueOnce(initial).mockResolvedValue(refreshed);
+  jest.mocked(evaluateResult).mockResolvedValue(initial.evaluation);
+  jest.mocked(saveResult).mockResolvedValue({ id: "r", version: "guardada", values: initial.values,
+    evaluation: initial.evaluation, hasConfirmedSync: false, lastConfirmedAt: null, protectedFieldIds: [] });
+  render(<ActivityResultForm assignmentId="asignacion" />);
+  expect(await screen.findByLabelText(/teléfono/i)).toHaveValue("2222-0000");
+  fireEvent.click(screen.getByRole("button", { name: "Guardar avance" }));
+  await waitFor(() => expect(screen.getByLabelText(/teléfono/i)).toHaveValue("8888-7777"));
+  expect(screen.getByLabelText("Extensión (opcional)")).toHaveValue("456");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Guardar avance" })).toBeEnabled());
+  fireEvent.change(screen.getByLabelText("Extensión (opcional)"), { target: { value: "789" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar avance" }));
+  await waitFor(() => expect(evaluateResult).toHaveBeenLastCalledWith("asignacion", expect.objectContaining({ version: "actualizada",
+    values: expect.objectContaining({ fields: expect.arrayContaining([{ fieldId: "telefono", value: "+50688887777 ext 789" }]) }) })));
+});
+
+it("muestra el teléfono histórico inválido y bloquea el guardado si aparece al releer", async () => {
+  const initial: ActivityResultDetail = { ...detail,
+    template: { ...detail.template, specialProperties: [{ id: "telefono", name: "Teléfono", propertyType: "phoneNumber", isRequiredForCompletion: false }] },
+    values: { ...detail.values, fields: [...detail.values.fields, { fieldId: "telefono", value: "+50622220000" }] } };
+  const refreshed: ActivityResultDetail = { ...initial, version: "actualizada",
+    values: { ...initial.values, fields: [...detail.values.fields, { fieldId: "telefono", value: "uio" }] } };
+  jest.mocked(getActivityResult).mockResolvedValueOnce(initial).mockResolvedValue(refreshed);
+  jest.mocked(evaluateResult).mockResolvedValue(initial.evaluation);
+  jest.mocked(saveResult).mockResolvedValue({ id: "r", version: "guardada", values: initial.values,
+    evaluation: initial.evaluation, hasConfirmedSync: false, lastConfirmedAt: null, protectedFieldIds: [] });
+  render(<ActivityResultForm assignmentId="asignacion" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Guardar avance" }));
+  await waitFor(() => expect(screen.getByLabelText(/teléfono/i)).toHaveValue("uio"));
+  expect(screen.getByRole("alert")).toHaveTextContent(/teléfono guardado no tiene un formato válido/i);
+  expect(screen.getByRole("button", { name: "Guardar avance" })).toBeDisabled();
+});
+
+it("conserva un teléfono incompleto durante una actualización de estado en segundo plano", async () => {
+  const initial: ActivityResultDetail = { ...detail, hasTemporarySendProtection: true, temporarySendState: "dispatching", pendingProtectedFieldIds: [],
+    template: { ...detail.template, specialProperties: [{ id: "telefono", name: "Teléfono", propertyType: "phoneNumber", isRequiredForCompletion: false }] },
+    values: { ...detail.values, fields: [...detail.values.fields, { fieldId: "telefono", value: "+50622220000" }] } };
+  const refreshed: ActivityResultDetail = { ...initial, hasTemporarySendProtection: false, temporarySendState: null, version: "actualizada",
+    values: { ...initial.values, fields: [...detail.values.fields, { fieldId: "telefono", value: "+50688887777" }] } };
+  jest.mocked(getActivityResult).mockResolvedValueOnce(initial).mockResolvedValue(refreshed);
+  jest.useFakeTimers();
+  try {
+    render(<ActivityResultForm assignmentId="asignacion" />);
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.change(screen.getByLabelText(/teléfono/i), { target: { value: "123" } });
+    expect(screen.getByRole("button", { name: "Guardar avance" })).toBeDisabled();
+    await act(async () => { jest.advanceTimersByTime(5000); await Promise.resolve(); });
+    expect(screen.getByLabelText(/teléfono/i)).toHaveValue("123");
+    expect(screen.getByRole("button", { name: "Guardar avance" })).toBeDisabled();
+    expect(screen.queryByText(/envío pendiente a HubSpot/i)).not.toBeInTheDocument();
+  } finally { jest.useRealTimers(); }
+});
+
+it("conserva el teléfono editado al comparar una versión concurrente", async () => {
+  const initial: ActivityResultDetail = { ...detail,
+    template: { ...detail.template, specialProperties: [{ id: "telefono", name: "Teléfono", propertyType: "phoneNumber", isRequiredForCompletion: false }] },
+    values: { ...detail.values, fields: [...detail.values.fields, { fieldId: "telefono", value: "+50622220000" }] } };
+  const latest: ActivityResultDetail = { ...initial, version: "actualizada",
+    values: { ...initial.values, fields: [...detail.values.fields, { fieldId: "telefono", value: "+50688887777" }] } };
+  jest.mocked(getActivityResult).mockResolvedValueOnce(initial).mockResolvedValue(latest);
+  jest.mocked(evaluateResult).mockRejectedValueOnce(new GradeHistoryError(409)).mockResolvedValue(initial.evaluation);
+  jest.mocked(saveResult).mockResolvedValue({ id: "r", version: "guardada", values: initial.values,
+    evaluation: initial.evaluation, hasConfirmedSync: false, lastConfirmedAt: null, protectedFieldIds: [] });
+  render(<ActivityResultForm assignmentId="asignacion" />);
+  fireEvent.change(await screen.findByLabelText(/teléfono/i), { target: { value: "77776666" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar avance" }));
+  fireEvent.click(await screen.findByRole("button", { name: /comparar con la versión actual/i }));
+  expect(await screen.findByText("+50688887777")).toBeInTheDocument();
+  expect(screen.getByLabelText(/teléfono/i)).toHaveValue("7777-6666");
+  fireEvent.change(screen.getByLabelText("Extensión (opcional)"), { target: { value: "123" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar avance" }));
+  await waitFor(() => expect(evaluateResult).toHaveBeenLastCalledWith("asignacion", expect.objectContaining({ version: "actualizada",
+    values: expect.objectContaining({ fields: expect.arrayContaining([{ fieldId: "telefono", value: "+50677776666 ext 123" }]) }) })));
+});
+
+it("refresca el teléfono cuando se confirma la solicitud de envío", async () => {
+  const initial: ActivityResultDetail = { ...detail, version: "guardada", canRequestSend: true,
+    evaluation: { criterionState: "passed", missingRequiredFieldIds: [], wouldComplete: true },
+    template: { ...detail.template, specialProperties: [{ id: "telefono", name: "Teléfono", propertyType: "phoneNumber", isRequiredForCompletion: false }] },
+    values: { ...detail.values, fields: [...detail.values.fields, { fieldId: "telefono", value: "+50622220000" }] } };
+  const refreshed: ActivityResultDetail = { ...initial, version: "actualizada", canRequestSend: false,
+    values: { ...initial.values, fields: [...detail.values.fields, { fieldId: "telefono", value: "+50688887777 ext 456" }] } };
+  jest.mocked(getActivityResult).mockResolvedValueOnce(initial).mockResolvedValue(refreshed);
+  jest.mocked(requestResultSend).mockImplementation(async (_, request) => ({ operationId: request.operationId, state: "queued", resultVersion: initial.version }));
+  render(<ActivityResultForm assignmentId="asignacion" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Enviar a HubSpot" }));
+  await waitFor(() => expect(screen.getByLabelText(/teléfono/i)).toHaveValue("8888-7777"));
+  expect(screen.getByLabelText("Extensión (opcional)")).toHaveValue("456");
+});
