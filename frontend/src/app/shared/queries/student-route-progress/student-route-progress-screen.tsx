@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ReportColumns } from "@/shared/components/report-columns/report-columns";
+import { ReportExport } from "@/shared/components/report-export/report-export";
 import { getStudentRouteProgress, type ReportFilters, type ReportItem, type ReportPage, type ReportValue } from "./student-route-progress-client";
 import styles from "./student-route-progress.module.css";
 
@@ -26,7 +28,38 @@ function Progress({ item }: { item: ReportItem }) {
   return <>{p.completed}/{p.total} · {approximate && <span aria-label="Aproximadamente">≈</span>}{p.percentage.toLocaleString("es-CR", { maximumFractionDigits: 2 })} %</>;
 }
 
+const reportColumns: { id: string; label: string; initiallyVisible?: boolean; render: (row: ReportItem) => ReactNode }[] = [
+  { id: "student", label: "Estudiante", render: row => <Display value={row.student} /> },
+  { id: "identification", label: "Identificación", render: row => <Display value={row.identification} /> },
+  { id: "specialty", label: "Especialidad", render: row => <Display value={row.specialty} /> },
+  { id: "coordination", label: "Coordinación", render: row => <Display value={row.coordination} /> },
+  { id: "period", label: "Período de permanencia", render: row => <Display value={row.period} /> },
+  { id: "businessState", label: "Estado del negocio", render: row => row.businessState },
+  { id: "route", label: "Ruta", render: row => row.currentRoute.status === "no_route" ? "Sin ruta" :
+    row.currentRoute.status === "available" ? row.currentRoute.name + " · v" + row.currentRoute.versionNumber : "No disponible" },
+  { id: "progress", label: "Avance", render: row => <Progress item={row} /> },
+  { id: "trackingStatus", label: "Estado de seguimiento", render: row =>
+    <span className={styles[row.trackingStatus] ?? ""} title={trackingDescriptions[row.trackingStatus]}>
+      {statuses[row.trackingStatus] ?? "No disponible"}
+      {trackingDescriptions[row.trackingStatus] && <span className={styles.visuallyHidden}>{" — " + trackingDescriptions[row.trackingStatus]}</span>}
+    </span> },
+  { id: "firstName", label: "Nombre", initiallyVisible: false, render: row => <Display value={row.firstName ?? { state: "unavailable" }} /> },
+  { id: "lastName", label: "Apellidos", initiallyVisible: false, render: row => <Display value={row.lastName ?? { state: "unavailable" }} /> },
+  { id: "email", label: "Correo", initiallyVisible: false, render: row => <Display value={row.email ?? { state: "unavailable" }} /> },
+  { id: "phone", label: "Teléfono", initiallyVisible: false, render: row => <Display value={row.phone ?? { state: "unavailable" }} /> },
+  { id: "localStudentId", label: "ID de estudiante", initiallyVisible: false, render: row => <Display value={row.localStudentId ?? { state: "unavailable" }} /> },
+  { id: "hubspotDealId", label: "ID de negocio en HubSpot", initiallyVisible: false, render: row => <Display value={row.hubspotDealId ?? { state: "unavailable" }} /> },
+  { id: "hubspotContactId", label: "ID de contacto en HubSpot", initiallyVisible: false, render: row => <Display value={row.hubspotContactId ?? { state: "unavailable" }} /> },
+  { id: "associationGeneration", label: "Generación de asociación", initiallyVisible: false, render: row => <Display value={row.associationGeneration ?? { state: "unavailable" }} /> },
+  { id: "pipeline", label: "Pipeline", initiallyVisible: false, render: row => <Display value={row.pipeline ?? { state: "unavailable" }} /> },
+  { id: "technicalSpecialty", label: "Especialidad técnica", initiallyVisible: false, render: row => <Display value={row.technicalSpecialty ?? { state: "unavailable" }} /> },
+  { id: "hubspotSpecialty", label: "Especialidad de HubSpot", initiallyVisible: false, render: row => <Display value={row.hubspotSpecialty ?? { state: "unavailable" }} /> },
+  { id: "archived", label: "Archivado", initiallyVisible: false, render: row => <Display value={row.archived ?? { state: "unavailable" }} /> },
+];
+
 export function StudentRouteProgressScreen() {
+  const [selectedColumns, setSelectedColumns] = useState(() => reportColumns.filter(column => column.initiallyVisible !== false).map(column => column.id));
+  const visibleColumns = reportColumns.filter(column => selectedColumns.includes(column.id));
   const [filters, setFilters] = useState<ReportFilters>(initialFilters);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -80,9 +113,16 @@ export function StudentRouteProgressScreen() {
   return <section className={"panel " + styles.report} aria-labelledby="progress-heading">
     <h2 id="progress-heading" className={styles.visuallyHidden}>Avance de ruta</h2>
     <div className={styles.toolbar}><p>Consulta el avance de cada estudiante respecto a su ruta asignada.</p>
-      <label>Filas por página<select value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1); setLoading(true); }}>
-        {[10, 25, 50].map(size => <option key={size} value={size}>{size}</option>)}
-      </select></label>
+      <div className={styles.toolbarActions} role="group" aria-label="Opciones de tabla">
+        <ReportColumns columns={reportColumns} selected={selectedColumns} onChange={setSelectedColumns} />
+        <ReportExport report="student-route-progress" columns={selectedColumns}
+          filters={{ businessState: filters.businessState, period: filters.period || null, route: filters.route || null,
+            coordination: data?.selectedCoordination ?? filters.coordination, trackingStatus: filters.trackingStatus || null }}
+          disabled={loading || !!error || !!stale || !data || (data.totalItems === 0 && !resultsPartial)} />
+        <label>Filas por página<select value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1); setLoading(true); }}>
+          {[10, 25, 50].map(size => <option key={size} value={size}>{size}</option>)}
+        </select></label>
+      </div>
     </div>
     <div className={styles.filters}>
       <label>Estado del negocio<select value={filters.businessState} onChange={e => changeFilter("businessState", e.target.value)}>
@@ -122,21 +162,12 @@ export function StudentRouteProgressScreen() {
       </div>}
       {data.pageAdjusted && <p role="status">La página solicitada cambió; se muestra una página disponible.</p>}
       <div className={"table-scroll " + styles.tableScroll} role="region" aria-label="Tabla de avance de ruta" tabIndex={0}>
-        <table className={styles.table}><thead><tr><th scope="col">Estudiante</th><th scope="col">Identificación</th>
-          <th scope="col">Especialidad</th><th scope="col">Coordinación</th><th scope="col">Período de permanencia</th>
-          <th scope="col">Estado del negocio</th><th scope="col">Ruta</th><th scope="col">Avance</th><th scope="col">Estado de seguimiento</th></tr></thead>
-          <tbody>{data.items.length === 0 ? <tr><td className={styles.empty} colSpan={9}>{resultsPartial
+        <table className={styles.table} style={{ minWidth: `${visibleColumns.length * 8}rem` }}>
+          <thead><tr>{visibleColumns.map(column => <th key={column.id} scope="col">{column.label}</th>)}</tr></thead>
+          <tbody>{data.items.length === 0 ? <tr><td className={styles.empty} colSpan={visibleColumns.length}>{resultsPartial
             ? "No hay coincidencias confirmadas; la búsqueda es parcial porque algunos datos no están disponibles."
-            : "No hay estudiantes para los filtros seleccionados."}</td></tr> : data.items.map(row => <tr key={row.rowId}>
-              <td><Display value={row.student} /></td><td><Display value={row.identification} /></td><td><Display value={row.specialty} /></td>
-              <td><Display value={row.coordination} /></td><td><Display value={row.period} /></td><td>{row.businessState}</td>
-              <td>{row.currentRoute.status === "no_route" ? "Sin ruta" : row.currentRoute.status === "available"
-                ? row.currentRoute.name + " · v" + row.currentRoute.versionNumber : "No disponible"}</td>
-              <td><Progress item={row} /></td><td><span className={styles[row.trackingStatus] ?? ""} title={trackingDescriptions[row.trackingStatus]}>
-                {statuses[row.trackingStatus] ?? "No disponible"}
-                {trackingDescriptions[row.trackingStatus] && <span className={styles.visuallyHidden}>{" — " + trackingDescriptions[row.trackingStatus]}</span>}
-              </span></td>
-            </tr>)}</tbody>
+            : "No hay estudiantes para los filtros seleccionados."}</td></tr> : data.items.map(row =>
+            <tr key={row.rowId}>{visibleColumns.map(column => <td key={column.id}>{column.render(row)}</td>)}</tr>)}</tbody>
         </table>
       </div>
       <div className={styles.pagination}><span>{resultsPartial ? "Coincidencias confirmadas" : "Total"}: {data.totalItems}</span>
