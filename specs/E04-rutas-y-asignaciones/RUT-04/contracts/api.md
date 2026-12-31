@@ -1,6 +1,6 @@
-# Contrato HTTP de diseño — asignación adicional RUT-04
+# Contrato HTTP — asignación adicional RUT-04
 
-**Revisión**: diseño 2, 2026-12-30, con precisiones A1/A2; `/api/v1`. Sustituye el contrato anterior de previews/operaciones durables conforme al [ajuste aprobado](../ajuste-alcance.md). Ningún endpoint nuevo está implementado todavía. [OpenAPI](openapi.yaml) es su representación estructurada; DTO separados de entidades EF.
+**Revisión**: diseño 2, 2026-12-30, con precisiones A1/A2; `/api/v1`. Sustituye el contrato anterior de previews/operaciones durables conforme al [ajuste aprobado](../ajuste-alcance.md). Las siete operaciones están implementadas localmente y verificadas; ver [resultados](../verificacion.md). [OpenAPI](openapi.yaml) es su representación estructurada; DTO separados de entidades EF.
 
 ## Acceso y reglas comunes
 
@@ -22,7 +22,7 @@ La pantalla combina conjuntos manuales, filtrados y exclusiones para conservar s
 
 `GET /api/v1/activity-assignment-catalog?search=texto&page=1&expectedCatalogRevision=opaco`
 
-200: `{ items, page, pageSize: 20, totalCount, catalogRevision }`. Item: `{ activityId, name, typeId, typeName, presentationLabel }`, con etiqueta nullable «Opción n» para homónimos calculada antes de paginar. Solo visibles/configuración válida; no mostrar `SourceValue` ni IDs como criterio visual. Una actividad activa o retirada no se excluye por su historial: la revisión distingue cada negocio.
+200: `{ items, page, pageSize: 20, totalCount, catalogRevision }`. Item: `{ activityId, name, typeId, typeName, presentationLabel }`, con etiqueta nullable «Opción n» para homónimos calculada sobre todo el catálogo elegible antes de buscar y paginar; se conserva entre filtros de la misma base. Solo visibles/configuración válida; no mostrar `SourceValue` ni IDs como criterio visual. Una actividad activa o retirada no se excluye por su historial: la revisión distingue cada negocio.
 
 Búsqueda parcial sin distinguir mayúsculas/acentos, Unicode equivalente y `ñ` distinta de `n`; usar utilidades actuales. No aplicar esta normalización a identidades ni permisos. Primera página puede omitir revisión; siguientes consultas la envían para no mezclar conjuntos/etiquetas. Cambio: 409 `catalog_set_changed`, refrescar sin borrar silenciosamente la selección. Un vacío es 200 con `items: []`; indisponibilidad es 503.
 

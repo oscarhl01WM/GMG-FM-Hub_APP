@@ -40,6 +40,43 @@ beforeEach(() => { jest.mocked(getStudentRoute).mockResolvedValue(route); jest.m
   jest.mocked(getActivityResult).mockImplementation(() => new Promise(() => {})); });
 afterEach(() => { jest.resetAllMocks(); sessionStorage.clear(); });
 
+it("ofrece añadir actividades con capacidad del servidor incluso sin ruta ni filas", async () => {
+  jest.mocked(apiRequest).mockResolvedValue(response({ actorId: "actor-1", canAssignActivities: true, assignments: [], routeAssignments: [], currentRoute: null }));
+  jest.mocked(getStudentRoute).mockResolvedValue(null);
+  render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
+  expect(await screen.findByRole("link", { name: "Añadir actividades" })).toHaveAttribute("href", "/shared/students/s1/assign-activities");
+  expect(screen.getByText("No hay actividades vigentes.")).toBeInTheDocument();
+});
+
+it("etiqueta la complementaria desde el servidor aunque tenga resultados y conserva su historial", async () => {
+  jest.mocked(apiRequest).mockResolvedValue(response({ ...data, assignments: [
+    { ...active, activityId: "catalog-a", relation: "route" }, retired,
+    { ...extra, activityId: "catalog-extra", relation: "extra" },
+  ] }));
+  render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
+  const panel = await screen.findByRole("tabpanel", { name: "Actividades" });
+  expect(within(panel).getByText("Complementaria")).toBeInTheDocument();
+  expect(screen.getAllByRole("heading", { name: "Taller adicional" })).toHaveLength(1);
+  fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
+  expect(within(screen.getByRole("tabpanel", { name: "Historial" })).getByText("Complementaria")).toBeInTheDocument();
+});
+
+it("muestra Sin ruta · directa solo con relación verificada", async () => {
+  jest.mocked(getStudentRoute).mockResolvedValue(null);
+  jest.mocked(apiRequest).mockResolvedValue(response({ ...data, currentRoute: null, routeAssignments: [],
+    assignments: [{ ...extra, activityId: "catalog-extra", relation: "without_route" }] }));
+  render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
+  const panel = await screen.findByRole("tabpanel", { name: "Actividades" });
+  expect(within(panel).getByText("Sin ruta · directa")).toBeInTheDocument();
+});
+
+it("no presenta como extra una discrepancia entre relación y ruta", async () => {
+  jest.mocked(apiRequest).mockResolvedValue(response({ ...data, assignments: [active, { ...extra, relation: "without_route" }] }));
+  render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
+  expect(await screen.findByText("Las actividades o la ruta cambiaron. Actualiza la información.")).toBeInTheDocument();
+  expect(screen.queryByText("Sin ruta · directa")).not.toBeInTheDocument();
+});
+
 it("reúne una sola vez actividades de ruta y adicionales, mantiene espacios y oculta la concreta retirada", async () => {
   render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
   const panel = await screen.findByRole("tabpanel", { name: "Actividades" });

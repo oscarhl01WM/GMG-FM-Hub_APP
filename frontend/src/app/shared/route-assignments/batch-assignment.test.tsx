@@ -31,7 +31,7 @@ it("combina búsqueda y filtros, selecciona todo el resultado y conserva la sele
   fireEvent.change(screen.getByLabelText("Coordinación"), { target: { value: "coord" } });
   fireEvent.click(screen.getByRole("button", { name: "Aplicar filtros" }));
   await waitFor(() => expect(filter).toHaveBeenCalledWith({ search: "Ana", specialty: "special", coordination: "coord" }));
-  fireEvent.click(screen.getByRole("button", { name: "Seleccionar todos los resultados" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar todo" }));
   await waitFor(() => expect(change).toHaveBeenCalledWith({ kind: "addFiltered", filter: { search: "Ana", specialty: "special", coordination: "coord" } }));
   fireEvent.click(screen.getByRole("button", { name: "Quitar los agregados por filtro" }));
   await waitFor(() => expect(change).toHaveBeenCalledWith({ kind: "removeFiltered", filter: { search: "Ana", specialty: "special", coordination: "coord" } }));
@@ -113,7 +113,7 @@ it("selecciona según el último filtro aplicado cuando la edición de filtros f
   fireEvent.change(screen.getByLabelText("Buscar negocio"), { target: { value: "Otro" } });
   fireEvent.click(screen.getByRole("button", { name: "Aplicar filtros" }));
   await screen.findByRole("alert");
-  fireEvent.click(screen.getByRole("button", { name: "Seleccionar todos los resultados" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar todo" }));
   await waitFor(() => expect(change).toHaveBeenCalledWith({ kind: "addFiltered", filter: { search: "", specialty: null, coordination: null } }));
 });
 

@@ -1,6 +1,6 @@
 # Modelo de datos de diseño — RUT-04
 
-**Fecha de revisión**: 2026-12-30. [Ajuste aprobado](ajuste-alcance.md): asignación adicional con historial funcional, revisión transitoria y nueva selección manual tras error. Diseño previo a implementación.
+**Fecha de revisión**: 2026-12-30. [Ajuste aprobado](ajuste-alcance.md): asignación adicional con historial funcional, revisión transitoria y nueva selección manual tras error. Implementado usando el esquema actual; EF confirmó igualdad con el snapshot el 2026-12-31. Ver [verificación](verificacion.md).
 
 ## Persistencia existente reutilizada
 
@@ -59,7 +59,7 @@ La capacidad no sustituye autorización al guardar. Conservar los campos actuale
 
 No se prevén tablas, columnas, restricciones ni índices nuevos. Se eliminan del diseño las cinco tablas `DIRECT_ACTIVITY_ASSIGNMENT_*`, sus repositorios de previews/operaciones/resultados y el candidato SQL 023. Nunca se generaron ni aplicaron, por lo que no corresponde una migración de reversión.
 
-Backend y frontend requieren implementación futura; el repositorio DB queda como referencia del esquema vigente y no necesita un PR de esquema para este alcance. La base observada termina en `20261230180759_Rep02CachePeriod`, scripts hasta 022. Las migraciones 020–022 pertenecen a otras features y se conservan. Verificar durante la implementación que el modelo siga igual al snapshot; si aparece una necesidad real de esquema, justificarla antes de añadir una migración y seguir el README DB.
+Backend y frontend contienen la implementación local; DB permanece como referencia sin cambios y no necesita un PR de esquema. La base observada termina en `20261230180759_Rep02CachePeriod`, scripts hasta 022. Las migraciones 020–022 pertenecen a otras features y se conservan. EF confirmó modelo igual al snapshot el 2026-12-31; si aparece una necesidad real de esquema, justificarla antes de añadir una migración y seguir el README DB.
 
 ## Campos canónicos para tareas
 

@@ -1,6 +1,6 @@
 # Plan de implementación — RUT-04: actividades complementarias u optativas
 
-**Rama**: `JS_RUT-04_Actividades-complementarias`. **Revisión**: 2026-12-30. **Entrada**: [spec.md](spec.md) y [ajuste de alcance aprobado](ajuste-alcance.md). Diseño revisado con [tareas generadas](tasks.md); implementación pendiente.
+**Rama**: `JS_RUT-04_Actividades-complementarias`. **Revisión**: 2026-12-31. **Entrada**: [spec.md](spec.md) y [ajuste de alcance aprobado](ajuste-alcance.md). Implementación local realizada; pruebas y límites en [verificacion.md](verificacion.md). Queda la comprobación manual de zoom nativo al 200 %; no hay habilitación institucional ni despliegue.
 
 ## Resumen
 
@@ -23,7 +23,7 @@ Se elimina el workflow durable antes propuesto: sin tablas de revisión/operaci�
 | Pruebas | xUnit y Jest/React Testing Library para reglas y errores, regresión de ambos consumidores del código extraído y validación SQL sintética. No elegir herramientas de integración/E2E. |
 | Capacidad | Catálogo paginado a 20. No hay SLA ni máximo productivo de lote aprobado; medir respuesta/memoria/contención con datos sintéticos y coordinar límites operativos antes de habilitación. Un corte puede dejar respuesta desconocida: selección manual nueva, sin reintento automático. Aviso específico solo mientras el intento siga en memoria; toda entrada nueva ofrece la misma guía general, sin marcadores de un intento previo. |
 
-Base sincronizada: frontend `fb80275`, backend `7fbfc91`, DB `bd5907c`; ver [registro de main](actualizacion-main-2026-12-30.md). Búsqueda compartida actual, snapshots con `principalSource` y compatibilidad con SEG-04/REP-02 siguen vigentes.
+Base al implementar: frontend `87e0be9`, backend `6709c29`, DB `bd5907c`; ver [registro de main](actualizacion-main-2026-12-30.md). Búsqueda compartida actual, snapshots con `principalSource` y compatibilidad con SEG-04/REP-02 siguen vigentes.
 
 ## Chequeo de constitución
 
@@ -34,12 +34,12 @@ Base sincronizada: frontend `fb80275`, backend `7fbfc91`, DB `bd5907c`; ver [reg
 | I: alcance y decisiones | Tres historias, 24 RF y siete SC. P-RUT04-05/06 sustituyen recuperación durable y confirman errores como rutas. Las features ajenas conservan su alcance. |
 | II: datos e historial | Identidad por negocio/actividad, unicidad activa, snapshots y resultados históricos existentes. La revisión previa se mantiene transitoria; la constitución no exige un historial de lotes. |
 | III: seguridad y privacidad | Cookie/sid y Origin, cuenta/cobertura/permiso revalidados por negocio, auditoría de cambios y denegaciones. Sin datos reales ni selección/resultados en almacenamiento del navegador. P-06 y validación institucional siguen vigentes. |
-| IV: arquitectura y esquema | Cuatro proyectos, DTO propios, EF y SQL actuales. Sin `Infrastructure`, `src/features` ni cambio de esquema. Modelo igual al snapshot debe verificarse al implementar. |
+| IV: arquitectura y esquema | Cuatro proyectos, DTO propios, EF y SQL actuales. Sin `Infrastructure`, `src/features` ni cambio de esquema. Igualdad con el snapshot comprobada mediante EF; sin migración nueva. |
 | V: integraciones | Contextos desde caché común; no escribir en HubSpot, crear resultados, solicitudes de envío ni depender de evidencia de sincronización para asignar. |
 | VI: interfaz | Revisión clara, prioridad de actividades visible, teclado/foco, marca y diseño responsivo. Advertir respuesta desconocida sin prometer recuperación. |
 | VII: pruebas y documentación | Unidades nuevas y regresiones, casos SQL R04-S01–13 y revisión visual. Las pruebas anteriores acreditan la base, no esta implementación. |
 
-**Gate de planificación**: diseño compatible con el alcance aprobado y sin aclaraciones funcionales abiertas. Los gates de concurrencia, coordinación y habilitación siguientes permanecen pendientes de ejecución.
+**Gate de planificación**: diseño compatible con el alcance aprobado y sin aclaraciones funcionales abiertas. Los gates técnicos de contrato, SQL y modelo tienen evidencia local. UI conserva pendiente la comprobación de zoom nativo al 200 %; habilitación institucional separada.
 
 ## Reutilización de la asignación de rutas
 
@@ -47,7 +47,7 @@ Base sincronizada: frontend `fb80275`, backend `7fbfc91`, DB `bd5907c`; ver [reg
 |-------|-------------------------|
 | `ActivityAssignmentSnapshotFactory`, `ActivityAssignment`, filas actuales | Reutilizar directamente; misma identidad y captura de configuración, incluido `principalSource`. |
 | `RouteAssignmentRepository` | Extraer únicamente el staging de filas nuevas y vínculos a `ActivityAssignmentStaging`, usado por ruta completa y adicional. Preservar las validaciones de ruta completa en el repositorio actual; no llamar su `StageAsync` desde adicionales. |
-| Contexto de negocio, propietario, caché, autorización, `SqlRouteAuthorizationLocks`, auditoría | Reutilizar contratos/componentes. Una envoltura transaccional pequeña de adicionales distingue cambios de no cambios y no registra operaciones de rutas. |
+| Contexto de negocio, propietario, caché, autorización, `SqlRouteAuthorizationLocks`, auditoría | Reutilizados. `IsolatedStateDataFailure` es evidencia interna de lectura local inválida, ignorada por JSON y sin cambio de esquema; solo permite omitir un negocio cuando la fuente acredita aislamiento. El escritor adicional no registra operaciones de rutas. |
 | `RouteSelectionSource`, candidatos y filtros | Reutilizar consulta paginada y `FindAllFilteredAsync` mediante lectura sin persistencia para «Seleccionar todo». Selección adicional en memoria; rutas conservan su store y endpoints. |
 | Grupo de rutas | Adoptar transacción por negocio, continuación ante fallo aislado y corte ante conflicto global. Su servicio completo requiere `OperationId` y repositorios durables; implementar el coordinador adicional síncrono sin esos contratos. |
 | `RouteMatchingService` / vínculo manual | Mantener su comportamiento. El motor adicional conserva activas, prioriza concretas y distribuye espacios entre nuevas según orden visible; no invoca la acción manual que levanta exclusiones. |
@@ -69,7 +69,7 @@ No hay dependencia nueva de `ACTIVITY_SYNC_CAPABILITY` para asignar ni activaci�
 
 ## Repositorios y archivos previstos
 
-Frontend y backend requieren código futuro. Las tres ramas coordinadas se conservan; DB no requiere modificación por este alcance. No se han creado los archivos de implementación siguientes.
+Frontend y backend contienen la implementación local. Las tres ramas coordinadas se conservan y DB permanece sin modificaciones. La tabla describe las áreas implementadas; las pruebas SQL se consolidan en una clase parcial con fixtures compartidos cuando corresponde.
 
 | Área / integración con dueño único | Archivos propuestos |
 |------------------------------------|---------------------|
@@ -98,4 +98,4 @@ Las rutas backend se expresan desde `../GMG-FM-BackEndHub_APP/backend/`. Evitar 
 
 Se retiran cinco tablas, repositorios de workflow, claves de idempotencia, persistencia de resultados y cadenas de continuación. Se mantienen únicamente motor adicional, adaptadores de lectura/escritura autorizada y coordinador síncrono. La revisión optimista evita aplicar vínculos distintos a los mostrados; no recupera operaciones ni constituye autorización.
 
-**Entregables**: especificación, checklist, decisión, research, modelo, contratos y guía revisados; [tasks.md](tasks.md) generado con 59 tareas pendientes y dependencias. La fase Tasks solo desglosa el trabajo, con trazabilidad canónica de campos, pruebas, ownership y gates; no implementa código ni SQL.
+**Entregables**: código frontend/backend, pruebas y documentación alineados con el alcance; [tasks.md](tasks.md) registra 57 tareas completas y T058/T059 abiertas exclusivamente por la comprobación de zoom nativo. [Verificación](verificacion.md) contiene resultados, matriz SQL, ownership y límites. Sin cambios de esquema ni efectos externos.

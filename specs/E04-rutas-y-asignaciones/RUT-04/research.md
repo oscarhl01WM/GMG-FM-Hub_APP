@@ -1,10 +1,10 @@
 # Investigación y decisiones de diseño — RUT-04
 
-**Revisión**: 2026-12-30. El [ajuste de alcance](ajuste-alcance.md) sustituye el diseño anterior de control durable. No hay implementación nueva ni efectos externos en esta revisión.
+**Revisión**: 2026-12-30. El [ajuste de alcance](ajuste-alcance.md) sustituye el diseño anterior de control durable. Diseño implementado localmente el 2026-12-31 sin efectos externos; evidencia y límite de zoom nativo en [verificacion.md](verificacion.md).
 
 ## Evidencia y estado preservado
 
-Base actual: frontend `fb80275a3748c3a3dd698b11ff33cb77ce3bce7a`, backend `7fbfc9121173c2a922b4c2e2282d823aeab431a4`, DB `bd5907c86e05f678e6a411e8ebd1a6d9c9d56a3f`; ramas `JS_RUT-04_Actividades-complementarias`. Ver [actualización de main](actualizacion-main-2026-12-30.md), con resultados históricos de 1.884 pruebas. El contraste inicial de 68 pruebas permanece en [validacion-patrones-existentes.md](validacion-patrones-existentes.md).
+Base al implementar: frontend `87e0be98573943f67670adbf732ab6bcca08bc17`, backend `6709c29535016434ad37b8a909acf14ba2d3bca7`, DB `bd5907c86e05f678e6a411e8ebd1a6d9c9d56a3f`; ramas `JS_RUT-04_Actividades-complementarias`. Ver [actualización de main](actualizacion-main-2026-12-30.md), con resultados históricos de 1.884 pruebas. El contraste inicial de 68 pruebas permanece en [validacion-patrones-existentes.md](validacion-patrones-existentes.md).
 
 Antes de cambiar los doce artefactos locales se respaldaron en `/private/tmp/rut04-antes-ajuste-m8nf6xkv/`, con hashes. Los archivos de producto y las migraciones publicadas se conservan. La investigación original partió de frontend `ee57df3`, backend `c062a3a` y DB `9f0f060`; esa base no se presenta como la actual.
 

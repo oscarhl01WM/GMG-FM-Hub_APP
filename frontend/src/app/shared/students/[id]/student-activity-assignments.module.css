@@ -15,6 +15,7 @@
 .badge { display: inline-flex; padding: .2rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 700; }
 .assigned { background: #e7f5e9; color: #17632a; }
 .pending { background: #f1f3f1; color: #495a4e; }
+.relation { background: var(--hub-proto-green-soft); color: #24532f; border: 1px solid #bdd9c2; white-space: normal; }
 .historyHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .5rem; color: #52635a; font-size: .85rem; }
 .eventType { color: #17632a; font-weight: 700; }
 .historyItem button { margin-top: .75rem; }
@@ -23,3 +24,6 @@
 .error p { margin: 0; }
 .error button { min-height: 2.75rem; padding: .55rem .9rem; border: 1px solid #a8bdae; border-radius: .45rem; background: #fff; color: #184c25; font: inherit; font-weight: 700; cursor: pointer; }
 @media (max-width: 600px) { .tabs { width: 100%; } .tabs button { flex: 1 1 0; } .item { align-items: stretch; } .item > button { margin-left: auto; } }
+
+.addActivities { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; width: fit-content; max-width: 100%; padding: .55rem 1rem; border-radius: var(--hub-radius-control); background: var(--hub-proto-green-dark); color: #fff; font-weight: 700; text-decoration: none; }
+.addActivities:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }

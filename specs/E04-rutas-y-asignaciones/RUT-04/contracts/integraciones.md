@@ -1,6 +1,6 @@
 # Protocolo de integración y concurrencia — RUT-04
 
-**Estado**: diseño revisado el 2026-12-30, previo a implementación. [Decisión de alcance](../ajuste-alcance.md), [modelo](../data-model.md), [HTTP](api.md) y [verificación](../quickstart.md).
+**Estado**: protocolo implementado y verificado en SQL sintético el 2026-12-31. [Decisión de alcance](../ajuste-alcance.md), [modelo](../data-model.md), [HTTP](api.md), [guía](../quickstart.md) y [evidencia](../verificacion.md). Las pruebas no habilitan fuentes ni envíos reales.
 
 ## Reutilización y límites
 

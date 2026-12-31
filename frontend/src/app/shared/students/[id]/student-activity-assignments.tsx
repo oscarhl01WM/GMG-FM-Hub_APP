@@ -1,33 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { apiRequest } from "@/shared/utils/api-client/api-client";
+import Link from "next/link";
+import { getActivityAssignments as getAssignments, type AssignmentData, type StudentAssignment as Assignment } from "../../activity-assignments/activity-assignments-client";
+import { relationLabel } from "../../activity-assignments/activity-assignment-notice";
 import { getStudentRoute, type StudentRoute } from "../../route-assignments/route-assignments-client";
 import { ManualRouteLinkConnected } from "../../route-assignments/manual-route-link-connected";
 import { retireActivity } from "./activity-retirement-client";
 import { ActivityRetirementWithResult } from "./activity-retirement-with-result";
 import styles from "./student-activity-assignments.module.css";
 
-type Assignment = {
-  assignmentId: string;
-  activityName: string;
-  typeName?: string | null;
-  isActive: boolean;
-  canRetire: boolean;
-  unitName: string | null;
-  assignedAtUtc: string | null;
-  assignedBy?: string | null;
-  retiredBy?: string | null;
-  retiredAtUtc: string | null;
-  retirementReason: string | null;
-  previousRouteAssignmentId: string | null;
-  previousUnitId: string | null;
-  previousUnitKind: string | null;
-  previousUnitName: string | null;
-};
-type RouteHistory = { routeAssignmentId: string; routeName: string; assignedAtUtc: string; assignedBy?: string | null };
-type AssignmentData = { actorId: string; assignments: Assignment[]; routeAssignments: RouteHistory[];
-  currentRoute: { routeAssignmentId: string; version: string } | null };
 type LoadResult = { studentId: string; assignments: AssignmentData | null; route: StudentRoute | null; routeError: boolean };
 type HistoryEvent = { id: string; kind: "route" | "assigned" | "retired"; name: string; date: string | null;
   actor?: string | null; assignment?: Assignment };
@@ -39,15 +21,6 @@ function dateLabel(value: string | null): string | null {
   if (!value) return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : dateFormatter.format(date);
-}
-
-async function getAssignments(studentId: string): Promise<AssignmentData> {
-  const response = await apiRequest(`/api/v1/students/${encodeURIComponent(studentId)}/activity-assignments`);
-  if (!response.ok) throw new Error("No disponible");
-  const value = await response.json() as AssignmentData;
-  if (typeof value.actorId !== "string" || !value.actorId.trim() || !Array.isArray(value.assignments) ||
-      !Array.isArray(value.routeAssignments) || value.currentRoute === undefined) throw new Error("Respuesta inválida");
-  return value;
 }
 
 /** Consolida la ruta y las asignaciones por identidad sin cambiar el cálculo de avance. */
@@ -99,7 +72,9 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
   const byId = new Map(activeAssignments.map(item => [item.assignmentId, item]));
   const route = current?.route ?? null;
   const routeRevision = current?.assignments?.currentRoute;
-  const inconsistent = !current?.routeError && (!!route !== !!routeRevision || (!!route && !!routeRevision &&
+  const relationMismatch = activeAssignments.some(item => item.relation !== undefined && item.relation !==
+    (route?.units.some(unit => unit.linkedActivityAssignmentId === item.assignmentId) ? "route" : route ? "extra" : "without_route"));
+  const inconsistent = !current?.routeError && (relationMismatch || !!route !== !!routeRevision || (!!route && !!routeRevision &&
     (route.routeAssignmentId !== routeRevision.routeAssignmentId || route.version !== routeRevision.version || route.units.some(unit =>
       (!!unit.linkedActivityName !== !!unit.linkedActivityAssignmentId) ||
       (!!unit.linkedActivityAssignmentId && !byId.has(unit.linkedActivityAssignmentId))))));
@@ -142,6 +117,8 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
     {current && !current.assignments && <div role="alert" className={styles.error}><p>No fue posible consultar las actividades y su historial.</p>
       <button type="button" onClick={reload}>Reintentar</button></div>}
     {current?.assignments && <>
+      {current.assignments.canAssignActivities === true && !businessDataOutdated &&
+        <Link className={styles.addActivities} href={`/shared/students/${encodeURIComponent(studentId)}/assign-activities`}>Añadir actividades</Link>}
       <div role="tabpanel" id={`${id}-activities-panel`} aria-labelledby={`${id}-activities`} hidden={tab !== "activities"}>
         <h2>Actividades</h2>
         {current.routeError || inconsistent ? <div role="alert" className={styles.error}>
@@ -173,6 +150,7 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
                   <span className={`${styles.badge} ${styles.assigned}`}>Asignada</span></div>
                   <p>Tipo: {item.typeName || "No disponible"}</p>
                   {referenceFor(item) && <p>Referencia de asignación: {referenceFor(item)}</p>}
+                  {item.relation && <p><span className={`${styles.badge} ${styles.relation}`}>{relationLabel(item.relation)}</span></p>}
                   {route && <p>Sin vínculo con la ruta</p>}</div>
                 {retirement(item)}
               </li>)}
@@ -188,6 +166,8 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
               {dateLabel(event.date) ? <time dateTime={event.date!}>{dateLabel(event.date)}</time> : <span>Fecha no disponible</span>}</div>
             <h3>{event.name}</h3>
             {event.assignment && <p>Tipo: {event.assignment.typeName || "No disponible"}</p>}
+            {event.assignment?.isActive && event.assignment.relation && !current.routeError && !inconsistent &&
+              <p>Relación vigente: <span className={`${styles.badge} ${styles.relation}`}>{relationLabel(event.assignment.relation)}</span></p>}
             {event.assignment && referenceFor(event.assignment) && <p>Referencia de asignación: {referenceFor(event.assignment)}</p>}
             {event.actor && <p>Registrado por: {event.actor}</p>}
             {event.kind === "retired" && event.assignment?.retirementReason && <p>Motivo: <span>{event.assignment.retirementReason}</span></p>}

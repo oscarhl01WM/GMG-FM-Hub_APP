@@ -1,6 +1,6 @@
-# Guía de verificación de diseño — RUT-04
+# Guía de verificación — RUT-04
 
-**Estado**: guía futura de implementación, revisada tras el [ajuste de alcance](ajuste-alcance.md) del 2026-12-30. No hay código ni pruebas nuevos de RUT-04. La [verificación de main](actualizacion-main-2026-12-30.md) aprobó 1.357 pruebas backend (21 SQL), 505 frontend, 19 worker y tres del lanzador HTTPS; es evidencia histórica de la base, no de este diseño.
+**Estado**: implementación local verificada el 2026-12-31; [evidencia completa](verificacion.md). Backend 1.583, frontend 637, worker 19 y lanzador HTTPS tres pruebas aprobadas, sin omisiones. Lint/build aprobados y modelo igual al snapshot. Zoom nativo al 200 % pendiente; reflujo a 640 px comprobado. Los resultados de [main](actualizacion-main-2026-12-30.md) se conservan como evidencia histórica separada.
 
 ## Prerrequisitos
 
@@ -9,7 +9,7 @@
 - SDK .NET 10, Node `>=24 <27`, paquetes fijados y feed sin credenciales versionadas; conservar NuGet Audit. Consultar guías instaladas de Next. No elegir herramientas nuevas de integración/E2E.
 - Datos/cuentas exclusivamente sintéticos y SQL aislado autorizado para carreras. No usar HubSpot ni bases compartidas como fixtures.
 
-## Comandos posteriores a implementar
+## Comandos de comprobación
 
 Desde `../GMG-FM-BackEndHub_APP/backend/`:
 
@@ -29,11 +29,11 @@ npm run test:dev-https
 npm run build
 ```
 
-Si el cambio compartido afecta los proyectos consumidos por el worker, ejecutar también restore/build/test de `Hub.SyncWorker.sln`. No repetir pruebas sin cambios o nuevas dudas que lo justifiquen.
+Desde `../GMG-FM-BackEndHub_APP/worker/`, ejecutar también restore/build/test de `Hub.SyncWorker.sln`. No repetir pruebas sin cambios o nuevas dudas que lo justifiquen.
 
 Unidades nuevas para motor, revisión transitoria, comparación de propuesta, autorizar/no cambio, escritor, grupo, HTTP y componentes. Regresión de ambos consumidores del staging/selector y de rutas, retiro, snapshots con `principalSource`, resultados, seguimiento, envío y lectura agregada. Aislar dependencias y comprobar comportamientos, errores/límites; no reproducir simplemente el orden de llamadas.
 
-Para revisión funcional usar API/frontend con configuración y HTTPS locales existentes, sin iniciar efectos externos. No pegar secretos en comandos o artefactos. Las nuevas rutas/endpoints solo existirán tras implementar.
+Para revisión funcional usar API/frontend con configuración y HTTPS locales existentes, sin iniciar efectos externos. No pegar secretos en comandos o artefactos. Las rutas/endpoints están implementados; no iniciar procesos de envío o integración real para esta comprobación.
 
 ## Esquema existente, sin migración propia
 
@@ -93,4 +93,4 @@ Registrar motor/esquema/commits, fixtures sintéticos, barreras/modos efectivos,
 
 ## Registro posterior
 
-Conservar evidencia real de comandos, unidades, SQL sintético y revisión visual. En este ajuste solo se revisan documentos/contratos, enlaces y consistencia. No se han implementado los escenarios ni se repitieron las suites de producto; los 1.884 resultados anteriores conservan su alcance histórico.
+Los resultados actuales, fallos corregidos, matriz SQL y límites están en [verificacion.md](verificacion.md). Las pruebas `[DirectSqlFact]` requieren `HUB_RUT04_TEST_CONNECTION` dirigida a una base loopback descartable `HubRut04Test_<GUID>`, exclusiva de esta suite. Las suites existentes conservan sus variables de conexión propias; preparar todas con el esquema publicado y retirarlas según README DB. Sin variables SQL, esas pruebas se omiten: esa ejecución no cierra G-RUT04-SQL. No versionar conexiones ni contraseñas.

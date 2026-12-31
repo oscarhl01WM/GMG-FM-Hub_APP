@@ -1,6 +1,6 @@
 # Diseño de interfaz — RUT-04
 
-**Revisión**: 2026-12-30, según [spec](../spec.md), [ajuste](../ajuste-alcance.md) y [HTTP](api.md). Diseño previo a implementar; usar tokens y marca vigentes sin importar CSS histórico completo.
+**Revisión**: 2026-12-30, según [spec](../spec.md), [ajuste](../ajuste-alcance.md) y [HTTP](api.md). Implementada con tokens y marca vigentes. Revisión de teclado, tamaños y mensajes documentada en [verificacion.md](../verificacion.md); zoom nativo al 200 % pendiente.
 
 ## Entradas y selección
 
