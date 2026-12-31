@@ -11,6 +11,16 @@ const first: ManualCandidatePage = { candidateSetToken: "opaque-set", routeAssig
 const second: ManualCandidatePage = { ...first, nextPage: null,
   items: [{ activityAssignmentId: "secret-b", name: "Excel", typeName: "Curso", presentationLabel: "Opción 2", isExcluded: false }] };
 
+it("permite identificar un espacio por vincular sin cambiar la etiqueta predeterminada", async () => {
+  const props = { expectedVersion: "v", loadCandidates: jest.fn().mockResolvedValue({ ...first, nextPage: null }), onLink: jest.fn(), onUnlink: jest.fn() };
+  const { rerender } = render(<ManualRouteLink unitName="Giras" pendingLabel="Por vincular" {...props} />);
+  expect(screen.getByText("Por vincular")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Vincular actividad" })).toBeInTheDocument();
+  rerender(<ManualRouteLink unitName="Giras" {...props} />);
+  expect(screen.getByText("Pendiente")).toBeInTheDocument();
+  await waitFor(() => expect(props.loadCandidates).toHaveBeenCalled());
+});
+
 it("agrupa las actividades asignadas y nuevas y actualiza los avisos al cambiar de opción", async () => {
   const load = jest.fn().mockResolvedValue({ ...first, nextPage: null, newActivities: [
     { activityId: "new-activity", name: "Otra actividad", typeName: "Curso", catalogRevision: "v1" },

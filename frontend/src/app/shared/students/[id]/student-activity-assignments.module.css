@@ -5,21 +5,72 @@
 .tabs button:focus-visible, .error button:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
 .section [role="tabpanel"] h2 { margin: 0 0 .8rem; font-size: 1.25rem; }
 .routeName { margin: 0 0 1rem; color: #405148; }
+.activitySearch { display: grid; gap: .35rem; width: min(100%, 24rem); margin-bottom: 1rem; font-weight: 600; }
+.activitySearch input { min-width: 0; min-height: 2.75rem; padding: .5rem .7rem; border: 1px solid #a8bdae; border-radius: .4rem; background: #fff; color: #1b2920; font: inherit; }
+.activitySearch input:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
+.groupTitle { margin: 1.5rem 0 .8rem; padding: .7rem .85rem; border-left: 4px solid #167b26; border-radius: .35rem; background: #edf5ee; color: #1b2920; font-size: 1.05rem; }
+.additionalTitle { margin-top: 2rem; border-left-color: #7b9180; background: #f1f4f1; }
+.cardLink { color: #17632a; text-decoration: underline; text-underline-offset: .15em; }
+.cardLink::after { position: absolute; inset: 0; content: ""; border-radius: inherit; }
+.cardLink:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
+.cardLink:focus-visible::after { outline: 3px solid #116d22; outline-offset: 2px; }
+.cardActions { position: relative; z-index: 1; }
 .list, .history { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
 .item, .historyItem { min-width: 0; padding: 1rem; border: 1px solid #dce6dd; border-radius: .65rem; background: #fbfcfb; overflow-wrap: anywhere; }
-.item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
+.item { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
+.clickableItem { transition: background-color .15s ease, border-color .15s ease; }
+.clickableItem:focus-within { background: #edf8ef; border-color: #a8c9ae; }
+@media (hover: hover) { .clickableItem:hover { background: #edf8ef; border-color: #a8c9ae; } }
 .identity { flex: 1 1 14rem; min-width: 0; }
 .identity p, .historyItem p { margin: .45rem 0 0; color: #52635a; line-height: 1.45; }
 .titleLine { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; min-height: 2.75rem; }
 .titleLine h3, .historyItem h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
 .badge { display: inline-flex; padding: .2rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 700; }
-.assigned { background: #e7f5e9; color: #17632a; }
-.pending { background: #f1f3f1; color: #495a4e; }
-.historyHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .5rem; color: #52635a; font-size: .85rem; }
-.eventType { color: #17632a; font-weight: 700; }
+.approved { background: #e7f5e9; color: #17632a; }
+.failed { background: #fdeaea; color: #982828; }
+.pending { background: #eef1ee; color: #495a4e; }
+.inProgress { background: #e8f1fb; color: #1e4f80; }
+.historyHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .6rem; color: #52635a; font-size: .85rem; }
+.eventType { display: inline-flex; padding: .25rem .6rem; border-radius: 999px; background: #e7f5e9; color: #17632a; font-weight: 700; }
+.historyMeta { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .45rem; }
+.historyMeta p { margin: 0; font-size: .9rem; }
+.gradeComparison { width: fit-content; max-width: 100%; margin-top: .75rem; padding: .65rem .85rem; border: 1px solid #dce6dd; border-radius: .5rem; background: #fff; }
+.historyItem .gradeName { margin: 0 0 .4rem; color: #1b2920; font-weight: 700; }
+.gradeValues { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 0; }
+.gradeValues dt { color: #52635a; font-size: .8rem; }
+.gradeValues dd { margin: .15rem 0 0; color: #1b2920; font-size: 1rem; font-weight: 700; }
+.gradeArrow { color: #52635a; font-size: 1.2rem; }
+.historyTitleLink { color: #17632a; text-underline-offset: .15em; }
+.historyTitleLink:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
 .historyItem button { margin-top: .75rem; }
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-bottom: 1rem; }
+.filters label { display: grid; gap: .35rem; font-weight: 600; }
+.filters input, .filters select { min-height: 2.75rem; max-width: 100%; padding: .5rem; border: 1px solid #a8bdae; border-radius: .4rem; background: #fff; font: inherit; }
+.filterActions, .pager { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.pager { margin: .75rem 0; }
+.pager span { padding: 0 .3rem; color: #405148; font-weight: 600; }
+.filterActions button, .pager button { min-height: 2.75rem; padding: .5rem .9rem; border: 1px solid #a8bdae; border-radius: .4rem; background: #fff; color: #184c25; font: inherit; cursor: pointer; }
+.filterActions button:hover { background: #eaf7eb; }
+.filterError { color: #9a1b1b; }
+.filterActions button:focus-visible, .filters input:focus-visible, .filters select:focus-visible, .pager button:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; }
+.pager button:disabled { opacity: .5; cursor: default; }
 .notice { margin: 0; color: #17632a; font-weight: 700; }
 .error { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; color: #9a1b1b; }
 .error p { margin: 0; }
 .error button { min-height: 2.75rem; padding: .55rem .9rem; border: 1px solid #a8bdae; border-radius: .45rem; background: #fff; color: #184c25; font: inherit; font-weight: 700; cursor: pointer; }
-@media (max-width: 600px) { .tabs { width: 100%; } .tabs button { flex: 1 1 0; } .item { align-items: stretch; } .item > button { margin-left: auto; } }
+@media (max-width: 600px) {
+  .tabs { width: 100%; }
+  .tabs button { flex: 1 1 0; }
+  .item { flex-direction: column; align-items: stretch; }
+  .identity { flex: 0 1 auto; }
+  .cardActions { width: 100%; }
+  .cardActions > button { width: 100%; }
+  .pendingUnit > section > header { flex-direction: column; align-items: stretch; }
+  .pendingUnit > section > header > div { flex: 0 1 auto; }
+  .pendingUnit > section > header > button { width: 100%; margin-left: 0; }
+  .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters label { min-width: 0; }
+  .filters input, .filters select { box-sizing: border-box; min-width: 0; width: 100%; }
+  .filterActions { grid-column: 1 / -1; }
+  .filterActions button { flex: 1 1 0; }
+}

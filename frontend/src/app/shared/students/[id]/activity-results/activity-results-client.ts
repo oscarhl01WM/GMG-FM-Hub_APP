@@ -15,7 +15,8 @@ export async function getGradeHistory(assignmentId: string, offset = 0, limit = 
   return await response.json() as GradeHistoryPage;
 }
 export type ActivityAssignment = { assignmentId: string; activityId: string; activityName: string; typeName: string;
-  source: "route" | "direct"; status: "active" | "retired"; canEdit: boolean; criterionState: string | null; isComplete: boolean };
+  source: "route" | "direct"; status: "active" | "retired"; canEdit: boolean; criterionState: string | null; isComplete: boolean;
+  activityState?: "pending" | "in_progress" | "approved" | "failed" | null };
 export type ActivityAssignmentPage = { items: ActivityAssignment[]; offset: number; limit: number; hasMore: boolean };
 
 export async function getAssignments(studentId: string, offset = 0, limit = 50, signal?: AbortSignal): Promise<ActivityAssignmentPage> {
