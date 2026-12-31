@@ -37,7 +37,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 3px solid var(--hub-brand-green);
+  outline: 3px solid var(--hub-proto-green-dark);
   outline-offset: 3px;
 }
 
@@ -348,6 +348,8 @@ h2 {
 .users-list { margin-top: 1.5rem; }
 .reactivation-form { max-width: 32rem; margin-top: 1.5rem; }
 .table-scroll { overflow-x: auto; }
+.users-table { min-width: 52rem; }
+.users-scroll-hint { display: none; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: 0.75rem; border-bottom: 1px solid var(--hub-proto-line); }
 .status-message { margin: 0 0 1rem; }
@@ -375,6 +377,16 @@ th, td { padding: 0.75rem; border-bottom: 1px solid var(--hub-proto-line); }
     min-width: 0;
     flex: 1;
     overflow-x: auto;
+    padding: 0.25rem;
+  }
+
+  .nav-primary > .nav-link,
+  .nav-primary > .nav-section {
+    flex: 0 0 auto;
+  }
+
+  .nav-primary .nav-link {
+    white-space: nowrap;
   }
 
   .account-section {
@@ -411,6 +423,17 @@ th, td { padding: 0.75rem; border-bottom: 1px solid var(--hub-proto-line); }
   .section-actions { width: 100%; }
   .section-actions > a { flex: 1 1 10rem; }
   .form-actions > * { flex: 1 1 9rem; }
+  .users-list .users-scroll-hint { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; }
+  .account-section { flex: 0 0 auto; }
+  .account-identity {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .account-trigger { width: auto; }
 }
 
 @media (max-width: 480px) {
@@ -432,10 +455,6 @@ th, td { padding: 0.75rem; border-bottom: 1px solid var(--hub-proto-line); }
     width: 12rem;
   }
 
-  .account-section {
-    flex-basis: 11rem;
-  }
-
   .main-content {
     padding-right: 0.8rem;
     padding-left: 0.8rem;
@@ -444,13 +463,6 @@ th, td { padding: 0.75rem; border-bottom: 1px solid var(--hub-proto-line); }
   .panel {
     padding: 1rem;
   }
-}
-
-@media (max-width: 600px) {
-  .section-heading { align-items: stretch; flex-direction: column; }
-  .section-actions { width: 100%; }
-  .section-actions > a { flex: 1 1 10rem; }
-  .form-actions > * { flex: 1 1 9rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

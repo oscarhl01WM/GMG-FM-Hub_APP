@@ -14,6 +14,9 @@ export function CoveragesPanel() {
   const [items, setItems] = useState<Coverage[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState(false);
+  const [listAttempt, setListAttempt] = useState(0);
   const [message, setMessage] = useState("");
   const [editing, setEditing] = useState<Coverage | null>(null);
   const [editStart, setEditStart] = useState("");
@@ -30,10 +33,11 @@ export function CoveragesPanel() {
   useEffect(() => {
     let active = true;
     void client.list("all", page, 50).then(result => {
-      if (active) { setItems(result.items); setTotal(result.totalCount); }
-    }).catch(() => { if (active) setMessage("No fue posible cargar las coberturas."); });
+      if (active) { setItems(result.items); setTotal(result.totalCount); setListError(false); }
+    }).catch(() => { if (active) setListError(true); })
+      .finally(() => { if (active) setListLoading(false); });
     return () => { active = false; };
-  }, [client, page]);
+  }, [client, page, listAttempt]);
 
   async function changeDates(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -74,14 +78,14 @@ export function CoveragesPanel() {
 
   return <section className={`panel ${styles.panel}`} aria-labelledby="coverage-list-heading">
     {message && <p className="status-message" role="status">{message}</p>}
-    {items.length === 0 ? <p>No hay coberturas registradas.</p> : <div className="table-scroll"><table>
+    {listLoading ? <p role="status">Cargando coberturas…</p> : listError ? <div role="alert"><p>No fue posible cargar las coberturas.</p><button type="button" onClick={() => { setListLoading(true); setListAttempt(value => value + 1); }}>Reintentar</button></div> : items.length === 0 ? <p>No hay coberturas registradas.</p> : <div className="table-scroll"><table>
       <thead><tr><th>Coordinación cubierta</th><th>Delegada</th><th>Otorgada por</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Acciones</th></tr></thead>
       <tbody>{items.map(item => <tr key={item.id}><td>{item.covered.label}</td><td>{item.delegate.label}</td><td>{item.createdBy.label}</td><td>{item.startDate}</td><td>{item.endDate}</td><td>{labels[item.temporalStatus]}{item.suspended ? " · Suspendida" : ""}</td><td>
         <button type="button" onClick={() => setHistoryId(item.id)}>Ver historial</button>
         {item.temporalStatus !== "Revoked" && <><button type="button" onClick={() => { setEditing(item); setEditStart(item.startDate); setEditEnd(item.endDate); setConflicted(false); }}>Editar fechas</button>
           <button type="button" onClick={() => void revoke(item)}>Revocar</button></>}
       </td></tr>)}</tbody></table></div>}
-    <div aria-label="Paginación global"><button type="button" disabled={page === 1} onClick={() => setPage(value => value - 1)}>Anterior</button><span> Página {page} </span><button type="button" disabled={page * 50 >= total} onClick={() => setPage(value => value + 1)}>Siguiente</button></div>
+    <div aria-label="Paginación global"><button type="button" disabled={page === 1 || listLoading} onClick={() => { setListLoading(true); setPage(value => value - 1); }}>Anterior</button><span> Página {page} </span><button type="button" disabled={page * 50 >= total || listLoading || listError} onClick={() => { setListLoading(true); setPage(value => value + 1); }}>Siguiente</button></div>
     {editing && <form className="hub-form" onSubmit={event => void changeDates(event)}><h3>Editar cobertura de {editing.covered.label}</h3>
       <p>Fechas consultadas: {editing.startDate} a {editing.endDate}</p>
       <label htmlFor="admin-coverage-edit-start">Nuevo inicio</label><input id="admin-coverage-edit-start" type="date" value={editStart} onChange={event => setEditStart(event.target.value)} required />

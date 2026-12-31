@@ -81,6 +81,14 @@ describe("administración global de coberturas", () => {
     render(<CoveragesPanel />);
     expect(await screen.findByText("No hay coberturas registradas.")).toBeInTheDocument();
   });
+  it("distingue una carga fallida de una lista vacía y permite reintentar", async () => {
+    list.mockRejectedValueOnce(new Error("red"));
+    render(<CoveragesPanel />);
+    expect(await screen.findByText("No fue posible cargar las coberturas.")).toBeInTheDocument();
+    expect(screen.queryByText("No hay coberturas registradas.")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByText("No hay coberturas registradas.")).toBeInTheDocument();
+  });
   it("does not revoke if confirmation is cancelled", async () => {
     const item = { id: "coverage", covered: { id: "owner", label: "owner@example.test" }, delegate: { id: "delegate", label: "delegate@example.test" }, createdBy: { id: "admin", label: "admin@example.test" }, startDate: "2026-12-01", endDate: "2026-12-05", createdAtUtc: "2026-01-01T00:00:00Z", temporalStatus: "Active", suspended: false, version: "AQ==" };
     list.mockResolvedValue({ items: [item], page: 1, pageSize: 50, totalCount: 1 });

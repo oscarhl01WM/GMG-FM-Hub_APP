@@ -10,6 +10,9 @@ export function OwnedCoverages() {
   const [people, setPeople] = useState<CoveragePerson[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState(false);
+  const [listAttempt, setListAttempt] = useState(0);
   const [message, setMessage] = useState("");
   const [delegateId, setDelegateId] = useState("");
   const [start, setStart] = useState("");
@@ -31,10 +34,11 @@ export function OwnedCoverages() {
   useEffect(() => {
     let active = true;
     void client.list("owned", page, 50).then(result => {
-      if (active) { setItems(result.items); setTotal(result.totalCount); }
-    }).catch(() => { if (active) setMessage(previous => previous === "Cobertura creada." ? "Cobertura creada, pero no fue posible actualizar la lista." : "No fue posible cargar las coberturas."); });
+      if (active) { setItems(result.items); setTotal(result.totalCount); setListError(false); }
+    }).catch(() => { if (active) setListError(true); })
+      .finally(() => { if (active) setListLoading(false); });
     return () => { active = false; };
-  }, [client, page]);
+  }, [client, page, listAttempt]);
 
   useEffect(() => {
     let active = true;
@@ -63,7 +67,7 @@ export function OwnedCoverages() {
       await client.create({ delegateAccountId: delegateId, startDate: start, endDate: end });
       setMessage("Cobertura creada.");
       setDelegateId(""); setStart(""); setEnd("");
-      if (page === 1) await load().catch(() => setMessage("Cobertura creada, pero no fue posible actualizar la lista.")); else setPage(1);
+      if (page === 1) await load().catch(() => setMessage("Cobertura creada, pero no fue posible actualizar la lista.")); else { setListLoading(true); setPage(1); }
     } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo crear la cobertura."); }
     finally { creatingRef.current = false; setCreating(false); }
   }
@@ -125,7 +129,7 @@ export function OwnedCoverages() {
       <input id="coverage-end" type="date" value={end} onChange={event => setEnd(event.target.value)} required />
       <button type="submit" disabled={creating}>Crear cobertura</button>
     </form>
-    {items.length === 0 ? <p>No hay coberturas para tu cartera.</p> :
+    {listLoading ? <p role="status">Cargando coberturas…</p> : listError ? <div role="alert"><p>No fue posible cargar las coberturas.</p><button type="button" onClick={() => { setListLoading(true); setListAttempt(value => value + 1); }}>Reintentar</button></div> : items.length === 0 ? <p>No hay coberturas para tu cartera.</p> :
       <div className="table-scroll"><table><thead><tr><th>Persona delegada</th><th>Otorgada por</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Acciones</th></tr></thead>
         <tbody>{items.map(item => <tr key={item.id}><td>{item.delegate.label}</td><td>{item.createdBy.label}</td><td>{item.startDate}</td><td>{item.endDate}</td>
           <td>{statusLabel(item)}{item.suspended ? " · Suspendida" : ""}</td><td>
@@ -135,9 +139,9 @@ export function OwnedCoverages() {
             <button type="button" onClick={() => void revoke(item)}>Revocar</button>
           </>}</td></tr>)}</tbody></table></div>}
     <div aria-label="Paginación de coberturas">
-      <button type="button" disabled={page === 1} onClick={() => setPage(value => value - 1)}>Anterior</button>
+      <button type="button" disabled={page === 1 || listLoading} onClick={() => { setListLoading(true); setPage(value => value - 1); }}>Anterior</button>
       <span> Página {page} </span>
-      <button type="button" disabled={page * 50 >= total} onClick={() => setPage(value => value + 1)}>Siguiente</button>
+      <button type="button" disabled={page * 50 >= total || listLoading || listError} onClick={() => { setListLoading(true); setPage(value => value + 1); }}>Siguiente</button>
     </div>
     {historyId && <CoverageHistoryPanel key={historyId} coverageId={historyId} onClose={() => setHistoryId(null)} />}
     {editing && <form className="hub-form" onSubmit={event => void saveDates(event)}>

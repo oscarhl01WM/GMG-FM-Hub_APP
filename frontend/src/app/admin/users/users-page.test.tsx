@@ -30,6 +30,24 @@ it("reactivates an account with an eight-character temporary password", async ()
   ));
 });
 
+it("impide enviar dos reactivaciones mientras espera la respuesta", async () => {
+  const user = { id: "user-1", email: "person@example.test", role: "Coordination", status: "Deactivated", mustChangePassword: false };
+  let finish!: (response: Response) => void;
+  jest.mocked(apiRequest).mockResolvedValueOnce({ ok: true, json: async () => [user] } as Response)
+    .mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  render(<UsersPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Reactivar" }));
+  const field = screen.getByLabelText("Contraseña temporal");
+  fireEvent.change(field, { target: { value: "A1" + "😀".repeat(126) } });
+  const form = field.closest("form")!;
+  fireEvent.submit(form);
+  fireEvent.submit(form);
+  expect(apiRequest).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("button", { name: "Reactivando…" })).toBeDisabled();
+  finish({ ok: false } as Response);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Confirmar reactivación" })).toBeEnabled());
+});
+
 it("requires confirmation before granting cross-portfolio editing", async () => {
   const user = { id: "coord-1", email: "coord@example.test", role: "Coordination", status: "Active", mustChangePassword: false, canEditAcrossPortfolios: false };
   const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
@@ -94,4 +112,12 @@ it("only opens global coverage management after the users API authorizes access"
   render(<UsersPage />);
   expect(await screen.findByRole("link", { name: "Administrar coberturas" })).toHaveAttribute("href", "/admin/users/coverages");
   expect(screen.getByRole("link", { name: "Crear usuario" })).toHaveAttribute("href", "/admin/users/new");
+});
+
+it("permite enfocar la tabla de usuarios y explica su desplazamiento", async () => {
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => [] } as Response);
+  render(<UsersPage />);
+  const region = await screen.findByRole("region", { name: "Tabla de usuarios" });
+  expect(region).toHaveAttribute("tabindex", "0");
+  expect(region).toHaveAccessibleDescription("Desplázate horizontalmente para ver todas las columnas.");
 });
