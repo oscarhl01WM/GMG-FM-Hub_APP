@@ -23,7 +23,7 @@ Se elimina el workflow durable antes propuesto: sin tablas de revisión/operaci�
 | Pruebas | xUnit y Jest/React Testing Library para reglas y errores, regresión de ambos consumidores del código extraído y validación SQL sintética. No elegir herramientas de integración/E2E. |
 | Capacidad | Catálogo paginado a 20. No hay SLA ni máximo productivo de lote aprobado; medir respuesta/memoria/contención con datos sintéticos y coordinar límites operativos antes de habilitación. Un corte puede dejar respuesta desconocida: selección manual nueva, sin reintento automático. Aviso específico solo mientras el intento siga en memoria; toda entrada nueva ofrece la misma guía general, sin marcadores de un intento previo. |
 
-Base al implementar: frontend `87e0be9`, backend `6709c29`, DB `bd5907c`; ver [registro de main](actualizacion-main-2026-12-30.md). Búsqueda compartida actual, snapshots con `principalSource` y compatibilidad con SEG-04/REP-02 siguen vigentes.
+Base al implementar: frontend `87e0be9`, backend `6709c29`, DB `bd5907c`; ver [registro de main](actualizacion-main-2026-12-30.md). Búsqueda compartida actual, snapshots con `principalSource` y compatibilidad con SEG-04/REP-02 siguen vigentes. La [integración posterior de main](integracion-main-2026-12-31.md) conserva estas decisiones e incorpora REP-01/REP-04 con verificaciones nuevas.
 
 ## Chequeo de constitución
 

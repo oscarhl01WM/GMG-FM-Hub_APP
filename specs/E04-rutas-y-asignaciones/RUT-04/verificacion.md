@@ -122,3 +122,8 @@ G-RUT04-CONTRACT, G-RUT04-SQL y G-RUT04-MODEL cerrados con evidencia local. G-RU
 Se conservan las ramas y los commits iniciales; cambios locales solo de implementación/documentación en frontend y backend, DB limpia. No se crearon migraciones ni se ejecutaron scripts contra HubFM. No se realiza commit/push ni despliegue en esta fase de implementación.
 
 Revisión final: `git diff --check` aprobado en los tres repositorios; 59 tareas secuenciales, 57 completas y dos abiertas con motivo explícito; 47/47 campos citados; siete operationId con Name HTTP correspondiente; 75 referencias OpenAPI válidas y ningún enlace local roto. Checklist de requisitos conserva 16/16 sin editar. Se volvió a comprobar `.specify/extensions.yml`: no existe, por lo que no hay hooks `after_implement` que ejecutar. Los puertos 31104/31105 de la vista temporal ya no tienen listeners; no se detuvieron procesos del usuario.
+
+
+### Integración posterior de main
+
+Después del respaldo se integraron REP-01 y REP-04 desde main. La combinación pasó 1685 pruebas backend con SQL, 685 frontend, 19 worker y tres HTTPS; lint/build y modelo EF aprobados, sin migraciones pendientes. Los resultados de implementación anteriores se conservan como evidencia histórica separada. Ver [registro de integración del 2026-12-31](integracion-main-2026-12-31.md). T058/T059 permanecen abiertas.

@@ -192,3 +192,13 @@ it.each(["SuperAdmin", "Coordination"])("muestra resultados individuales y manti
   expect(screen.getByRole("link", { name: "Seguimiento agregado" })).toHaveAttribute("href", "/shared/queries/activity-tracking");
   expect(screen.getByRole("button", { name: /Consultas/ })).toHaveAttribute("aria-expanded", "true");
 });
+
+it.each(["SuperAdmin", "Coordination"])("muestra Avance de ruta para %s sin habilitación adicional", async role => {
+  mockPathname = "/shared/queries/student-route-progress";
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ role, email: "cuenta@example.test", mustChangePassword: false }) } as Response);
+  render(<SessionNavigation />);
+  const link = await screen.findByRole("link", { name: "Avance de ruta" });
+  expect(link).toHaveAttribute("href", "/shared/queries/student-route-progress");
+  expect(link).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("button", { name: /Consultas/ })).toHaveAttribute("aria-expanded", "true");
+});

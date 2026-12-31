@@ -2,6 +2,8 @@
 
 **Estado**: implementación local verificada el 2026-12-31; [evidencia completa](verificacion.md). Backend 1.583, frontend 637, worker 19 y lanzador HTTPS tres pruebas aprobadas, sin omisiones. Lint/build aprobados y modelo igual al snapshot. Zoom nativo al 200 % pendiente; reflujo a 640 px comprobado. Los resultados de [main](actualizacion-main-2026-12-30.md) se conservan como evidencia histórica separada.
 
+**Verificación posterior a integrar main**: 1685 backend con SQL, 685 frontend, 19 worker y tres HTTPS aprobadas; lint/build y modelo EF sin diferencias. Ver [registro del 2026-12-31](integracion-main-2026-12-31.md). T058/T059 conservan su pendiente de zoom nativo.
+
 ## Prerrequisitos
 
 - Frontend y backend en ramas coordinadas `JS_RUT-04_Actividades-complementarias`; preservar cambios. DB como dependencia de lectura del esquema integrado `Rep02CachePeriod`, scripts hasta 022.
