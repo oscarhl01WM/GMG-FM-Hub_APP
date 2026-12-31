@@ -69,3 +69,9 @@ Revisar equivalencia de la migración y del script según `../GMG-FM-HubDatabase
 10. Realizar la prueba de uso de SC-006 con al menos cinco personas representativas y datos sintéticos; registrar cantidad que completa sin ayuda en cinco minutos, porcentaje y problemas observados. No afirmar cumplimiento sin ejecutar la prueba.
 
 Consultar [contrato de resultados](contracts/resultados.md), [interfaz](contracts/interfaz.md) y [modelo](data-model.md) para detalles y límites.
+
+## Historial unificado de la ficha
+
+La implementación local reúne en la ficha asignaciones de ruta, asignaciones y retiros de actividades y cambios de calificación. Aplicar filtros combinados por evento, actividad, fechas de Costa Rica y responsable; comprobar paginación, limpieza, ausencia de resultados y respuesta de indisponibilidad. Verificar una corrección de nota y de módulo, cero explícito, asignación retirada y reasignada, y revisiones con igual fecha: en estas últimas no se inventa el orden anterior.
+
+En la rama de trabajo pasaron 13 pruebas focalizadas .NET de historial y permisos y la suite frontend completa de 669 pruebas; también pasaron TypeScript y lint frontend. Las pruebas focalizadas usan dobles para las fuentes: faltan comprobar la consulta SQL real con datos sintéticos, los permisos efectivos y la presentación accesible en navegador. La proyección carga el historial del estudiante antes de filtrar y paginar; medir tiempo y memoria con volúmenes representativos. No se modificó el esquema de base de datos.

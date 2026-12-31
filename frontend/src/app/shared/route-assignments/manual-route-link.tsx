@@ -30,6 +30,7 @@ type Props = {
   unitName: string;
   linkedActivityName?: string | null;
   isReserved?: boolean;
+  pendingLabel?: string;
   expectedVersion: string;
   loadCandidates: (token: string | null, page: number) => Promise<ManualCandidatePage>;
   onLink: (activityAssignmentId: string, expectedVersion: string) => Promise<void>;
@@ -56,7 +57,7 @@ function formatRegistrationDate(value: string): string | null {
 }
 
 /** Control aislado; la autorización y validación final corresponden al servidor. */
-export function ManualRouteLink({ unitName, linkedActivityName, isReserved, expectedVersion, loadCandidates, onLink, onAssignNew, onUnlink }: Props) {
+export function ManualRouteLink({ unitName, linkedActivityName, isReserved, pendingLabel = "Pendiente", expectedVersion, loadCandidates, onLink, onAssignNew, onUnlink }: Props) {
   const activitySelectId = useId();
   const dialogTitle = useId();
   const unlinkTitle = useId();
@@ -143,7 +144,7 @@ export function ManualRouteLink({ unitName, linkedActivityName, isReserved, expe
         <div className={styles.unitIdentity}>
           <h3>{unitName}</h3>
           {!done && <span className={`${styles.unitStatus} ${linkedActivityName ? styles.unitLinked : styles.unitPending}`}>
-            {linkedActivityName ? "Vinculada" : "Pendiente"}
+            {linkedActivityName ? "Vinculada" : pendingLabel}
           </span>}
         </div>
         {linkedActivityName && !done && <button ref={unlinkButton} type="button" disabled={busy || blocked} onClick={() => { setConfirmUnlink(true); unlinkDialog.current?.showModal(); }}>Desvincular actividad</button>}

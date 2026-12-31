@@ -2,13 +2,15 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { apiRequest } from "@/shared/utils/api-client/api-client";
 import { getStudentRoute } from "../../route-assignments/route-assignments-client";
 import { StudentActivityAssignments } from "./student-activity-assignments";
-import { getActivityResult } from "./activity-results/activity-results-client";
+import { getActivityResult, getAssignments } from "./activity-results/activity-results-client";
+import { getStudentHistory, type HistoryEvent } from "./student-history-client";
 
 jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
-jest.mock("./activity-results/activity-results-client", () => ({ ...jest.requireActual("./activity-results/activity-results-client"), getActivityResult: jest.fn() }));
+jest.mock("./activity-results/activity-results-client", () => ({ ...jest.requireActual("./activity-results/activity-results-client"), getActivityResult: jest.fn(), getAssignments: jest.fn() }));
+jest.mock("./student-history-client", () => ({ getStudentHistory: jest.fn() }));
 jest.mock("../../route-assignments/route-assignments-client", () => ({ getStudentRoute: jest.fn(), assignmentSourceMessage: () => null }));
 jest.mock("../../route-assignments/manual-route-link-connected", () => ({
-  ManualRouteLinkConnected: ({ unitName }: { unitName: string }) => <button type="button">Vincular {unitName}</button>,
+  ManualRouteLinkConnected: ({ unitName, pendingLabel }: { unitName: string; pendingLabel?: string }) => <><span>{pendingLabel}</span><button type="button">Vincular {unitName}</button></>,
 }));
 
 const active = { assignmentId: "a1", activityName: "Inglés", typeName: "Curso", isActive: true, canRetire: true, unitName: "Inglés",
@@ -28,6 +30,21 @@ const route = { routeAssignmentId: "r1", version: "v1", name: "Informática", ca
 const data = { actorId: "actor-1", assignments: [active, retired, extra], currentRoute: { routeAssignmentId: "r1", version: "v1" },
   routeAssignments: [{ routeAssignmentId: "r1", routeName: "Informática", assignedAtUtc: "2025-12-31T12:00:00Z" }] };
 const response = (value: unknown) => ({ ok: true, json: async () => value }) as Response;
+function historyOf(assignments: { assignmentId: string; activityName: string; typeName: string; isActive: boolean;
+  assignedAtUtc: string; assignedBy: string | null; retiredAtUtc: string | null; retiredBy: string | null;
+  retirementReason: string | null; previousUnitName: string | null }[]) {
+  const events: HistoryEvent[] = assignments.flatMap(item => {
+    const base = { name: item.activityName, assignmentId: item.assignmentId, typeName: item.typeName,
+      reason: null, previousUnitName: null, grade: null };
+    const assigned: HistoryEvent = { ...base, id: `assigned-${item.assignmentId}`, kind: "assigned", date: item.assignedAtUtc, actor: item.assignedBy };
+    return item.isActive ? [assigned] : [assigned, { ...base, id: `retired-${item.assignmentId}`, kind: "retired" as const,
+      date: item.retiredAtUtc, actor: item.retiredBy, reason: item.retirementReason, previousUnitName: item.previousUnitName }];
+  });
+  events.push({ id: "route-r1", kind: "route", name: "Informática", assignmentId: null, typeName: null,
+    date: "2025-12-31T12:00:00Z", actor: null, reason: null, previousUnitName: null, grade: null });
+  events.sort((a, b) => (Date.parse(b.date ?? "") || 0) - (Date.parse(a.date ?? "") || 0));
+  return { items: events, offset: 0, limit: 20, hasMore: false, gradesRestricted: false };
+}
 
 beforeAll(() => {
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true,
@@ -37,6 +54,8 @@ beforeAll(() => {
   Object.defineProperty(globalThis.crypto, "randomUUID", { configurable: true, value: () => "operation-key" });
 });
 beforeEach(() => { jest.mocked(getStudentRoute).mockResolvedValue(route); jest.mocked(apiRequest).mockResolvedValue(response(data));
+  jest.mocked(getAssignments).mockResolvedValue({ items: [], offset: 0, limit: 50, hasMore: false });
+  jest.mocked(getStudentHistory).mockResolvedValue(historyOf(data.assignments));
   jest.mocked(getActivityResult).mockImplementation(() => new Promise(() => {})); });
 afterEach(() => { jest.resetAllMocks(); sessionStorage.clear(); });
 
@@ -45,10 +64,86 @@ it("reúne una sola vez actividades de ruta y adicionales, mantiene espacios y o
   const panel = await screen.findByRole("tabpanel", { name: "Actividades" });
   expect(within(panel).getAllByRole("heading", { name: "Inglés" })).toHaveLength(1);
   expect(within(panel).getByRole("heading", { name: "Taller adicional" })).toBeInTheDocument();
+  expect(within(panel).getByRole("heading", { name: "Actividades adicionales" })).toBeInTheDocument();
+  expect(within(panel).getByRole("heading", { name: "Ruta: Informática" })).toBeInTheDocument();
+  expect(within(panel).queryByText("Sin vínculo con la ruta")).not.toBeInTheDocument();
+  expect(within(panel).getByRole("link", { name: "Inglés" })).toHaveAttribute("href", "/shared/students/s1/activity-results/a1");
+  expect(within(panel).getByRole("link", { name: "Taller adicional" })).toHaveAttribute("href", "/shared/students/s1/activity-results/a3");
+  const assignedRow = within(panel).getByRole("link", { name: "Inglés" }).closest("li")!;
+  expect(within(assignedRow).getByRole("button", { name: "Retirar" }).closest("a")).toBeNull();
+  expect(within(panel).getByRole("button", { name: "Vincular Giras empresariales" }).closest("li")?.querySelector("a")).toBeNull();
   expect(within(panel).queryByText("Robótica")).not.toBeInTheDocument();
   expect(within(panel).getByRole("button", { name: "Vincular Giras empresariales" })).toBeInTheDocument();
+  expect(within(within(panel).getByRole("button", { name: "Vincular Giras empresariales" }).closest("li")!).getByText("Por vincular")).toBeInTheDocument();
   expect(within(panel).queryByRole("button", { name: /desvincular/i })).not.toBeInTheDocument();
   expect(within(panel).getAllByRole("button", { name: "Retirar" })).toHaveLength(2);
+});
+
+it("integra los estados de seguimiento de todas las páginas", async () => {
+  const item = { assignmentId: "a1", activityId: "catalog-1", activityName: "Inglés", typeName: "Curso",
+    source: "route" as const, status: "active" as const, canEdit: true, criterionState: "passed", isComplete: false, activityState: "approved" as const };
+  jest.mocked(getAssignments).mockResolvedValueOnce({ items: [{ ...item, assignmentId: "other" }], offset: 0, limit: 50, hasMore: true })
+    .mockResolvedValueOnce({ items: [item], offset: 1, limit: 50, hasMore: false });
+  render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
+  expect(await screen.findByText("Aprobada")).toBeInTheDocument();
+  expect(screen.queryByText(/Seguimiento:/)).not.toBeInTheDocument();
+  expect(getAssignments).toHaveBeenCalledWith("s1", 1, 50, expect.any(AbortSignal));
+});
+
+it.each([
+  ["pending", "Pendiente"],
+  ["in_progress", "En progreso"],
+  ["approved", "Aprobada"],
+  ["failed", "Reprobada"],
+  [null, "No disponible"],
+] as const)("presenta el estado %s como %s", async (activityState, label) => {
+  jest.mocked(getAssignments).mockResolvedValue({ items: [{ assignmentId: "a1", activityId: "catalog-1", activityName: "Inglés",
+    typeName: "Curso", source: "route", status: "active", canEdit: true, criterionState: "passed", isComplete: false, activityState }],
+    offset: 0, limit: 50, hasMore: false });
+  render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
+  const row = (await screen.findByRole("link", { name: "Inglés" })).closest("li")!;
+  await waitFor(() => expect(within(row).getByText(label)).toBeInTheDocument());
+  expect(within(row).queryByText("Asignada")).not.toBeInTheDocument();
+  expect(within(row).queryByText(/Seguimiento:/)).not.toBeInTheDocument();
+});
+
+it("filtra por nombre actividades de ruta, unidades pendientes y adicionales", async () => {
+  render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
+  await screen.findByRole("link", { name: "Inglés" });
+  const search = screen.getByRole("searchbox", { name: "Buscar actividades" });
+  fireEvent.change(search, { target: { value: " INGLES " } });
+  expect(screen.getByRole("link", { name: "Inglés" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Taller adicional" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Vincular Giras empresariales" })).not.toBeInTheDocument();
+  fireEvent.change(search, { target: { value: "giras" } });
+  expect(screen.getByRole("button", { name: "Vincular Giras empresariales" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Inglés" })).not.toBeInTheDocument();
+  fireEvent.change(search, { target: { value: "taller" } });
+  expect(screen.getByRole("link", { name: "Taller adicional" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Actividades adicionales" })).toBeInTheDocument();
+  fireEvent.change(search, { target: { value: "inexistente" } });
+  expect(screen.getByRole("status")).toHaveTextContent("No hay actividades que coincidan con la búsqueda.");
+  fireEvent.change(search, { target: { value: "" } });
+  expect(screen.getByRole("link", { name: "Inglés" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Vincular Giras empresariales" })).toBeInTheDocument();
+});
+
+it("encuentra una actividad vinculada por el nombre de la unidad de ruta", async () => {
+  jest.mocked(getStudentRoute).mockResolvedValue({ ...route, units: route.units.map(unit =>
+    unit.unitId === "u1" ? { ...unit, name: "Competencia lingüística" } : unit) });
+  render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
+  await screen.findByRole("link", { name: "Inglés" });
+  fireEvent.change(screen.getByRole("searchbox", { name: "Buscar actividades" }), { target: { value: "linguistica" } });
+  expect(screen.getByRole("link", { name: "Inglés" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Taller adicional" })).not.toBeInTheDocument();
+});
+
+it("informa y permite reintentar cuando los estados de seguimiento no están disponibles", async () => {
+  jest.mocked(getAssignments).mockRejectedValueOnce(new Error("Sin servicio"));
+  render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("No fue posible consultar el estado de seguimiento");
+  fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+  await waitFor(() => expect(getAssignments).toHaveBeenCalledTimes(2));
 });
 
 it("muestra en Historial asignaciones de actividad y ruta, además del retiro con fecha y motivo", async () => {
@@ -56,12 +151,14 @@ it("muestra en Historial asignaciones de actividad y ruta, además del retiro co
   await screen.findByRole("heading", { name: "Inglés" });
   fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
   const history = screen.getByRole("tabpanel", { name: "Historial" });
-  expect(within(history).getByText("Ruta asignada")).toBeInTheDocument();
-  expect(within(history).getAllByText("Actividad asignada")).toHaveLength(3);
-  expect(within(history).getByText("Actividad retirada")).toBeInTheDocument();
-  expect(within(history).getByText("Solicitud del estudiante")).toBeInTheDocument();
+  const list = await within(history).findByRole("list");
+  expect(within(list).getByText("Ruta asignada")).toBeInTheDocument();
+  expect(within(list).getAllByText("Actividad asignada")).toHaveLength(3);
+  expect(within(list).getByText("Actividad retirada")).toBeInTheDocument();
+  expect(within(history).getByText("Motivo: Solicitud del estudiante")).toBeInTheDocument();
   expect(within(history).getByText("Registrado por: retiro@example.invalid")).toBeInTheDocument();
   expect(within(history).getByText("Unidad anterior: Robótica")).toBeInTheDocument();
+  expect(within(history).getAllByRole("link", { name: "Ver seguimiento de Robótica" })[0]).toHaveAttribute("href", "/shared/students/s1/activity-results/a2");
   expect(within(history).getAllByText("Robótica")).toHaveLength(2);
   expect(history.querySelectorAll("time")).toHaveLength(5);
 });
@@ -73,6 +170,7 @@ it("permite cambiar pestañas con teclado", async () => {
   activities.focus(); fireEvent.keyDown(activities, { key: "ArrowRight" });
   expect(screen.getByRole("tab", { name: "Historial" })).toHaveFocus();
   expect(screen.getByRole("tab", { name: "Historial" })).toHaveAttribute("aria-selected", "true");
+  await screen.findByRole("list");
 });
 
 it("retira desde la fila de ruta y refresca ambas consultas", async () => {
@@ -89,8 +187,10 @@ it("retira desde la fila de ruta y refresca ambas consultas", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Confirmar retiro" }));
   await waitFor(() => expect(getStudentRoute).toHaveBeenCalledTimes(2));
   await waitFor(() => expect(screen.queryByRole("heading", { name: "Inglés" })).not.toBeInTheDocument());
+  jest.mocked(getStudentHistory).mockResolvedValue(historyOf([{ ...active, isActive: false,
+    retiredAtUtc: "2026-02-02T12:00:00Z" }, retired, extra]));
   fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
-  expect(within(screen.getByRole("tabpanel", { name: "Historial" })).getAllByText("Actividad retirada")).toHaveLength(2);
+  expect(within(await screen.findByRole("list")).getAllByText("Actividad retirada")).toHaveLength(2);
 });
 
 it("no mezcla consultas inconsistentes ni muestra una acción para una asignación desconocida", async () => {
@@ -126,6 +226,7 @@ it("distingue actividades homónimas en las filas, confirmaciones e historial po
   const second = { ...extra, assignmentId: "same-name-2", activityName: "Taller", typeName: "Curso" };
   const third = { ...extra, assignmentId: "same-name-3", activityName: "Taller", typeName: "Visita" };
   jest.mocked(apiRequest).mockResolvedValue(response({ ...data, assignments: [active, first, second, third] }));
+  jest.mocked(getStudentHistory).mockResolvedValue(historyOf([active, first, second, third]));
   render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
   const rows = (await screen.findAllByRole("heading", { name: "Taller" })).map(heading => heading.closest("li")!);
   expect(rows).toHaveLength(3);
@@ -140,7 +241,7 @@ it("distingue actividades homónimas en las filas, confirmaciones e historial po
   fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
   fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
   const history = screen.getByRole("tabpanel", { name: "Historial" });
-  expect(within(history).getByText("Referencia de asignación: same-name-1")).toBeInTheDocument();
+  expect(await within(history).findByText("Referencia de asignación: same-name-1")).toBeInTheDocument();
   expect(within(history).getByText("Referencia de asignación: same-name-2")).toBeInTheDocument();
   expect(within(history).getByText("Tipo: Visita")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("tab", { name: "Actividades" }));
@@ -156,7 +257,7 @@ it("permite recuperar desde el historial un retiro confirmado con respuesta perd
   render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
   await screen.findByRole("heading", { name: "Inglés" });
   fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
-  fireEvent.click(screen.getByRole("button", { name: "Recuperar retiro" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Recuperar retiro" }));
   expect(screen.getByRole("dialog")).toHaveTextContent(/escribe de nuevo el mismo motivo/i);
 });
 
@@ -165,7 +266,7 @@ it("conserva accesible el historial si la consulta de ruta falla", async () => {
   render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
   expect(await screen.findByRole("alert")).toHaveTextContent("No fue posible consultar la ruta");
   fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
-  expect(screen.getByRole("tabpanel", { name: "Historial" })).toHaveTextContent("Solicitud del estudiante");
+  expect(await within(screen.getByRole("tabpanel", { name: "Historial" })).findByText("Motivo: Solicitud del estudiante")).toBeInTheDocument();
 });
 
 it("muestra las actividades adicionales cuando el estudiante no tiene ruta", async () => {
@@ -178,13 +279,13 @@ it("muestra las actividades adicionales cuando el estudiante no tiene ruta", asy
 });
 
 it("no inventa fecha ni motivo cuando un retiro anterior carece de evento", async () => {
-  jest.mocked(apiRequest).mockResolvedValue(response({ ...data, assignments: [active, { ...retired,
-    retiredAtUtc: null, retirementReason: null, retiredBy: null }] }));
+  const noDetails = { ...retired, retiredAtUtc: null, retirementReason: null, retiredBy: null };
+  jest.mocked(apiRequest).mockResolvedValue(response({ ...data, assignments: [active, noDetails] }));
+  jest.mocked(getStudentHistory).mockResolvedValue(historyOf([active, noDetails]));
   render(<StudentActivityAssignments studentId="s1" studentName="Persona" />);
   await screen.findByRole("heading", { name: "Inglés" });
   fireEvent.click(screen.getByRole("tab", { name: "Historial" }));
   const history = screen.getByRole("tabpanel", { name: "Historial" });
-  expect(within(history).getByText("Actividad retirada")).toBeInTheDocument();
-  expect(within(history).getByText("Fecha no disponible")).toBeInTheDocument();
+  expect(await within(history).findByText("Fecha no disponible")).toBeInTheDocument();
   expect(within(history).getByText("Los detalles del retiro no están disponibles.")).toBeInTheDocument();
 });

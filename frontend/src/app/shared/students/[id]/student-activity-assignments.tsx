@@ -6,6 +6,10 @@ import { getStudentRoute, type StudentRoute } from "../../route-assignments/rout
 import { ManualRouteLinkConnected } from "../../route-assignments/manual-route-link-connected";
 import { retireActivity } from "./activity-retirement-client";
 import { ActivityRetirementWithResult } from "./activity-retirement-with-result";
+import Link from "next/link";
+import { getAssignments as getResultSummaries, type ActivityAssignment } from "./activity-results/activity-results-client";
+import { StudentHistory } from "./student-history";
+import { containsSearch } from "@/shared/utils/text-search/text-search";
 import styles from "./student-activity-assignments.module.css";
 
 type Assignment = {
@@ -29,17 +33,7 @@ type RouteHistory = { routeAssignmentId: string; routeName: string; assignedAtUt
 type AssignmentData = { actorId: string; assignments: Assignment[]; routeAssignments: RouteHistory[];
   currentRoute: { routeAssignmentId: string; version: string } | null };
 type LoadResult = { studentId: string; assignments: AssignmentData | null; route: StudentRoute | null; routeError: boolean };
-type HistoryEvent = { id: string; kind: "route" | "assigned" | "retired"; name: string; date: string | null;
-  actor?: string | null; assignment?: Assignment };
-
-const dateFormatter = new Intl.DateTimeFormat("es-CR", { timeZone: "America/Costa_Rica",
-  day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-
-function dateLabel(value: string | null): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : dateFormatter.format(date);
-}
+type SummaryResult = { studentId: string; attempt: number; items: ActivityAssignment[] | null };
 
 async function getAssignments(studentId: string): Promise<AssignmentData> {
   const response = await apiRequest(`/api/v1/students/${encodeURIComponent(studentId)}/activity-assignments`);
@@ -55,22 +49,39 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
   studentId: string; studentName: string; businessDataOutdated?: boolean; onAssignmentsChanged?: () => void;
 }) {
   const [result, setResult] = useState<LoadResult | null>(null);
+  const [summary, setSummary] = useState<SummaryResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<"activities" | "history">("activities");
   const [notice, setNotice] = useState("");
+  const [searchState, setSearchState] = useState({ studentId, text: "" });
   const activitiesTab = useRef<HTMLButtonElement>(null);
   const historyTab = useRef<HTMLButtonElement>(null);
   const id = useId();
   const reload = useCallback(() => { setAttempt(value => value + 1); onAssignmentsChanged?.(); }, [onAssignmentsChanged]);
   const current = result?.studentId === studentId ? result : null;
+  const activitySearch = searchState.studentId === studentId ? searchState.text : "";
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     void Promise.allSettled([getAssignments(studentId), getStudentRoute(studentId)]).then(([assignments, route]) => {
       if (active) setResult({ studentId, assignments: assignments.status === "fulfilled" ? assignments.value : null,
         route: route.status === "fulfilled" ? route.value : null, routeError: route.status === "rejected" });
     });
-    return () => { active = false; };
+    async function loadSummaries() {
+      const items: ActivityAssignment[] = [];
+      let offset = 0;
+      while (true) {
+        const page = await getResultSummaries(studentId, offset, 50, controller.signal);
+        items.push(...page.items);
+        if (!page.hasMore) return items;
+        if (page.items.length === 0) throw new Error("Página de actividades inválida");
+        offset += page.items.length;
+      }
+    }
+    void loadSummaries().then(items => { if (active) setSummary({ studentId, attempt, items }); })
+      .catch(() => { if (active) setSummary({ studentId, attempt, items: null }); });
+    return () => { active = false; controller.abort(); };
   }, [studentId, attempt]);
 
   function changeTab(next: "activities" | "history", focus = false) {
@@ -97,6 +108,8 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
   const actorId = current?.assignments?.actorId ?? "";
   const activeAssignments = assignments.filter(item => item.isActive);
   const byId = new Map(activeAssignments.map(item => [item.assignmentId, item]));
+  const currentSummary = summary?.studentId === studentId && summary.attempt === attempt ? summary : null;
+  const summaries = new Map(currentSummary?.items?.map(item => [item.assignmentId, item]) ?? []);
   const route = current?.route ?? null;
   const routeRevision = current?.assignments?.currentRoute;
   const inconsistent = !current?.routeError && (!!route !== !!routeRevision || (!!route && !!routeRevision &&
@@ -109,15 +122,11 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
   const visibleUnits = route?.units.filter(unit => unit.isReserved || unit.linkedActivityAssignmentId ||
     unit.isExplicitlyExcluded || !retiredConcrete.has(unit.unitId)) ?? [];
   const additional = activeAssignments.filter(item => !linkedIds.has(item.assignmentId));
-  const events: HistoryEvent[] = [
-    ...(current?.assignments?.routeAssignments ?? []).map(item => ({ id: `route-${item.routeAssignmentId}`,
-      kind: "route" as const, name: item.routeName, date: item.assignedAtUtc, actor: item.assignedBy })),
-    ...assignments.flatMap(item => [
-      { id: `assigned-${item.assignmentId}`, kind: "assigned" as const, name: item.activityName, date: item.assignedAtUtc, actor: item.assignedBy, assignment: item },
-      ...(!item.isActive ? [{ id: `retired-${item.assignmentId}`, kind: "retired" as const,
-        name: item.activityName, date: item.retiredAtUtc, actor: item.retiredBy, assignment: item }] : []),
-    ]),
-  ].sort((a, b) => (Date.parse(b.date ?? "") || 0) - (Date.parse(a.date ?? "") || 0));
+  const filteredUnits = visibleUnits.filter(unit => {
+    const item = unit.linkedActivityAssignmentId ? byId.get(unit.linkedActivityAssignmentId) : undefined;
+    return containsSearch(unit.name, activitySearch) || (item && containsSearch(item.activityName, activitySearch));
+  });
+  const filteredAdditional = additional.filter(item => containsSearch(item.activityName, activitySearch));
 
   function retirement(item: Assignment, unitName?: string | null, unitWillRemainPending = true) {
     return <ActivityRetirementWithResult key={`${actorId}:${item.assignmentId}`} studentId={studentId} actorId={actorId} assignmentId={item.assignmentId}
@@ -126,6 +135,24 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
       isActiveBusiness={item.canRetire} canRetire={item.canRetire} businessDataOutdated={businessDataOutdated}
       unitName={unitName} unitWillRemainPending={unitWillRemainPending}
       onRetire={retireActivity} onRetired={() => { setNotice("Actividad retirada. Su historial se conserva."); reload(); }} />;
+  }
+
+  function activityTitle(item: Assignment) {
+    return <h3><Link className={styles.cardLink} href={`/shared/students/${encodeURIComponent(studentId)}/activity-results/${encodeURIComponent(item.assignmentId)}`}>{item.activityName}</Link></h3>;
+  }
+
+  function activityBadge(item: Assignment) {
+    const value = summaries.get(item.assignmentId);
+    const states = {
+      pending: { label: "Pendiente", style: styles.pending },
+      in_progress: { label: "En progreso", style: styles.inProgress },
+      approved: { label: "Aprobada", style: styles.approved },
+      failed: { label: "Reprobada", style: styles.failed },
+    };
+    const state = value?.activityState ? states[value.activityState] : null;
+    return <span className={`${styles.badge} ${state?.style ?? styles.pending}`}>
+      {!currentSummary ? "Consultando…" : state?.label ?? "No disponible"}
+    </span>;
   }
 
   return <section className={styles.section} aria-label="Actividades e historial">
@@ -144,59 +171,62 @@ export function StudentActivityAssignments({ studentId, studentName, businessDat
     {current?.assignments && <>
       <div role="tabpanel" id={`${id}-activities-panel`} aria-labelledby={`${id}-activities`} hidden={tab !== "activities"}>
         <h2>Actividades</h2>
+        {currentSummary && currentSummary.items === null && <div role="alert" className={styles.error}>
+          <p>No fue posible consultar el estado de seguimiento.</p><button type="button" onClick={reload}>Reintentar</button>
+        </div>}
         {current.routeError || inconsistent ? <div role="alert" className={styles.error}>
           <p>{inconsistent ? "Las actividades o la ruta cambiaron. Actualiza la información." : "No fue posible consultar la ruta."}</p>
           <button type="button" onClick={reload}>Actualizar</button>
         </div> : <>
-          {route && <p className={styles.routeName}>Ruta: <strong>{route.name}</strong></p>}
+          <label className={styles.activitySearch}>Buscar actividades
+            <input type="search" value={activitySearch} placeholder="Buscar por nombre"
+              onChange={event => setSearchState({ studentId, text: event.target.value })} />
+          </label>
+          {route && <h3 className={styles.groupTitle}>Ruta: <strong>{route.name}</strong></h3>}
           {!route && <p className={styles.routeName}>Sin ruta asignada</p>}
           {visibleUnits.length === 0 && additional.length === 0 ? <p>No hay actividades vigentes.</p> :
+            filteredUnits.length === 0 && filteredAdditional.length === 0 ? <p role="status">No hay actividades que coincidan con la búsqueda.</p> : null}
+          {filteredUnits.length > 0 &&
             <ul className={styles.list}>
-              {visibleUnits.map(unit => {
+              {filteredUnits.map(unit => {
                 const item = unit.linkedActivityAssignmentId ? byId.get(unit.linkedActivityAssignmentId) : undefined;
-                if (!item && route?.canEdit) return <li key={unit.unitId}>
+                if (!item && route?.canEdit) return <li key={unit.unitId} className={styles.pendingUnit}>
                   <ManualRouteLinkConnected routeAssignmentId={route.routeAssignmentId} unitId={unit.unitId}
-                    unitName={unit.name} linkedActivityName={null} expectedVersion={route.version} isReserved={unit.isReserved} onChanged={reload} />
+                    unitName={unit.name} linkedActivityName={null} expectedVersion={route.version} isReserved={unit.isReserved}
+                    pendingLabel="Por vincular" onChanged={reload} />
                 </li>;
-                return <li key={unit.unitId} className={styles.item}>
-                  <div className={styles.identity}><div className={styles.titleLine}><h3>{unit.name}</h3>
-                    <span className={`${styles.badge} ${item ? styles.assigned : styles.pending}`}>{item ? "Asignada" : "Pendiente"}</span></div>
-                    {item && item.activityName !== unit.name && <p>Actividad: {item.activityName}</p>}
+                return <li key={unit.unitId} className={`${styles.item} ${item ? styles.clickableItem : ""}`}>
+                  <div className={styles.identity}><div className={styles.titleLine}>{item ? activityTitle(item) : <h3>{unit.name}</h3>}
+                    {item ? activityBadge(item) : <span className={`${styles.badge} ${styles.pending}`}>Por vincular</span>}</div>
+                    {item && item.activityName !== unit.name && <p>Unidad: {unit.name}</p>}
                     {item && <p>Tipo: {item.typeName || "No disponible"}</p>}
                     {item && referenceFor(item) && <p>Referencia de asignación: {referenceFor(item)}</p>}
                   </div>
-                  {item && retirement(item, unit.name, !!unit.isReserved)}
+                  {item && <div className={styles.cardActions}>{retirement(item, unit.name, !!unit.isReserved)}</div>}
                 </li>;
               })}
-              {additional.map(item => <li key={item.assignmentId} className={styles.item}>
-                <div className={styles.identity}><div className={styles.titleLine}><h3>{item.activityName}</h3>
-                  <span className={`${styles.badge} ${styles.assigned}`}>Asignada</span></div>
+            </ul>}
+          {filteredAdditional.length > 0 && <><h3 className={`${styles.groupTitle} ${styles.additionalTitle}`}>Actividades adicionales</h3><ul className={styles.list}>
+              {filteredAdditional.map(item => <li key={item.assignmentId} className={`${styles.item} ${styles.clickableItem}`}>
+                <div className={styles.identity}><div className={styles.titleLine}>{activityTitle(item)}
+                  {activityBadge(item)}</div>
                   <p>Tipo: {item.typeName || "No disponible"}</p>
                   {referenceFor(item) && <p>Referencia de asignación: {referenceFor(item)}</p>}
-                  {route && <p>Sin vínculo con la ruta</p>}</div>
-                {retirement(item)}
+                </div>
+                <div className={styles.cardActions}>{retirement(item)}</div>
               </li>)}
-            </ul>}
+            </ul></>}
         </>}
       </div>
       <div role="tabpanel" id={`${id}-history-panel`} aria-labelledby={`${id}-history`} hidden={tab !== "history"}>
         <h2>Historial</h2>
-        {events.length === 0 ? <p>Aún no hay asignaciones registradas.</p> : <ol className={styles.history}>
-          {events.map(event => <li key={event.id} className={styles.historyItem}>
-            <div className={styles.historyHeader}><span className={styles.eventType}>{event.kind === "route" ? "Ruta asignada"
-              : event.kind === "assigned" ? "Actividad asignada" : "Actividad retirada"}</span>
-              {dateLabel(event.date) ? <time dateTime={event.date!}>{dateLabel(event.date)}</time> : <span>Fecha no disponible</span>}</div>
-            <h3>{event.name}</h3>
-            {event.assignment && <p>Tipo: {event.assignment.typeName || "No disponible"}</p>}
-            {event.assignment && referenceFor(event.assignment) && <p>Referencia de asignación: {referenceFor(event.assignment)}</p>}
-            {event.actor && <p>Registrado por: {event.actor}</p>}
-            {event.kind === "retired" && event.assignment?.retirementReason && <p>Motivo: <span>{event.assignment.retirementReason}</span></p>}
-            {event.kind === "retired" && !event.assignment?.retirementReason && event.date && <p>Motivo: No indicado</p>}
-            {event.kind === "retired" && !event.date && <p>Los detalles del retiro no están disponibles.</p>}
-            {event.kind === "retired" && event.assignment?.previousUnitName && <p>Unidad anterior: {event.assignment.previousUnitName}</p>}
-            {event.kind === "retired" && event.assignment && retirement(event.assignment)}
-          </li>)}
-        </ol>}
+        {tab === "history" && <StudentHistory studentId={studentId} revision={attempt} referenceForAssignment={assignmentId => {
+          const assignment = assignments.find(item => item.assignmentId === assignmentId);
+          return assignment ? referenceFor(assignment) : null;
+        }} renderRecovery={event => {
+          const assignment = assignments.find(item => item.assignmentId === event.assignmentId);
+          return assignment ? retirement(assignment) : null;
+        }} />}
       </div>
     </>}
   </section>;

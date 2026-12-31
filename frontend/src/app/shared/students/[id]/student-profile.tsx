@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { displayStudentValue, getStudent, type StudentProfile as Student } from "@/shared/utils/students-api/students-api";
 import styles from "./student-profile.module.css";
-import { ActivityResultsPanel } from "./activity-results/activity-results-panel";
 import Link from "next/link";
 import { takeAssignmentNotice } from "../../route-assignments/assignment-notice";
 import { StudentActivityAssignments } from "./student-activity-assignments";
@@ -16,7 +15,6 @@ function initials(name: string | null): string {
 export function StudentProfile({ id }: { id: string }) {
   const [result, setResult] = useState<{ id: string; student: Student | null; error: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [assignmentsRevision, setAssignmentsRevision] = useState(0);
   const [assignedRoute, setAssignedRoute] = useState<{ id: string; name: string } | null>(null);
   const student = result?.id === id ? result.student : null;
   const error = result?.id === id ? result.error : "";
@@ -64,8 +62,7 @@ export function StudentProfile({ id }: { id: string }) {
         </dl>
         <Link className={`action-button ${styles.assignRoute}`} href={`/shared/students/${encodeURIComponent(id)}/assign-route`}>Asignar ruta</Link>
         <StudentActivityAssignments studentId={id} studentName={displayStudentValue(student.name)}
-          businessDataOutdated={student.dataStatus?.hubspotOutdated} onAssignmentsChanged={() => setAssignmentsRevision(value => value + 1)} />
-        <ActivityResultsPanel key={`${id}:${assignmentsRevision}`} studentId={id} />
+          businessDataOutdated={student.dataStatus?.hubspotOutdated} />
       </>}
     </section>;
 }
