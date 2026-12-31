@@ -102,7 +102,7 @@ describe("coberturas de mi cartera", () => {
     const localDate = new Date("2026-01-01T00:00:00Z").toLocaleString("es-CR", { dateStyle: "short", timeStyle: "short" });
     render(<OwnedCoverages />);
     fireEvent.click(await screen.findByRole("button", { name: "Ver historial" }));
-    expect(await screen.findByText(new RegExp(localDate))).toHaveTextContent("Revocación");
+    expect(await screen.findByText(/Revocación/)).toHaveTextContent(localDate.replace(/\s+/g, " "));
     expect(history).toHaveBeenCalledWith("coverage", 1, 50);
     fireEvent.click(screen.getByRole("button", { name: "Cerrar historial" }));
     expect(screen.queryByRole("heading", { name: "Historial de cobertura" })).not.toBeInTheDocument();
@@ -110,6 +110,14 @@ describe("coberturas de mi cartera", () => {
 
   it("reports an empty list", async () => {
     render(<OwnedCoverages />);
+    expect(await screen.findByText("No hay coberturas para tu cartera.")).toBeInTheDocument();
+  });
+  it("distingue una carga fallida de una lista vacía y permite reintentar", async () => {
+    list.mockRejectedValueOnce(new Error("red"));
+    render(<OwnedCoverages />);
+    expect(await screen.findByText("No fue posible cargar las coberturas.")).toBeInTheDocument();
+    expect(screen.queryByText("No hay coberturas para tu cartera.")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(await screen.findByText("No hay coberturas para tu cartera.")).toBeInTheDocument();
   });
   it("does not revoke when confirmation is cancelled", async () => {

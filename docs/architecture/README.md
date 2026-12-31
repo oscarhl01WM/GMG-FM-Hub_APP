@@ -18,7 +18,7 @@ Hub.Api → Hub.Business → Hub.Models
 - **Repositories**: implementaciones de repositorios y acceso a datos con Entity Framework Core. Este proyecto implementa los contratos definidos en Business.
 - **Models**: modelos y entidades utilizados por el Hub, sin dependencias hacia las demás capas.
 
-El cascarón contiene el host y una respuesta de salud sin detalles internos. Entity Framework Core está definido como tecnología de acceso a datos, pero todavía no hay proveedor configurado, conexión, `DbContext` ni esquema definitivo. No crear migraciones contra el modelo provisional; configurar la persistencia cuando se aprueben el proveedor y el modelo.
+La API registra `HubDbContext` con Entity Framework Core y el proveedor SQL Server. La cadena `ConnectionStrings:Hub` se configura por ambiente. Las migraciones y sus scripts SQL se mantienen en `../GMG-FM-HubDatabase_DB/`; las conexiones reales y el despliegue requieren validación institucional. El modelo evoluciona por funcionalidad conforme a las decisiones aprobadas.
 
 La restauración de `Gmg.Common.Core` 1.1.6 reportó dependencias transitivas antiguas con avisos de vulnerabilidad. `../GMG-FM-BackEndHub_APP/backend/Directory.Packages.props` fija versiones de reemplazo con parches de seguridad para esas transitivas y para OpenAPI. NuGet Audit debe seguir activo; si vuelve a informar vulnerabilidades, coordinar actualización o mitigación con TI antes de producción.
 
@@ -28,13 +28,13 @@ La auditoría npm actual reporta 18 hallazgos moderados en dependencias de desar
 
 `src/app` contiene el App Router, layouts y páginas organizadas por ruta. El frontend no usa `src/features`; `src/shared` se reserva para UI, configuración y funciones HTTP realmente comunes. `src/styles/tokens.css` es una copia de `docs/insumos/sistema-visual-hub/tokens-hub.css` para que Next.js pueda compilarla dentro de la raíz del frontend; sincronizar ambos archivos cuando cambien los tokens. No importar `prototipo-v3-original.css` como hoja global.
 
-Los tipos del frontend describen el contrato HTTP. No se acoplan a entidades del backend. Las solicitudes futuras deben centralizar la configuración de URL y tratar sesión/errores en el límite HTTP acordado por funcionalidad.
+Los tipos del frontend describen el contrato HTTP y no se acoplan a entidades del backend. El cliente HTTP compartido configura la URL de la API y envía las credenciales de sesión; cada funcionalidad trata las respuestas y errores de su contrato.
 
 ## Decisiones confirmadas y diferidas
 
-- Confirmados: React/Next.js, .NET 10, arquitectura backend Api/Business/Repositories/Models, Entity Framework Core para el acceso a datos, acceso propio por correo institucional y contraseña, `Gmg.Common.Core` 1.1.6 compatible con .NET 10.
+- Confirmados: React/Next.js, .NET 10, arquitectura backend Api/Business/Repositories/Models, Entity Framework Core con SQL Server, acceso propio por correo y contraseña sin restricción de dominio, `Gmg.Common.Core` 1.1.6 compatible con .NET 10.
 - Para una etapa posterior: Application Insights, Docker y despliegue.
-- Pendientes: proveedor, conexión y esquema de persistencia, decisiones de negocio anotadas en los insumos, configuración de recuperación de contraseña, integración real con HubSpot y tratamiento de datos para cualquier uso de IA.
+- Pendientes: validación institucional de conexiones y despliegue, decisiones de negocio anotadas en los insumos, configuración de recuperación de contraseña, validación de la integración con HubSpot por ambiente y tratamiento de datos para cualquier uso de IA.
 
 ## Contratos y trabajo paralelo
 

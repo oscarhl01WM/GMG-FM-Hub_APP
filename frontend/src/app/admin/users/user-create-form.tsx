@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { apiRequest } from "@/shared/utils/api-client/api-client";
+import { hasValidPasswordLength } from "@/shared/utils/password-length/password-length";
 
 export function UserCreateForm() {
   const router = useRouter();
@@ -14,10 +15,14 @@ export function UserCreateForm() {
   async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submittingRef.current) return;
+    const form = new FormData(event.currentTarget);
+    if (!hasValidPasswordLength(String(form.get("password") ?? ""))) {
+      setMessage("La contraseña debe tener entre 8 y 128 caracteres.");
+      return;
+    }
     submittingRef.current = true;
     setSubmitting(true);
     setMessage("");
-    const form = new FormData(event.currentTarget);
     try {
       const response = await apiRequest("/api/v1/admin/users", {
         method: "POST",
@@ -42,7 +47,7 @@ export function UserCreateForm() {
     <form className="hub-form" onSubmit={event => void create(event)}>
       <label htmlFor="user-email">Correo electrónico</label><input id="user-email" name="email" type="email" autoComplete="email" required />
       <label htmlFor="user-role">Perfil</label><select className="hub-select" id="user-role" name="role"><option value="Coordination">Coordinación</option><option value="SuperAdmin">Super admin</option></select>
-      <label htmlFor="temporary-password">Contraseña temporal</label><input id="temporary-password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
+      <label htmlFor="temporary-password">Contraseña temporal</label><input id="temporary-password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={256} required />
       <p>Debe tener entre 8 y 128 caracteres e incluir mayúsculas, minúsculas y números. La persona deberá cambiarla al ingresar.</p>
       <div className="form-actions">
         <button type="submit" disabled={submitting}>{submitting ? "Guardando…" : "Guardar usuario"}</button>

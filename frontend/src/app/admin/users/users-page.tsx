@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/shared/utils/api-client/api-client";
+import { hasValidPasswordLength } from "@/shared/utils/password-length/password-length";
 
 type User = { id: string; email: string; role: string; status: string; mustChangePassword: boolean; canEditAcrossPortfolios: boolean };
 
@@ -12,6 +13,8 @@ export function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [reactivating, setReactivating] = useState<User | null>(null);
+  const [reactivationPending, setReactivationPending] = useState(false);
+  const reactivationInFlight = useRef(false);
   const [changingCrossPortfolio, setChangingCrossPortfolio] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -85,8 +88,11 @@ export function UsersPage() {
 
   async function reactivate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!reactivating) return;
+    if (!reactivating || reactivationInFlight.current) return;
     const form = new FormData(event.currentTarget);
+    if (!hasValidPasswordLength(String(form.get("temporaryPassword") ?? ""))) { setMessage("La contraseña debe tener entre 8 y 128 caracteres."); return; }
+    reactivationInFlight.current = true;
+    setReactivationPending(true);
     try {
       const response = await apiRequest(`/api/v1/admin/users/${reactivating.id}/reactivation`, { method: "POST", body: JSON.stringify({ temporaryPassword: form.get("temporaryPassword") }) });
       if (!response.ok) { setMessage("No se pudo reactivar. Verifica la contraseña y que otra cuenta activa no use ese correo."); return; }
@@ -94,6 +100,7 @@ export function UsersPage() {
       setMessage("Cuenta reactivada. Entrega la contraseña temporal por un medio seguro.");
       await load();
     } catch { setMessage("No fue posible conectar con el servicio."); }
+    finally { reactivationInFlight.current = false; setReactivationPending(false); }
   }
 
   return <>
@@ -107,7 +114,8 @@ export function UsersPage() {
           <Link className="primary-link" href="/admin/users/coverages">Administrar coberturas</Link>
         </nav>
       </div>
-      <div className="table-scroll"><table><thead><tr><th>Correo</th><th>Perfil</th><th>Estado</th><th>Edición transversal</th><th>Acciones</th></tr></thead><tbody>
+      <p className="users-scroll-hint" id="users-scroll-hint">Desplázate horizontalmente para ver todas las columnas.</p>
+      <div className="table-scroll" role="region" aria-label="Tabla de usuarios" aria-describedby="users-scroll-hint" tabIndex={0}><table className="users-table"><thead><tr><th scope="col">Correo</th><th scope="col">Perfil</th><th scope="col">Estado</th><th scope="col">Edición transversal</th><th scope="col">Acciones</th></tr></thead><tbody>
         {users.map(user => {
           const eligibleForCrossPortfolio = user.role === "Coordination" && user.status === "Active";
           return <tr key={user.id}><td>{user.email}</td><td><select className="hub-select" aria-label={`Perfil de ${user.email}`} value={user.role} onChange={event => void changeRole(user, event.target.value)}><option value="Coordination">Coordinación</option><option value="SuperAdmin">Super admin</option></select></td><td>{user.status === "Deactivated" ? "Desactivada" : user.mustChangePassword ? "Cambio de contraseña pendiente" : "Activa"}</td><td>
@@ -121,9 +129,9 @@ export function UsersPage() {
       </tbody></table></div>
       {reactivating && <form className="hub-form reactivation-form" method="post" action="/admin/users" onSubmit={reactivate}>
         <h3>Reactivar {reactivating.email}</h3>
-        <label htmlFor="reactivation-password">Contraseña temporal</label><input id="reactivation-password" name="temporaryPassword" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
+        <label htmlFor="reactivation-password">Contraseña temporal</label><input id="reactivation-password" name="temporaryPassword" type="password" autoComplete="new-password" minLength={8} maxLength={256} required />
         <p>Debe tener entre 8 y 128 caracteres e incluir mayúsculas, minúsculas y números. La persona deberá cambiarla al ingresar.</p>
-        <button type="submit">Confirmar reactivación</button><button type="button" onClick={() => setReactivating(null)}>Cancelar</button>
+        <button type="submit" disabled={reactivationPending}>{reactivationPending ? "Reactivando…" : "Confirmar reactivación"}</button><button type="button" disabled={reactivationPending} onClick={() => setReactivating(null)}>Cancelar</button>
       </form>}
     </section>}
   </>;
