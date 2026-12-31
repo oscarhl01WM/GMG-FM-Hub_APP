@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { getStudentActivityResults, type ResultFilters, type ResultPage, type ResultValue } from "./student-activity-results-client";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ReportColumns } from "@/shared/components/report-columns/report-columns";
+import { ReportExport } from "@/shared/components/report-export/report-export";
+import { getStudentActivityResults, type ResultFilters, type ResultPage, type ResultValue, type ResultItem } from "./student-activity-results-client";
 import styles from "./student-activity-results.module.css";
 
 function Display({ value }: { value: ResultValue }) {
@@ -14,7 +16,39 @@ function Meaning({ value, labels }: { value: ResultValue; labels: Record<string,
   return <>{labels[value.value ?? ""] ?? "No disponible"}</>;
 }
 
+const reportColumns: { id: string; label: string; initiallyVisible?: boolean; render: (row: ResultItem) => ReactNode }[] = [
+  { id: "student", label: "Estudiante", render: row => <Display value={row.student} /> },
+  { id: "identification", label: "Cédula", render: row => <Display value={row.identification} /> },
+  { id: "period", label: "Período", render: row => <Display value={row.period} /> },
+  { id: "businessState", label: "Estado del negocio", render: row => row.businessState },
+  { id: "coordination", label: "Coordinación", render: row => <Display value={row.coordination} /> },
+  { id: "activity", label: "Actividad", render: row => <>{row.activity.name}<small className={styles.type}>{row.activity.type}</small></> },
+  { id: "criterion", label: "Criterio", render: row => <Meaning value={row.criterion} labels={{ approved: "Aprobado", failed: "Reprobado", pending: "Pendiente", in_progress: "En progreso" }} /> },
+  { id: "route", label: "Ruta", render: row => row.route.state === "none" ? "Sin ruta" :
+    row.route.state === "available" && row.route.value ? row.route.value.name + " · v" + row.route.value.version : "No disponible" },
+  { id: "result", label: "Resultado", render: row => <><Display value={row.result} />{row.modules.state === "unavailable" ? <p>No disponible</p> :
+    row.modules.items.map((item, index) => <div key={index}>{item.name}: <Display value={item.result} /></div>)}</> },
+  { id: "capture", label: "Captura", render: row => <Meaning value={row.capture} labels={{ complete: "Completa", incomplete: "Faltan datos" }} /> },
+  { id: "activityCompletion", label: "Actividad completada", render: row => <Meaning value={row.activityCompletion} labels={{ completed: "Sí", not_completed: "No" }} /> },
+  { id: "fields", label: "Campos especiales", render: row => row.fields.state === "unavailable" ? "No disponible" :
+    row.fields.items.map((field, index) => <div key={index}><strong>{field.name}{field.required ? " (requerido)" : ""}:</strong> <Display value={field.value} /></div>) },
+  { id: "firstName", label: "Nombre", initiallyVisible: false, render: row => <Display value={row.firstName ?? { state: "unavailable" }} /> },
+  { id: "lastName", label: "Apellidos", initiallyVisible: false, render: row => <Display value={row.lastName ?? { state: "unavailable" }} /> },
+  { id: "email", label: "Correo", initiallyVisible: false, render: row => <Display value={row.email ?? { state: "unavailable" }} /> },
+  { id: "phone", label: "Teléfono", initiallyVisible: false, render: row => <Display value={row.phone ?? { state: "unavailable" }} /> },
+  { id: "localStudentId", label: "ID de estudiante", initiallyVisible: false, render: row => <Display value={row.localStudentId ?? { state: "unavailable" }} /> },
+  { id: "hubspotDealId", label: "ID de negocio en HubSpot", initiallyVisible: false, render: row => <Display value={row.hubspotDealId ?? { state: "unavailable" }} /> },
+  { id: "hubspotContactId", label: "ID de contacto en HubSpot", initiallyVisible: false, render: row => <Display value={row.hubspotContactId ?? { state: "unavailable" }} /> },
+  { id: "associationGeneration", label: "Generación de asociación", initiallyVisible: false, render: row => <Display value={row.associationGeneration ?? { state: "unavailable" }} /> },
+  { id: "pipeline", label: "Pipeline", initiallyVisible: false, render: row => <Display value={row.pipeline ?? { state: "unavailable" }} /> },
+  { id: "technicalSpecialty", label: "Especialidad técnica", initiallyVisible: false, render: row => <Display value={row.technicalSpecialty ?? { state: "unavailable" }} /> },
+  { id: "hubspotSpecialty", label: "Especialidad de HubSpot", initiallyVisible: false, render: row => <Display value={row.hubspotSpecialty ?? { state: "unavailable" }} /> },
+  { id: "archived", label: "Archivado", initiallyVisible: false, render: row => <Display value={row.archived ?? { state: "unavailable" }} /> },
+];
+
 export function StudentActivityResultsScreen() {
+  const [selectedColumns, setSelectedColumns] = useState(() => reportColumns.filter(column => column.initiallyVisible !== false).map(column => column.id));
+  const visibleColumns = reportColumns.filter(column => selectedColumns.includes(column.id));
   const [data, setData] = useState<ResultPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -77,9 +111,16 @@ export function StudentActivityResultsScreen() {
   return <section className={"panel " + styles.report} aria-labelledby="results-heading">
     <h2 id="results-heading" className={styles.visuallyHidden}>Resultados por estudiante y actividad</h2>
     <div className={styles.toolbar}><p>Consulta los resultados de las actividades asignadas a cada estudiante.</p>
-      <label>Filas por página<select value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1); setLoading(true); setError(""); }}>
-        {[10, 25, 50].map(size => <option key={size} value={size}>{size}</option>)}
-      </select></label>
+      <div className={styles.toolbarActions} role="group" aria-label="Opciones de tabla">
+        <ReportColumns columns={reportColumns} selected={selectedColumns} onChange={setSelectedColumns} />
+        <ReportExport report="student-activity-results" columns={selectedColumns}
+          filters={{ businessState: filters.businessState, period: filters.period || null, route: filters.route || null,
+            coordination: selectedCoordination, activity: filters.activity.trim() || null }}
+          disabled={loading || !!error || needsCoordination || needsRoute || !data || (data.totalItems === 0 && !data.dataStatus.partial)} />
+        <label>Filas por página<select value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1); setLoading(true); setError(""); }}>
+          {[10, 25, 50].map(size => <option key={size} value={size}>{size}</option>)}
+        </select></label>
+      </div>
     </div>
     {(data || error) && <div className={styles.filters}>
       <label>Estado del negocio<select value={filters.businessState} onChange={event => changeFilter("businessState", event.target.value)}>
@@ -117,26 +158,14 @@ export function StudentActivityResultsScreen() {
         {data.dataStatus.outdated && <p>Algunos datos no se pudieron actualizar y tienen más de 24 horas.</p>}
       </div>}
       <div className={"table-scroll " + styles.tableScroll} role="region" aria-label="Tabla de resultados" tabIndex={0}>
-        <table className={styles.table}><thead><tr><th scope="col">Estudiante</th><th scope="col">Cédula</th>
-          <th scope="col">Período</th><th scope="col">Estado del negocio</th><th scope="col">Coordinación</th>
-          <th scope="col">Actividad</th><th scope="col">Criterio</th><th scope="col">Ruta</th><th scope="col">Resultado</th>
-          <th scope="col">Captura</th><th scope="col">Actividad completada</th><th scope="col">Campos especiales</th></tr></thead>
-          <tbody>{data.items.length === 0 ? <tr><td className={styles.empty} colSpan={12}>No hay actividades para los filtros seleccionados.</td></tr> :
+        <table className={styles.table} style={{ minWidth: `${visibleColumns.length * 8}rem` }}>
+          <thead><tr>{visibleColumns.map(column => <th key={column.id} scope="col">{column.label}</th>)}</tr></thead>
+          <tbody>{data.items.length === 0 ? <tr><td className={styles.empty} colSpan={visibleColumns.length}>No hay actividades para los filtros seleccionados.</td></tr> :
             data.items.map(row => <tr key={row.rowId}>
-              <td><Display value={row.student} /></td><td><Display value={row.identification} /></td><td><Display value={row.period} /></td>
-              <td>{row.businessState}</td><td><Display value={row.coordination} /></td>
-              <td>{row.activity.name}<small className={styles.type}>{row.activity.type}</small></td>
-              <td><Meaning value={row.criterion} labels={{ approved: "Aprobado", failed: "Reprobado", pending: "Pendiente", in_progress: "En progreso" }} /></td>
-              <td>{row.route.state === "none" ? "Sin ruta" : row.route.state === "available" && row.route.value
-                ? row.route.value.name + " · v" + row.route.value.version : "No disponible"}</td>
-              <td><Display value={row.result} />{row.modules.state === "unavailable" ? <p>No disponible</p> :
-                row.modules.items.map((item, index) => <div key={index}>{item.name}: <Display value={item.result} /></div>)}</td>
-              <td><Meaning value={row.capture} labels={{ complete: "Completa", incomplete: "Faltan datos" }} /></td>
-              <td><Meaning value={row.activityCompletion} labels={{ completed: "Sí", not_completed: "No" }} /></td>
-              <td>{row.fields.state === "unavailable" ? "No disponible" : row.fields.items.map((field, index) =>
-                <div key={index}><strong>{field.name}{field.required ? " (requerido)" : ""}:</strong> <Display value={field.value} /></div>)}</td>
+              {visibleColumns.map(column => <td key={column.id}>{column.render(row)}</td>)}
             </tr>)}
-          </tbody></table>
+          </tbody>
+        </table>
       </div>
       {data.totalPages > 0 && <div className={styles.pagination} aria-label="Paginación de resultados">
         <button className="action-button" type="button" disabled={data.page <= 1} onClick={() => { setLoading(true); setPage(data.page - 1); }}>Anterior</button>

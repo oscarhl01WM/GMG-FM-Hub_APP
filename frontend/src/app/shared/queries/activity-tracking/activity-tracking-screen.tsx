@@ -1,10 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getActivityTrackingReport, type ReportPage, type ReportQueryFilters } from "./activity-tracking-client";
+import { useEffect, useState, type ReactNode } from "react";
+import { ReportColumns } from "@/shared/components/report-columns/report-columns";
+import { ReportExport } from "@/shared/components/report-export/report-export";
+import { getActivityTrackingReport, type ReportPage, type ReportQueryFilters, type ReportRow } from "./activity-tracking-client";
 import styles from "./activity-tracking.module.css";
 
+const reportColumns: { id: string; label: string; render: (row: ReportRow) => ReactNode }[] = [
+  { id: "route", label: "Ruta", render: row => row.routeName },
+  { id: "activity", label: "Actividad", render: row => row.activityName },
+  { id: "activityType", label: "Tipo de actividad", render: row => row.activityTypeName },
+  { id: "assigned", label: "Asignados", render: row => row.assigned },
+  { id: "inProgress", label: "En curso", render: row => row.inProgress },
+  { id: "completed", label: "Completados", render: row => row.completed },
+];
+
 export function ActivityTrackingScreen() {
+  const [selectedColumns, setSelectedColumns] = useState(() => reportColumns.map(column => column.id));
+  const visibleColumns = reportColumns.filter(column => selectedColumns.includes(column.id));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [attempt, setAttempt] = useState(0);
@@ -50,11 +63,18 @@ export function ActivityTrackingScreen() {
     <h2 id="report-heading" className={styles.visuallyHidden}>Seguimiento agregado por actividad</h2>
     <div className={styles.toolbar}>
       <p>Consulta el seguimiento de las actividades asignadas a negocios activos.</p>
-      <label className={styles.pageSize}>Filas por página
-        <select value={pageSize} onChange={event => { setLoading(true); setError(""); setPageSize(Number(event.target.value)); setPage(1); }}>
-          {[10, 25, 50].map(size => <option key={size} value={size}>{size}</option>)}
-        </select>
-      </label>
+      <div className={styles.toolbarActions} role="group" aria-label="Opciones de tabla">
+        <ReportColumns columns={reportColumns} selected={selectedColumns} onChange={setSelectedColumns} />
+        <ReportExport report="activity-tracking" columns={selectedColumns}
+          filters={{ period: filters.period || null, routeId: filters.route && filters.route !== "without" ? filters.route : null,
+            withoutRoute: filters.route === "without", activityTypeId: filters.activityTypeId || null, coordinatorId: filters.coordinatorId || null }}
+          disabled={loading || !!error || !data || (data.totalRows === 0 && !data.dataStatus.partial)} />
+        <label className={styles.pageSize}>Filas por página
+          <select value={pageSize} onChange={event => { setLoading(true); setError(""); setPageSize(Number(event.target.value)); setPage(1); }}>
+            {[10, 25, 50].map(size => <option key={size} value={size}>{size}</option>)}
+          </select>
+        </label>
+      </div>
     </div>
     {data && <div className={styles.filters}>
       <label>Período de permanencia<select value={filters.period} onChange={event => changeFilter("period", event.target.value)}>
@@ -78,10 +98,12 @@ export function ActivityTrackingScreen() {
         {data.dataStatus.hubspotOutdated && <p>Algunos datos no se pudieron actualizar desde HubSpot y tienen más de 24 horas.</p>}
       </div>}
       <div className={"table-scroll " + styles.tableScroll} role="region" aria-label="Tabla de seguimiento agregado" tabIndex={0}>
-        <table className={styles.table}>
-          <thead><tr><th scope="col">Ruta</th><th scope="col">Actividad</th><th scope="col">Tipo de actividad</th><th scope="col">Asignados</th><th scope="col">En curso</th><th scope="col">Completados</th></tr></thead>
-          <tbody>{data.items.length === 0 ? <tr><td colSpan={6} className={styles.empty}>No hay actividades para mostrar.</td></tr> :
-            data.items.map(row => <tr key={(row.routeId ?? "direct") + ":" + row.activityId}><td>{row.routeName}</td><td>{row.activityName}</td><td>{row.activityTypeName}</td><td>{row.assigned}</td><td>{row.inProgress}</td><td>{row.completed}</td></tr>)}
+        <table className={styles.table} style={{ minWidth: `${visibleColumns.length * 8}rem` }}>
+          <thead><tr>{visibleColumns.map(column => <th key={column.id} scope="col">{column.label}</th>)}</tr></thead>
+          <tbody>{data.items.length === 0 ? <tr><td colSpan={visibleColumns.length} className={styles.empty}>No hay actividades para mostrar.</td></tr> :
+            data.items.map(row => <tr key={(row.routeId ?? "direct") + ":" + row.activityId}>
+              {visibleColumns.map(column => <td key={column.id}>{column.render(row)}</td>)}
+            </tr>)}
           </tbody>
         </table>
       </div>

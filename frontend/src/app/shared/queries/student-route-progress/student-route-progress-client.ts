@@ -3,7 +3,7 @@ import { apiRequest } from "@/shared/utils/api-client/api-client";
 export type ReportValue = { state: "available" | "missing" | "unavailable"; value?: string };
 export type ReportOption = { value: string; label: string };
 export type ReportFilters = { businessState: string; period: string; route: string; coordination: string; trackingStatus: string };
-export type ReportItem = { rowId: string; student: ReportValue; identification: ReportValue; specialty: ReportValue;
+export type ReportItem = { localStudentId?: ReportValue; hubspotDealId?: ReportValue; hubspotContactId?: ReportValue; associationGeneration?: ReportValue; pipeline?: ReportValue; technicalSpecialty?: ReportValue; hubspotSpecialty?: ReportValue; archived?: ReportValue; firstName?: ReportValue; lastName?: ReportValue; email?: ReportValue; phone?: ReportValue; rowId: string; student: ReportValue; identification: ReportValue; specialty: ReportValue;
   coordination: ReportValue; period: ReportValue; businessState: string;
   currentRoute: { status: "available" | "no_route" | "unavailable"; name: string | null; versionId: string | null; versionNumber: number | null };
   routeProgress: { status: "available" | "no_route" | "unavailable"; completed: number | null; total: number | null; percentage: number | null };

@@ -4,7 +4,7 @@ export type ResultValue = { state: "available" | "missing" | "unavailable"; valu
 export type ResultRoute = { state: "available" | "none" | "unavailable"; value?: { name: string; version: number } };
 export type ResultOption = { value: string; label: string };
 export type ResultFilters = { businessState: string; period: string; route: string; coordination: string; activity: string };
-export type ResultItem = { rowId: string; student: ResultValue; identification: ResultValue; businessState: string;
+export type ResultItem = { localStudentId?: ResultValue; hubspotDealId?: ResultValue; hubspotContactId?: ResultValue; associationGeneration?: ResultValue; pipeline?: ResultValue; technicalSpecialty?: ResultValue; hubspotSpecialty?: ResultValue; archived?: ResultValue; firstName?: ResultValue; lastName?: ResultValue; email?: ResultValue; phone?: ResultValue; rowId: string; student: ResultValue; identification: ResultValue; businessState: string;
   period: ResultValue; coordination: ResultValue; activity: { name: string; type: string }; route: ResultRoute;
   criterion: ResultValue; capture: ResultValue; activityCompletion: ResultValue; result: ResultValue;
   modules: { state: "available" | "unavailable"; items: { name: string; result: ResultValue }[] };
