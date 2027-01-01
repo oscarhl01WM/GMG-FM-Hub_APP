@@ -29,3 +29,16 @@ it("restringe la entrada de nota a dos decimales y 0 a 100", () => {
   expect(input).toHaveAttribute("max", "100");
   expect(input).toHaveAttribute("step", "0.01");
 });
+
+
+it("permite seleccionar y quitar un criterio en la vista de tarjetas", () => {
+  function CardsExample() {
+    const [criteria, setCriteria] = useState<ActivityCriterion[]>([]);
+    return <><CriteriaFields value={criteria} onChange={setCriteria} variant="cards" /><output>{JSON.stringify(criteria)}</output></>;
+  }
+  render(<CardsExample />);
+  fireEvent.click(screen.getByRole("radio", { name: "Asistencia" }));
+  expect(screen.getByText('[{"kind":"attendance","minimum":null}]')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("radio", { name: "Sin criterio" }));
+  expect(screen.getByText("[]")).toBeInTheDocument();
+});

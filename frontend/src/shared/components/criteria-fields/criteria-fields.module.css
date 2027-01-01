@@ -38,3 +38,19 @@
   min-width: 0;
   width: 100%;
 }
+
+.cardGroup { min-width: 0; padding: 0; border: 0; }
+.cardGroup legend { margin-bottom: .65rem; font-weight: 700; }
+.cardGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+.card { display: flex; flex-direction: column; min-width: 0; min-height: 7rem; border: 1px solid #d5e2d8; border-radius: .7rem; background: #fff; }
+.cardSelected { border-color: #238338; background: #f1f9f2; box-shadow: 0 0 0 1px #238338; }
+.cardChoice { display: flex; flex: 1; min-width: 0; align-items: flex-start; gap: .8rem; padding: 1.2rem; cursor: pointer; }
+.cardChoice input { flex: none; width: 1.1rem; height: 1.1rem; margin: .15rem 0 0; accent-color: #18752a; }
+.cardChoice > span { min-width: 0; overflow-wrap: anywhere; }
+.cardChoice strong { display: block; line-height: 1.35; }
+.cardDescription { display: block; margin-top: .35rem; color: #53675a; font-size: .9rem; line-height: 1.5; }
+.cardWithMinimum .cardChoice { flex: 0 0 auto; padding-bottom: .6rem; }
+.cardMinimum { display: grid; min-width: 0; width: min(12rem, calc(100% - 4.3rem)); gap: .4rem; margin: 0 1.2rem 1.2rem 3.1rem; color: #344e3b; font-size: .9rem; font-weight: 600; }
+.cardMinimum input { width: 100%; min-height: 2.75rem; padding: .55rem .65rem; }
+.inlineError { margin: .5rem 0 0; color: #a92f25; font-size: .85rem; line-height: 1.4; }
+@media (max-width: 40rem) { .cardGrid { grid-template-columns: 1fr; } }

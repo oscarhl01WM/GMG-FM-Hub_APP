@@ -125,6 +125,7 @@ export async function saveActivity(detail: ActivityDetail): Promise<void> {
     const data = await response.json().catch(() => null) as { code?: string } | null;
     const messages: Record<string, string> = {
       modules_required: "Agrega al menos un módulo.",
+      modules_not_allowed: "Solo las actividades con criterio por módulos pueden tener módulos.",
       invalid_module: "Cada módulo necesita nombre y criterio válido.",
       invalid_local_field: "Cada campo local necesita nombre y debe ser de texto.",
       invalid_input: "Selecciona un criterio de aprobación válido.",

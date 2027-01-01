@@ -22,6 +22,7 @@ type ActivitiesPageProps = {
   notice?: string;
   onSynchronize?: () => void;
   onRetry?: () => void;
+  onConfigure?: (id: string, trigger: HTMLButtonElement) => void;
   synchronizationAvailable?: boolean;
 };
 
@@ -33,6 +34,7 @@ export function ActivitiesPage({
   error = "",
   notice = "",
   onRetry,
+  onConfigure,
 }: ActivitiesPageProps) {
   const [typeFilter, setTypeFilter] = useState("");
   const [search, setSearch] = useState("");
@@ -97,7 +99,7 @@ export function ActivitiesPage({
                       {!item.availableForSelection ? "No disponible" : item.configurationStatus === "pending_configuration" ? "Pendiente de configuración" : "Disponible"}
                     </span>
                   </td>
-                  <td><Link className={"action-button " + styles.configureLink} aria-label={"Configurar " + item.name} href={"/shared/activities/" + encodeURIComponent(item.id) + "/configure"}>Configurar</Link></td>
+                  <td>{onConfigure ? <button type="button" className={"action-button " + styles.configureLink} aria-label={"Configurar " + item.name} onClick={event => onConfigure(item.id, event.currentTarget)}>Configurar</button> : <Link className={"action-button " + styles.configureLink} aria-label={"Configurar " + item.name} href={"/shared/activities/" + encodeURIComponent(item.id) + "/configure"}>Configurar</Link>}</td>
                 </tr>
               ))}
             </tbody>

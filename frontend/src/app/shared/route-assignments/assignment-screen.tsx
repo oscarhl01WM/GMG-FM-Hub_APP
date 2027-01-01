@@ -73,6 +73,7 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
   const labelRequests = useRef(new Map<string, Promise<StudentLabel>>());
   const key = useRef<{ previewId: string; replace: boolean; value: string; routeName: string } | null>(null);
   const updatingReview = useRef(false);
+  const candidateRequest = useRef(0);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const resultDialog = useRef<HTMLDialogElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
@@ -159,14 +160,20 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
     setSelectedLabels(Object.fromEntries(labelCache.current));
     setNameRetry(value => value + 1);
   }
-  async function applyFilter(next: BatchFilter) {
-    const list = await getSelectionCandidates(next, 1);
+  async function applyFilter(next: BatchFilter, signal: AbortSignal) {
+    const request = ++candidateRequest.current;
+    const list = await getSelectionCandidates(next, 1, signal);
+    if (signal.aborted || request !== candidateRequest.current) throw new DOMException("Consulta reemplazada", "AbortError");
     rememberCandidates(list); setFilter(next); setCandidates(list);
   }
   async function changePage(page: number) {
+    const request = ++candidateRequest.current;
     setBusy(true); setError("");
-    try { const list = await getSelectionCandidates(filter, page); rememberCandidates(list); setCandidates(list); }
-    catch { setError("No fue posible consultar los negocios."); }
+    try {
+      const list = await getSelectionCandidates(filter, page);
+      if (request === candidateRequest.current) { rememberCandidates(list); setCandidates(list); }
+    }
+    catch { if (request === candidateRequest.current) setError("No fue posible consultar los estudiantes."); }
     finally { setBusy(false); }
   }
   async function changeSelection(change: BatchSelectionChange) {
@@ -290,7 +297,7 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
     {!initialStudentId && selection && candidates && !review && <BatchAssignment candidates={candidates.items.map(item => ({
       studentId: item.studentId, name: item.name, displayDetail: item.email, specialty: item.specialty,
       coordination: item.coordination, selected: selection.selectedStudentIds.includes(item.studentId),
-    }))} selectedStudents={selection.selectedStudentIds.map(studentId => ({ studentId,
+    }))} totalCandidates={candidates.total} page={candidates.page} totalPages={candidates.totalPages} pagePending={busy} selectedStudents={selection.selectedStudentIds.map(studentId => ({ studentId,
       ...(selectedLabels[studentId] ?? { name: "Estudiante", status: "loading" as const }) }))}
       selectedCount={selection.selectedStudentIds.length} selectionId={selection.selectionId} routeVersions={versions}
       selectedVersionId={versionId} onVersionSelect={setVersionId}

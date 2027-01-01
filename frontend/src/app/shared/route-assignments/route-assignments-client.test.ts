@@ -1,5 +1,5 @@
 import { apiRequest } from "@/shared/utils/api-client/api-client";
-import { AssignmentClientError, assignmentSourceMessage, confirmAssignmentReview, createRouteSelection, getStudentRoute } from "./route-assignments-client";
+import { AssignmentClientError, assignmentSourceMessage, confirmAssignmentReview, createRouteSelection, getSelectionCandidates, getStudentRoute } from "./route-assignments-client";
 
 jest.mock("@/shared/utils/api-client/api-client", () => ({ apiRequest: jest.fn() }));
 afterEach(() => jest.resetAllMocks());
@@ -31,4 +31,12 @@ it("distingue una sesión vencida aunque el servidor no envíe JSON", async () =
     json: async () => { throw new Error("sin cuerpo"); } } as unknown as Response);
   const error = await getStudentRoute("student").catch((reason: unknown) => reason);
   expect(assignmentSourceMessage(error)).toContain("Inicia sesión");
+});
+
+
+it("envía la señal de cancelación al consultar candidatos", async () => {
+  const controller = new AbortController();
+  jest.mocked(apiRequest).mockResolvedValue({ ok: true, json: async () => ({ items: [] }) } as Response);
+  await getSelectionCandidates({ search: "Ana", specialty: null, coordination: null }, 1, controller.signal);
+  expect(apiRequest).toHaveBeenCalledWith("/api/v1/route-assignment-candidates?page=1&search=Ana", { signal: controller.signal });
 });
