@@ -39,10 +39,14 @@
 .omission a { color: inherit; font-weight: 700; }
 .resultCard h2, .resultCard p, .replacementCard h2, .replacementCard p { margin: 0; }
 .resultCard { justify-items: start; }
+.resultCard > .primaryButton { justify-self: end; }
 .resultCard ul { margin: 0; padding-left: 1.25rem; line-height: 1.7; }
 .resultCard a { color: #17672c; font-weight: 700; text-underline-offset: .15em; }
 .resultCard a:focus-visible { outline: 3px solid #116d22; outline-offset: 3px; border-radius: .1rem; }
 .replacementCard { border-color: #e7d29c; background: #fffcf3; }
+.modalDialog { width: min(44rem, calc(100vw - 2rem)); max-width: none; max-height: min(85vh, 48rem); margin: auto; padding: 0; overflow: auto; border: 1px solid #dce6dd; border-radius: .85rem; background: #fff; color: #1b2920; box-shadow: 0 24px 70px rgba(20, 40, 24, .24); }
+.modalDialog::backdrop { background: rgba(17, 31, 21, .58); }
+.modalDialog > .replacementCard, .modalDialog > .resultCard { border: 0; box-shadow: none; }
 @media (max-width: 600px) {
   .reviewFooter { flex-direction: column-reverse; }
   .reviewFooter button, .replacementCard .actions button { width: 100%; }

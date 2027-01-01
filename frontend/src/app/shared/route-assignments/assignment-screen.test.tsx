@@ -200,11 +200,13 @@ it("selecciona, revisa y pide decisión explícita antes de reemplazar", async (
   fireEvent.click(await screen.findByRole("button", { name: "Revisar selección" }));
   expect(await screen.findByText("Excel")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Confirmar asignación" }));
+  expect(screen.getByRole("dialog", { name: "Negocios con una ruta vigente" })).toHaveAttribute("open");
   expect(screen.getByText(/Al reemplazarla/)).toBeInTheDocument();
   expect(client.confirmAssignmentReview).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Continuar sin reemplazar" }));
   await waitFor(() => expect(client.confirmAssignmentReview).toHaveBeenCalledWith("preview", expect.any(String), false));
   const results = await screen.findByRole("region", { name: "Resultados de la asignación" });
+  expect(screen.getByRole("dialog", { name: "Resultados" })).toHaveAttribute("open");
   expect(within(results).getByRole("link", { name: "Ana" })).toHaveAttribute("href", "/shared/students/student");
   expect(results).toHaveTextContent("Ana · Ruta asignada");
 });
@@ -229,6 +231,30 @@ it("enlaza los resultados aplicados y omitidos a sus fichas", async () => {
   expect(within(results).getByRole("link", { name: "Luis" })).toHaveAttribute("href", "/shared/students/other%26x");
   expect(results).toHaveTextContent("Ana · Ruta asignada");
   expect(results).toHaveTextContent("Luis · Sin permiso de edición");
+});
+
+it("mantiene abierto el resultado en proceso y muestra allí los errores al recuperarlo", async () => {
+  client.createRouteSelection.mockResolvedValue({ selectionId: "selection", revision: "revision", selectedStudentIds: ["student"] });
+  client.createAssignmentReview.mockResolvedValueOnce({ previewId: "preview", routeName: "Ruta", versionNumber: 1, omissions: [],
+    businesses: [{ studentId: "student", studentName: "Ana", canAssign: true, currentRouteVersionId: null, currentRouteName: null,
+      currentVersionNumber: null, activities: [], requirements: [], excludedActivities: [] }] });
+  client.getAssignmentOperation.mockResolvedValueOnce({ operationId: "operation", status: "processing", items: [] })
+    .mockRejectedValueOnce(new Error("unavailable"))
+    .mockResolvedValueOnce({ operationId: "operation", status: "completed", items: [] });
+  render(<AssignmentScreen />);
+  fireEvent.click(await screen.findByRole("radio", { name: /Ruta.*Versión 1/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Revisar selección" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Confirmar asignación" }));
+  const dialog = await screen.findByRole("dialog", { name: "Resultados" });
+  expect(within(dialog).getByRole("button", { name: "Aceptar" })).toBeDisabled();
+  fireEvent(dialog, new Event("cancel", { bubbles: true, cancelable: true }));
+  expect(screen.getByRole("dialog", { name: "Resultados" })).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Recuperar resultados" }));
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("No fue posible recuperar el resultado");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Recuperar resultados" }));
+  await waitFor(() => expect(within(dialog).getByRole("button", { name: "Aceptar" })).toBeEnabled());
+  fireEvent.click(within(dialog).getByRole("button", { name: "Aceptar" }));
+  expect(screen.queryByRole("dialog", { name: "Resultados" })).not.toBeInTheDocument();
 });
 
 it("conserva los nombres al cambiar de filtro y quita selecciones fuera de la página", async () => {
@@ -305,7 +331,7 @@ it("mantiene el flujo de teclado tras quitar un curso y anunciar el resultado", 
   expect(screen.getByText("Pendiente")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Confirmar asignación" }));
   expect(await screen.findByRole("heading", { name: "Resultados" })).toHaveFocus();
-  fireEvent.click(screen.getByRole("button", { name: "Volver a selección" }));
+  fireEvent.click(screen.getByRole("button", { name: "Aceptar" }));
   expect(await screen.findByRole("heading", { name: "Seleccionar negocios" })).toHaveFocus();
 });
 
@@ -392,7 +418,7 @@ it("permite una nueva revisión después de un cambio de catálogo durable", asy
   fireEvent.click(await screen.findByRole("button", { name: "Confirmar asignación" }));
   const results = await screen.findByRole("region", { name: "Resultados de la asignación" });
   expect(results).toHaveTextContent("El catálogo cambió; vuelve a revisar");
-  fireEvent.click(within(results).getByRole("button", { name: "Volver a selección" }));
+  fireEvent.click(within(results).getByRole("button", { name: "Aceptar" }));
   fireEvent.click(await screen.findByRole("button", { name: "Revisar selección" }));
   expect(await screen.findByRole("button", { name: "Confirmar asignación" })).toBeEnabled();
 });

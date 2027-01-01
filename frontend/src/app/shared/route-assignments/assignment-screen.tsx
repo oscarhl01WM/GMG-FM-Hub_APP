@@ -74,6 +74,7 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
   const key = useRef<{ previewId: string; replace: boolean; value: string; routeName: string } | null>(null);
   const updatingReview = useRef(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const resultDialog = useRef<HTMLDialogElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
   const individualHeading = useRef<HTMLHeadingElement>(null);
@@ -134,6 +135,16 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
   useEffect(() => {
     if (review) reviewHeading.current?.focus();
   }, [review]);
+
+  const resultDialogOpen = Boolean(operation && review);
+  useEffect(() => {
+    const element = resultDialog.current;
+    if (resultDialogOpen && element && !element.open) {
+      if (typeof element.showModal === "function") element.showModal();
+      else element.setAttribute("open", "");
+    }
+    return () => { if (element?.open && typeof element.close === "function") element.close(); };
+  }, [resultDialogOpen]);
 
   useEffect(() => {
     if (operation) resultHeading.current?.focus();
@@ -261,7 +272,7 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
   return <section aria-label={initialStudentId ? "Asignar ruta al estudiante" : "Asignar estudiantes"}>
     {loading && <p role="status">Preparando selección…</p>}
     {!review && hasRecovery && <button className={`${selectionStyles.secondaryButton} ${selectionStyles.recoveryButton}`} type="button" disabled={busy} onClick={() => void recoverStored()}>Recuperar confirmación anterior</button>}
-    {error && <div role="alert"><p>{error}</p>{!selection && <button type="button" onClick={() => { setLoading(true); setAttempt(x => x + 1); }}>Reintentar</button>}</div>}
+    {error && !resultDialogOpen && <div role="alert"><p>{error}</p>{!selection && <button type="button" onClick={() => { setLoading(true); setAttempt(x => x + 1); }}>Reintentar</button>}</div>}
     {outdated && <p role="alert" className={selectionStyles.cacheWarning}>
       Algunos datos no se pudieron actualizar desde HubSpot y tienen más de 24 horas de antigüedad.
     </p>}
@@ -318,13 +329,16 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
       </div>}
       {replacementChoice && <RouteReplacement businesses={replacements} busy={busy} individual={!!initialStudentId} onDecide={value => void confirm(value)}
         onCancel={() => { setReplacementChoice(false); confirmButton.current?.focus(); }} />}
-      {operation && <section className={reviewStyles.resultCard} aria-label="Resultados de la asignación"><h2 ref={resultHeading} tabIndex={-1}>Resultados</h2>
+      {operation && <dialog ref={resultDialog} className={reviewStyles.modalDialog} aria-labelledby="assignment-result-title" aria-modal="true"
+        onCancel={event => { event.preventDefault(); if (!busy && operation.status !== "processing") { setReturnFocus(true); setReview(null); setOperation(null); setConfirmationStarted(false); } }}>
+        <section className={reviewStyles.resultCard} aria-label="Resultados de la asignación"><h2 ref={resultHeading} tabIndex={-1} id="assignment-result-title">Resultados</h2>
+        {error && <p role="alert" className={reviewStyles.error}>{error}</p>}
         {operation.status === "review_changed" && <p>La ruta cambió. Vuelve a revisarla antes de continuar.</p>}
         <ul>{operation.items.map(item => <li key={item.studentId}><Link href={`/shared/students/${encodeURIComponent(item.studentId)}`}>
           {names.get(item.studentId) ?? "Negocio seleccionado"}</Link> · {outcome(item.code)}</li>)}</ul>
         {operation.status === "processing" && <button className={reviewStyles.secondaryButton} type="button" disabled={busy} onClick={() => void recover()}>Recuperar resultados</button>}
-        <button className={reviewStyles.secondaryButton} type="button" disabled={busy || operation.status === "processing"} onClick={() => { setReturnFocus(true); setReview(null); setOperation(null); setConfirmationStarted(false); }}>Volver a selección</button>
-      </section>}
+        <button className={reviewStyles.primaryButton} type="button" disabled={busy || operation.status === "processing"} onClick={() => { setReturnFocus(true); setReview(null); setOperation(null); setConfirmationStarted(false); }}>Aceptar</button>
+      </section></dialog>}
     </div>}
   </section>;
 }
