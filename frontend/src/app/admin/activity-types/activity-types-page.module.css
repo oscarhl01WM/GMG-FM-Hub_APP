@@ -42,9 +42,12 @@
   .dialog { width: calc(100vw - 1.5rem); max-height: 90dvh; padding: 1.25rem; }
 }
 
-.tableButton, .detailActions a { text-decoration: none; }
-.detailActions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
-.detailActions a { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.tableButton { text-decoration: none; }
+.detailHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.detailHeader > div { min-width: 0; }
+.backLink { flex: 0 0 auto; max-width: 100%; text-decoration: none; }
+.backLink:focus-visible { outline: 3px solid var(--hub-proto-green-dark); outline-offset: 3px; }
 @media (max-width: 40rem) {
-  .detailActions { flex-direction: column; align-items: stretch; }
+  .detailHeader { flex-direction: column; }
+  .backLink { align-self: flex-end; }
 }

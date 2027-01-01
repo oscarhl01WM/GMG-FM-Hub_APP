@@ -73,7 +73,9 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
   const labelRequests = useRef(new Map<string, Promise<StudentLabel>>());
   const key = useRef<{ previewId: string; replace: boolean; value: string; routeName: string } | null>(null);
   const updatingReview = useRef(false);
+  const candidateRequest = useRef(0);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const resultDialog = useRef<HTMLDialogElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
   const individualHeading = useRef<HTMLHeadingElement>(null);
@@ -135,6 +137,16 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
     if (review) reviewHeading.current?.focus();
   }, [review]);
 
+  const resultDialogOpen = Boolean(operation && review);
+  useEffect(() => {
+    const element = resultDialog.current;
+    if (resultDialogOpen && element && !element.open) {
+      if (typeof element.showModal === "function") element.showModal();
+      else element.setAttribute("open", "");
+    }
+    return () => { if (element?.open && typeof element.close === "function") element.close(); };
+  }, [resultDialogOpen]);
+
   useEffect(() => {
     if (operation) resultHeading.current?.focus();
   }, [operation]);
@@ -148,14 +160,20 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
     setSelectedLabels(Object.fromEntries(labelCache.current));
     setNameRetry(value => value + 1);
   }
-  async function applyFilter(next: BatchFilter) {
-    const list = await getSelectionCandidates(next, 1);
+  async function applyFilter(next: BatchFilter, signal: AbortSignal) {
+    const request = ++candidateRequest.current;
+    const list = await getSelectionCandidates(next, 1, signal);
+    if (signal.aborted || request !== candidateRequest.current) throw new DOMException("Consulta reemplazada", "AbortError");
     rememberCandidates(list); setFilter(next); setCandidates(list);
   }
   async function changePage(page: number) {
+    const request = ++candidateRequest.current;
     setBusy(true); setError("");
-    try { const list = await getSelectionCandidates(filter, page); rememberCandidates(list); setCandidates(list); }
-    catch { setError("No fue posible consultar los negocios."); }
+    try {
+      const list = await getSelectionCandidates(filter, page);
+      if (request === candidateRequest.current) { rememberCandidates(list); setCandidates(list); }
+    }
+    catch { if (request === candidateRequest.current) setError("No fue posible consultar los estudiantes."); }
     finally { setBusy(false); }
   }
   async function changeSelection(change: BatchSelectionChange) {
@@ -261,7 +279,7 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
   return <section aria-label={initialStudentId ? "Asignar ruta al estudiante" : "Asignar estudiantes"}>
     {loading && <p role="status">Preparando selección…</p>}
     {!review && hasRecovery && <button className={`${selectionStyles.secondaryButton} ${selectionStyles.recoveryButton}`} type="button" disabled={busy} onClick={() => void recoverStored()}>Recuperar confirmación anterior</button>}
-    {error && <div role="alert"><p>{error}</p>{!selection && <button type="button" onClick={() => { setLoading(true); setAttempt(x => x + 1); }}>Reintentar</button>}</div>}
+    {error && !resultDialogOpen && <div role="alert"><p>{error}</p>{!selection && <button type="button" onClick={() => { setLoading(true); setAttempt(x => x + 1); }}>Reintentar</button>}</div>}
     {outdated && <p role="alert" className={selectionStyles.cacheWarning}>
       Algunos datos no se pudieron actualizar desde HubSpot y tienen más de 24 horas de antigüedad.
     </p>}
@@ -279,7 +297,7 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
     {!initialStudentId && selection && candidates && !review && <BatchAssignment candidates={candidates.items.map(item => ({
       studentId: item.studentId, name: item.name, displayDetail: item.email, specialty: item.specialty,
       coordination: item.coordination, selected: selection.selectedStudentIds.includes(item.studentId),
-    }))} selectedStudents={selection.selectedStudentIds.map(studentId => ({ studentId,
+    }))} totalCandidates={candidates.total} page={candidates.page} totalPages={candidates.totalPages} pagePending={busy} selectedStudents={selection.selectedStudentIds.map(studentId => ({ studentId,
       ...(selectedLabels[studentId] ?? { name: "Estudiante", status: "loading" as const }) }))}
       selectedCount={selection.selectedStudentIds.length} selectionId={selection.selectionId} routeVersions={versions}
       selectedVersionId={versionId} onVersionSelect={setVersionId}
@@ -318,13 +336,16 @@ export function AssignmentScreen({ initialStudentId }: { initialStudentId?: stri
       </div>}
       {replacementChoice && <RouteReplacement businesses={replacements} busy={busy} individual={!!initialStudentId} onDecide={value => void confirm(value)}
         onCancel={() => { setReplacementChoice(false); confirmButton.current?.focus(); }} />}
-      {operation && <section className={reviewStyles.resultCard} aria-label="Resultados de la asignación"><h2 ref={resultHeading} tabIndex={-1}>Resultados</h2>
+      {operation && <dialog ref={resultDialog} className={reviewStyles.modalDialog} aria-labelledby="assignment-result-title" aria-modal="true"
+        onCancel={event => { event.preventDefault(); if (!busy && operation.status !== "processing") { setReturnFocus(true); setReview(null); setOperation(null); setConfirmationStarted(false); } }}>
+        <section className={reviewStyles.resultCard} aria-label="Resultados de la asignación"><h2 ref={resultHeading} tabIndex={-1} id="assignment-result-title">Resultados</h2>
+        {error && <p role="alert" className={reviewStyles.error}>{error}</p>}
         {operation.status === "review_changed" && <p>La ruta cambió. Vuelve a revisarla antes de continuar.</p>}
         <ul>{operation.items.map(item => <li key={item.studentId}><Link href={`/shared/students/${encodeURIComponent(item.studentId)}`}>
           {names.get(item.studentId) ?? "Negocio seleccionado"}</Link> · {outcome(item.code)}</li>)}</ul>
         {operation.status === "processing" && <button className={reviewStyles.secondaryButton} type="button" disabled={busy} onClick={() => void recover()}>Recuperar resultados</button>}
-        <button className={reviewStyles.secondaryButton} type="button" disabled={busy || operation.status === "processing"} onClick={() => { setReturnFocus(true); setReview(null); setOperation(null); setConfirmationStarted(false); }}>Volver a selección</button>
-      </section>}
+        <button className={reviewStyles.primaryButton} type="button" disabled={busy || operation.status === "processing"} onClick={() => { setReturnFocus(true); setReview(null); setOperation(null); setConfirmationStarted(false); }}>Aceptar</button>
+      </section></dialog>}
     </div>}
   </section>;
 }

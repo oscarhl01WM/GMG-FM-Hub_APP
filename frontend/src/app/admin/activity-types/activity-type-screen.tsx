@@ -58,8 +58,15 @@ export function ActivityTypeScreen({ id, mode }: { id: string; mode: "detail" | 
   </section>;
 
   return <section className={`panel ${styles.detail}`} aria-labelledby="activity-type-title">
-    <h2 id="activity-type-title">{detail.name}</h2>
-    <p>Nombre interno: {detail.internalName} · Tipo: {propertyLabels[detail.propertyType]}</p>
+    <div className={styles.detailHeader}>
+      <div>
+        <h2 id="activity-type-title">{detail.name}</h2>
+        <p>Nombre interno: {detail.internalName} · Tipo: {propertyLabels[detail.propertyType]}</p>
+      </div>
+      {mode === "detail" && <Link className={`${styles.secondaryButton} ${styles.backLink}`} href="/admin/activity-types">
+        <span aria-hidden="true">←</span> Volver a tipos de actividad
+      </Link>}
+    </div>
     {mode === "detail" ? <>
       <h3>Descripción</h3><p>{detail.description || "Sin descripción"}</p>
       <h3>Criterio predeterminado</h3>
@@ -73,9 +80,6 @@ export function ActivityTypeScreen({ id, mode }: { id: string; mode: "detail" | 
           {property.options && <ul>{property.options.map(option => <li key={option.value}>{option.label}{option.hidden ? " (oculta)" : ""}</li>)}</ul>}
         </li>)}
       </ul>}
-      <div className={styles.detailActions}>
-        <Link className={styles.secondaryButton} href="/admin/activity-types">Volver a tipos de actividad</Link>
-      </div>
     </> : <>
       <ActivityTypeDefaults key={detail.id} detail={detail}
         onCancel={() => router.push("/admin/activity-types")}

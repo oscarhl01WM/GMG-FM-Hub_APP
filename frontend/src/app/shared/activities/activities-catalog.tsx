@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/shared/utils/api-client/api-client";
 import { ActivitiesPage, type ActivitySummary } from "./activities-page";
+import { ActivityEditor } from "./activity-editor";
 
 type Result = { items: ActivitySummary[] | null; error: string };
 
@@ -39,6 +40,9 @@ export function ActivitiesCatalog() {
   const [result, setResult] = useState<Result>({ items: null, error: "" });
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const [editing, setEditing] = useState<string | null>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  function closeEditor() { setEditing(null); requestAnimationFrame(() => trigger.current?.focus()); }
 
   useEffect(() => {
     let active = true;
@@ -48,10 +52,13 @@ export function ActivitiesCatalog() {
     return () => { active = false; };
   }, [attempt]);
 
-  return <ActivitiesPage
+  return <><ActivitiesPage
     items={result.items}
     loading={loading}
     error={result.error}
+    onConfigure={(id, element) => { trigger.current = element; setEditing(id); }}
     onRetry={() => { setLoading(true); setResult({ items: null, error: "" }); setAttempt(value => value + 1); }}
-  />;
+  />
+  {editing && <ActivityEditor key={editing} id={editing} onClose={closeEditor} onSaved={() => { closeEditor(); setAttempt(value => value + 1); }} />}
+  </>;
 }

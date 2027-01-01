@@ -77,12 +77,13 @@ export function updateRouteSelection(selection: RouteSelection, change: BatchSel
   }).then(json<RouteSelection>);
 }
 
-export function getSelectionCandidates(filter: BatchFilter, page: number): Promise<SelectionCandidates> {
+export function getSelectionCandidates(filter: BatchFilter, page: number, signal?: AbortSignal): Promise<SelectionCandidates> {
   const query = new URLSearchParams({ page: String(page) });
   if (filter.search) query.set("search", filter.search);
   if (filter.specialty) query.set("specialty", filter.specialty);
   if (filter.coordination) query.set("coordination", filter.coordination);
-  return apiRequest(`/api/v1/route-assignment-candidates?${query}`).then(json<SelectionCandidates>);
+  const path = `/api/v1/route-assignment-candidates?${query}`;
+  return (signal ? apiRequest(path, { signal }) : apiRequest(path)).then(json<SelectionCandidates>);
 }
 
 export function createAssignmentReview(selection: RouteSelection, routeVersionId: string, excludedActivityIds: readonly string[]): Promise<AssignmentReview> {

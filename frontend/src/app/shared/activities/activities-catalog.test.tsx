@@ -57,3 +57,18 @@ it("maneja errores de red sin mostrar datos ficticios", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("aún no está disponible");
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
 });
+
+it("abre la configuración como diálogo desde el catálogo y vuelve al listado al cerrar", async () => {
+  mockApi.mockResolvedValueOnce(session()).mockResolvedValueOnce({ ok: true, json: async () => [
+    { id: "1", name: "Curso", typeId: "course", typeName: "Curso", availableForSelection: true },
+  ] } as Response).mockResolvedValueOnce({ ok: true, json: async () => ({
+    id: "1", name: "Curso", typeName: "Curso", version: "v1", criteria: [], specialProperties: [],
+  }) } as Response);
+  render(<ActivitiesCatalog />);
+  fireEvent.click(await screen.findByRole("button", { name: "Configurar Curso" }));
+  expect(await screen.findByRole("dialog", { name: "Configurar actividad" })).toBeInTheDocument();
+  await screen.findByRole("radio", { name: "Asistencia" });
+  fireEvent.click(screen.getByRole("button", { name: "Cerrar configuración" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.getByRole("rowheader", { name: "Curso" })).toBeInTheDocument();
+});
